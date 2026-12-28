@@ -12,12 +12,13 @@ function newGame(){
     store:Object.fromEntries(Object.keys(STORES).map(k=>[k,0])), hearth:1,
     kettle:0, ironKettle:0, barrel:0, glasses:0, oldPan:0, pan:0, axe:0, ironAxe:0, pickaxe:0, ironPickaxe:0,
     smallBucket:0, bigBucket:0, ironBucket:0, steelAxe:0, steelPickaxe:0, steelPan:0, steelKettle:0,
-    glassesInUse:[], dirty:0,
+    glassesInUse:[], dirty:0, gardenFound:false,
     unlocked:{}, claimed:{},
-    stats:{tools:0,parties:0,earned:0,treats:0,crumbs:0},
+    stats:{tools:0,parties:0,earned:0,treats:0,crumbs:0,orders:0,harvests:0},
     done:{}, finds:{}, luck:{}, plans:{}, festivals:0,                   // times made, treasures, how long you have looked, big plans
     treat:{}, treatLeft:{},                                  // what you drink and eat yourself, and seconds left
-    waiting:{}, met:{}, party:[], run:null, lastRun:null, bestFloor:0
+    garden:[1,2,3].map(()=>({crop:null,left:0,n:0})), orders:Array.from({length:ORDERS},()=>({item:null,n:0,have:0,who:0,wait:0})),
+    waiting:{}, met:{}, toward:{}, party:[], run:null, lastRun:null, bestFloor:0
   };
 }
 function firstGame(){                      // a new game, or a filled tavern in the test version
@@ -39,6 +40,7 @@ const checkLoot = x=>({gold:whole(x?.gold),coal:whole(x?.coal),ironOre:whole(x?.
 const checkParty = x=>Array.isArray(x)?x.filter(k=>Object.hasOwn(HEROES,k)).slice(0,PARTY_SIZE+1):[];
 
 const CELLAR_WAS = [0,2,4,5,7];             // the old cellar, turned into a level for every store
+const beforeTheGarden = d=>d?.unlocked?.shop===true&&!d.garden;                       // a save from before update 1.3
 const beforeTheStars = d=>d?.unlocked?.foraging===true&&!d.done;                      // a save from before update 1.2
 const beforeTheWell = d=>d?.unlocked?.brewing===true&&d.items?.water===undefined;    // a save from before there was water
 function restore(d){                       // turns any save into a valid one
@@ -81,6 +83,7 @@ function restore(d){                       // turns any save into a valid one
   }
   s.items.water = Math.min(s.items.water,STORE_SIZE[s.store.basin].max);
   if(s.items.water)s.seen.water = true;
+  s.gardenFound = d.gardenFound===true;
   s.guest = Math.min(num(d.guest,guestSec(1)),guestSec(1));
   s.adventurerIn = Math.min(num(d.adventurerIn,ADVENTURER_SEC),ADVENTURER_SEC);
   if(Array.isArray(d.glassesInUse))s.glassesInUse = d.glassesInUse.map(x=>Math.min(num(x),DRINK_SEC)).slice(0,s.glasses);
@@ -95,6 +98,19 @@ function restore(d){                       // turns any save into a valid one
 
   s.stats.treats = whole(d.stats?.treats);
   s.stats.crumbs = Math.min(num(d.stats?.crumbs),1);
+
+  s.stats.orders = whole(d.stats?.orders);
+  s.stats.harvests = whole(d.stats?.harvests);
+
+  // the garden and the orders
+  if(Array.isArray(d.garden))s.garden = Array.from({length:Math.min(Math.max(3,d.garden.length),PLOT_COST.length)},(_,i)=>{
+    const p = d.garden[i], c = Object.hasOwn(CROPS,p?.crop)&&CROPS[p.crop];
+    return c&&whole(p.n)?{crop:p.crop,left:Math.min(num(p.left),c.sec),n:Math.min(whole(p.n),c.n)}:{crop:null,left:0,n:0};
+  });
+  if(Array.isArray(d.orders))s.orders = s.orders.map((o,i)=>{
+    const x = d.orders[i], it = Object.hasOwn(ITEMS,x?.item)&&ITEMS[x.item], n = Math.min(whole(x?.n),50);
+    return it&&(it.price||it.adventurerPrice)&&n?{item:x.item,n,have:Math.min(whole(x.have),n),who:whole(x.who)%VILLAGERS.length,wait:0}:{...o,wait:Math.min(num(x?.wait),ORDER_WAIT)};
+  });
 
   // stars, treasures, plans and your own table
   for(const id in ACT){
@@ -120,6 +136,7 @@ function restore(d){                       // turns any save into a valid one
   for(const k in HEROES){
     s.waiting[k] = Math.min(whole(d.waiting?.[k]),Math.max(...PLANS.map(p=>p.waiting||0))+PARTY_SIZE+1);
     if(d.met?.[k]===true||s.waiting[k])s.met[k] = true;
+    s.toward[k] = Math.min(whole(d.toward?.[k]),HERO_EVERY);
   }
   s.party = checkParty(d.party);
   s.bestFloor = whole(d.bestFloor);

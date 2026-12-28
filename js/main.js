@@ -23,9 +23,15 @@ function tick(){                           // runs ten times per second
     if(sec>60||away.sec>300)welcomeBack(away);               // no report for a quick look at another tab
     away = null;
   }
-  if(sec>60||ev.sold||ev.stopped||ev.cleaned||ev.floor||ev.treats||ev.finds.length||Object.keys(ev.made).length){render(); save()}
+  if(sec>60||ev.sold||ev.stopped||ev.cleaned||ev.floor||ev.treats||ev.finds.length||ev.grown||ev.orders.length||Object.keys(ev.made).length){render(); save()}
   $('nowB').style.width = S.active?Math.max(0,1-S.rest/duration(ACT[S.active]))*100+'%':'0';
   if(tab==='table')showTable();
+  if(tab==='garden')showGarden();
+  if(tab==='quests')showOrders();
+  if(gardenOpen()&&!S.gardenFound){
+    S.gardenFound = true;
+    news('Behind the tavern','Under the brambles behind the tavern you find an old vegetable garden. The soil is still good. Plant something, and it grows while you do other things. You find it in the menu under Garden.',MENU_ICON.garden());
+  }
   if($('floorB')&&S.run)$('floorB').style.width = Math.max(0,1-S.run.rest/FLOOR_SEC)*100+'%';
   checkUnlocks();
 }
@@ -74,6 +80,50 @@ function buyPlan(id){                      // a big plan, or the festival when y
     log(`${FESTIVAL.text} Festival number ${S.festivals}!`);
     toast(`Festival number ${S.festivals}! ${powerText(FESTIVAL.power)}`);
   }
+  render(); save();
+}
+function tapPlot(i){                       // harvest it, or plant something
+  const p = S.garden[i];
+  if(p.crop){
+    const k = p.crop, n = harvest(p);
+    if(!n)toast('Your pantry is full');
+    else log(`${fmt(n)}× ${ITEMS[k].name.toLowerCase()} from your garden.`);
+  }else plant(p,seed);
+  render(); save();
+}
+function harvestAll(){
+  let n = 0;
+  for(const p of S.garden)n += harvest(p);
+  if(n)log(`${fmt(n)} things harvested from your garden.`);
+  render(); save();
+}
+function digPlot(){
+  const cost = PLOT_COST[S.garden.length];
+  if(!cost||S.gold<cost)return;
+  S.gold -= cost;
+  S.garden.push({crop:null,left:0,n:0});
+  render(); save();
+}
+function giveFromStock(i){                 // put what you already have aside for an order
+  const o = S.orders[i];
+  if(!o?.item)return;
+  S.items[o.item] -= giveToOrder(o.item,S.items[o.item]||0);
+  render(); save();
+}
+function handOver(i){
+  const o = S.orders[i];
+  if(!o||!orderDone(o))return;
+  const [who] = VILLAGERS[o.who], got = finishOrder(o);
+  log(`${who} pays you ${fmt(got.gold)} gold.`);
+  toast(`${who} pays you ${fmt(got.gold)} gold`);
+  render(); save();
+}
+function sendOrderAway(i){                 // what you already set aside comes back
+  const o = S.orders[i];
+  if(!o?.item||orderDone(o))return;
+  S.items[o.item] = (S.items[o.item]||0)+o.have;
+  S.sold[o.item] -= o.have;
+  o.item = null; o.wait = ORDER_SKIP;
   render(); save();
 }
 function chooseTreat(k){                   // tap again to stop
@@ -149,6 +199,14 @@ $('list').onclick = e=>{                   // each button says what it does in a
   else if(d.sellqty){sellQty = +d.sellqty; render()}
   else if(d.plan)buyPlan(d.plan);
   else if(d.treat)chooseTreat(d.treat);
+  else if(d.seed){seed = d.seed; render()}
+  else if(d.plot)tapPlot(+d.plot);
+  else if('harvest' in d)harvestAll();
+  else if('plantall' in d){S.garden.forEach(p=>plant(p,seed)); render(); save()}
+  else if('newplot' in d)digPlot();
+  else if(d.give)giveFromStock(+d.give);
+  else if(d.paid)handOver(+d.paid);
+  else if(d.skip)sendOrderAway(+d.skip);
   else if(d.claim)claimQuest(d.claim);
   else if(d.invite)invite(d.invite);
   else if(d.remove)sendAway(+d.remove);
@@ -218,6 +276,19 @@ setText($('testBtn'),TEST?'Back to your own game':'Open the test version');
 $('testBtn').onclick = ()=>{location.search = TEST?'':'?test'};
 if(TEST)document.querySelector('h1').textContent = 'The old tavern (test)';
 
+/* ---------- A NEWER VERSION ---------- */
+// An open game keeps running the old version. This looks now and then if there is a new one, and offers to load it.
+async function lookForUpdate(){
+  if(document.hidden||!$('update').hidden||!location.protocol.startsWith('http'))return;
+  try{
+    const r = await fetch('version.json?t='+Date.now(),{cache:'no-store'});
+    if(r.ok&&(await r.json()).version!==VERSION)$('update').hidden = false;
+  }catch{}
+}
+$('updateBtn').onclick = ()=>{save(); location.reload()};
+setInterval(lookForUpdate,10*60*1000);
+document.addEventListener('visibilitychange',lookForUpdate);
+
 /* ---------- START ---------- */
 function start(d){
   const saved = d&&d.v===2?d:load()||firstGame();
@@ -231,6 +302,10 @@ function start(d){
   }
   if(!TEST&&beforeTheStars(saved)){
     news('There is a lot more to do','Recipes now earn stars, and you already have '+totalStars()+' for what you made before. Every skill helps the others with perks. Treasures turn up while you work. Pick a drink and a dish for yourself at Your table, and save gold for big plans in the shop. Adventurers now wait at the bar by themselves, so you only pay their wage.');
+  }
+  if(!TEST&&beforeTheGarden(saved)){
+    news('A garden and orders','Behind the tavern you find an old garden, from foraging level '+GARDEN_LEVEL+'. It grows while you do other things. When you can brew and cook, villagers also place orders on the Quests screen. What you make goes to them first, and they pay double. And you never have to keep drinks for an expedition: just sell them, and every few drinks an adventurer stays at the bar.');
+    if(gardenOpen())S.gardenFound = true;
   }
   showNews();
   save();

@@ -88,6 +88,7 @@ const MENU_ICON = {
   stock:()=>svg('<path fill="#b5714a" d="M4 24h21v21H4zM27 24h21v21H27zM15 3h21v19H15z"/><path fill="#7a4433" d="M4 31h21v4H4zM27 31h21v4H27zM15 9h21v4H15z"/>'),
   quests:()=>svg('<path fill="#f0cfa4" d="M12 5h28v36H12z"/><path fill="#d3a07f" d="M8 3h36v7H8zM8 38h36v7H8z"/><path stroke="#8a5240" stroke-width="3" d="M18 17h16M18 24h16M18 31h9"/>'),
   table:()=>svg('<path fill="#8a5240" d="M3 34h46v6H3zM8 40h5v9H8zM39 40h5v9h-5z"/><path fill="#f0aa3e" d="M9 14h13v20H9z"/><path fill="none" stroke="#f0cfa4" stroke-width="3" d="M22 18h5v10h-5"/><path fill="#fff3df" d="M7 14q1-6 7-5 7-1 9 5z"/><path fill="#c5485e" d="M31 25h16q-1 9-8 9t-8-9z"/><path fill="#f0cfa4" d="M29 23h20v3H29z"/>'),
+  garden:()=>svg('<path fill="#5f3a34" d="M3 34h46v12H3z"/><path fill="#8a5240" d="M3 34h46v4H3z"/><path stroke="#4f7a45" stroke-width="3" fill="none" d="M12 34V22M26 34V14M40 34V22"/><path fill="#7fae62" d="M12 24Q3 24 3 15q9 0 9 9zM12 24q9 0 9-9-9 0-9 9zM26 17q-11 0-11-12 11 0 11 12zM26 17q11 0 11-12-11 0-11 12zM40 24q-9 0-9-9 9 0 9 9zM40 24q9 0 9-9-9 0-9 9z"/>'),
   collection:()=>svg('<path fill="#a8643f" d="M5 18q21-18 42 0v27H5z"/><path fill="#7a4433" d="M5 24h42v5H5z"/><path fill="#ffd27a" d="M21 20h10v13H21zM5 18h4v27H5zM43 18h4v27h-4z"/><circle cx="26" cy="26" r="2.500" fill="#38202f"/>'),
   chopping:()=>icon('birchLogs'),
   foraging:()=>icon('grapes'),
@@ -151,6 +152,12 @@ const EXTRA_ART = {
   flowers:repeat(2,i=>`<g transform="translate(${330+i*144} 279)"><path fill="#7a4433" d="M-2 3h48v7H-2z"/>${repeat(6,n=>`<circle cx="${3+n*7.600}" cy="${n%2?0:2}" r="4" fill="${['#f58a5c','#ffd27a','#e08fa5'][n%3]}"/>`)}</g>`),
   flags:`<path fill="none" stroke="#38202f" stroke-width="1.500" d="M288 197q67 12 134 0q67 12 134 0"/>`+repeat(16,i=>{const t = i%8/8+.06; return `<path fill="${['#f58a5c','#ffd27a','#93c265','#93b4d0'][i%4]}" d="M${288+(i<8?0:134)+t*134-4.5} ${197+24*t*(1-t)}h9l-4.500 11z"/>`}),
   vane:'<path stroke="#38202f" stroke-width="3" d="M422 126V98M410 108h24"/><path fill="#ffd27a" d="M408 98q2-12 12-10 6 1 8-9 8 1 6 7l5 1-5 3q-2 11-12 11-7 0-14-3z"/>'
+};
+// The garden in front of the tavern: one bed per plot, that grows along
+const plotArt = (p,i)=>{
+  const grown = p.crop?Math.max(1,Math.ceil((1-p.left/CROPS[p.crop].sec)*4)):0, ready = plotReady(p), color = p.crop&&ITEMS[p.crop].icon[1];
+  return `<g transform="translate(${560+i*27} 344)"><path fill="#1c0e19" opacity=".4" d="M-13-1h26v4h-26z"/><path fill="#a8704a" d="M-12.500-8h25v8h-25z"/><path fill="#3b211e" d="M-11-7h22v4h-22z"/>`
+    +(grown?[-8,0,8].map(x=>`<path fill="#7fae62" transform="translate(${x} -5) scale(${grown*.25})" d="M0 0q-6-4-5-13 5 3 5 10 0-9 5-12 1 11-5 15z"/>${ready?`<circle cx="${x}" cy="-13" r="3.500" fill="${color}"/>`:''}`).join(''):'')+'</g>';
 };
 // What some big plans and treasures add to the drawing
 const PLAN_ART = {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3 (28 December 2026)
+
+- **Garden:** an old garden behind the tavern, from foraging level 8. Plant something and it grows while you do other things. The menu shows when it is ready.
+- **Orders from the village:** three at a time on the Quests screen. What you make goes to them first, before guests can buy it, and they pay double. New ones keep coming.
+- **Adventurers are predictable:** one stays after every 4 of their favourite drinks you sell. The Expedition screen tells you how many to go. You never have to keep drinks for them.
+- **New version message:** if you leave the game open, it now tells you when there is an update.
+- **Gold matches the guests:** on the Tavern screen your gold goes up when the +15 appears, not before.
+- Two new quests: A helping hand and Green thumb.
+
 ## 1.2 (28 December 2026)
 
 - **Adventurers come by themselves:** sell the drink they like, and some of them stay at the bar. You only pay their wage, so guests can no longer drink the beer you were saving.

@@ -156,7 +156,7 @@ const doubleChance = a=>{                  // each level above the action's requ
 };
 const soldAsExtra = a=>gathers(a)&&planOf('extra')&&ITEMS[Object.keys(a.out)[0]]?.sellPrice;       // the grocer's boy takes what does not fit
 const isFull = a=>{                       // what a recipe uses up from the same store makes room first
-  if(soldAsExtra(a))return false;
+  if(soldAsExtra(a)||orderFor(Object.keys(a.out)[0]))return false;
   const s = storeOf(Object.keys(a.out)[0]);
   if(!s)return false;
   const freed = Object.entries(ingredients(a)).reduce((n,[k,q])=>n+(STORES[s].items.includes(k)?q:0),0);
@@ -205,7 +205,7 @@ function finishAction(a,ev){
       S[ownedKey(k)] += n;
       S.stats.tools += n;
     }else{
-      S.items[k] = (S.items[k]||0)+n;
+      S.items[k] = (S.items[k]||0)+n-giveToOrder(k,n,ev);
       S.made[k] = (S.made[k]||0)+n;
     }
     ev.made[k] = (ev.made[k]||0)+n;
@@ -234,6 +234,82 @@ function look(here,amount,ev){             // amount = how much work it was: sec
     S.finds[f] = true;
     delete S.luck[f];
     ev.finds.push(f);
+  }
+}
+
+/* ---------- GARDEN ---------- */
+const gardenOpen = ()=>open('shop')&&(level('foraging')>=GARDEN_LEVEL||S.garden.length>3||S.stats.harvests>0);
+const cropLevel = k=>Object.values(ACT).find(a=>a.out[k]).lvl;
+const cropOpen = k=>level('foraging')>=cropLevel(k);
+const plotReady = p=>!!p.crop&&p.left<=0;
+const plotsReady = ()=>S.garden.filter(plotReady).length;
+function growGarden(sec,ev){
+  for(const p of S.garden){
+    if(!p.crop||p.left<=0)continue;
+    p.left = Math.max(0,p.left-sec);
+    if(!p.left)ev.grown++;
+  }
+}
+function plant(p,k){                       // true when it worked
+  if(p.crop||!CROPS[k]||!cropOpen(k)||S.gold<CROPS[k].cost)return false;
+  S.gold -= CROPS[k].cost;
+  p.crop = k; p.left = CROPS[k].sec; p.n = CROPS[k].n;
+  return true;
+}
+function harvest(p){                       // what does not fit stays on the plot. Gives how much you took
+  if(!plotReady(p))return 0;
+  const k = p.crop, n = Math.min(p.n,Math.max(0,storeMax('pantry')-storeUsed('pantry')));
+  if(!n)return 0;
+  S.items[k] = (S.items[k]||0)+n;
+  S.made[k] = (S.made[k]||0)+n;
+  S.xp.foraging = (S.xp.foraging||0)+n*GARDEN_XP*Object.values(ACT).find(a=>a.out[k]).xp*(1+power('xp'));
+  p.n -= n;
+  if(!p.n){p.crop = null; S.stats.harvests++}
+  return n;
+}
+
+/* ---------- ORDERS ---------- */
+const ordersOpen = ()=>open('brewing')&&open('cooking');
+const orderDone = o=>!!o.item&&o.have>=o.n;
+const orderFor = k=>S.orders.find(o=>o.item===k&&o.have<o.n);
+const orderAction = o=>Object.values(ACT).find(a=>a.out[o.item]);
+const orderGold = o=>Math.round(o.n*paidFor(o.item)*ORDER_PAYS);
+const orderXp = o=>{const a = orderAction(o); return Math.round(o.n/a.out[o.item]*xpOf(a)*ORDER_XP)};
+const pick = a=>a[Math.floor(Math.random()*a.length)];
+function newOrder(o){                      // something you can make now, mostly your better recipes
+  const can = Object.values(ACT).filter(a=>{
+    const k = Object.keys(a.out)[0], it = ITEMS[k];
+    return !a.later&&(it?.price||it?.adventurerPrice)&&open(a.skill.id)&&level(a.skill.id)>=a.lvl&&!missingTool(a)&&!S.orders.some(x=>x.item===k);
+  }).sort((a,b)=>a.lvl-b.lvl).slice(-6);
+  if(!can.length)return;
+  o.item = Object.keys(pick(can).out)[0];
+  o.n = pick(ORDER_SIZE[ITEMS[o.item].price?'served':'smithed']);
+  o.have = 0;
+  o.who = Math.floor(Math.random()*VILLAGERS.length);
+}
+function giveToOrder(k,n,ev){              // gives how many went to an order
+  const o = orderFor(k);
+  if(!o)return 0;
+  const give = Math.min(n,o.n-o.have);
+  o.have += give;
+  S.sold[k] = (S.sold[k]||0)+give;
+  if(orderDone(o)&&ev)ev.orders.push(k);
+  return give;
+}
+function finishOrder(o){                   // pays, and gives {gold,xp}
+  const gold = orderGold(o), xp = orderXp(o), skill = orderAction(o).skill.id;
+  earn(gold);
+  S.xp[skill] = (S.xp[skill]||0)+xp;
+  S.stats.orders++;
+  o.item = null; o.wait = ORDER_WAIT;
+  return {gold,xp,skill};
+}
+function waitForOrders(sec){
+  if(!ordersOpen())return;
+  for(const o of S.orders){
+    if(o.item)continue;
+    o.wait = Math.max(0,o.wait-sec);
+    if(!o.wait)newOrder(o);
   }
 }
 
@@ -272,11 +348,15 @@ function guest(ev){                        // picks something at random; a drink
   adventurerStays(k,ev);
   look(w=>w.guest,1,ev);
 }
+const heroEvery = ()=>Math.max(1,Math.round(HERO_EVERY/(1+power('heroes'))));
+const drinksToGo = k=>S.met[k]?Math.max(1,heroEvery()-(S.toward[k]||0)):1;        // how many more you have to sell
 function adventurerStays(drink,ev){         // whoever bought this drink may be an adventurer looking for work
   const k = Object.keys(HEROES).find(h=>HEROES[h].drink===drink);
   if(!k||!open('expedition')||!heroKnown(k)||(S.waiting[k]||0)>=maxWaiting())return;
-  if(S.met[k]&&Math.random()>=HERO_CHANCE*(1+power('heroes')))return;
+  S.toward[k] = (S.toward[k]||0)+1;
+  if(S.met[k]&&S.toward[k]<heroEvery())return;
   S.met[k] = true;
+  S.toward[k] = 0;
   S.waiting[k] = (S.waiting[k]||0)+1;
   ev.arrived[k] = (ev.arrived[k]||0)+1;
 }
@@ -339,7 +419,9 @@ function endRun(ev){                       // they flee home, you keep everythin
 // Jumps from one event to the next, so it works for 0.1 seconds and for 12 hours offline.
 // Returns everything that happened.
 function simulate(sec){
-  const ev = {made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,extra:0,extraGold:0,stars:{},perks:[],finds:[],charLevel:0,floor:false,run:null};
+  const ev = {made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,orders:[],extra:0,extraGold:0,stars:{},perks:[],finds:[],charLevel:0,floor:false,run:null};
+  growGarden(sec,ev);
+  waitForOrders(sec);
   while(sec>1e-9){
     takeTreats(ev);
     const step = Math.min(sec,...Object.keys(S.treat).map(t=>S.treatLeft[t]).filter(x=>x>0),S.guest,S.adventurerIn,S.active?S.rest:Infinity,S.run?S.run.rest:Infinity,...S.glassesInUse);

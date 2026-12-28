@@ -86,6 +86,14 @@ function plansPage(){
   +table(['Plan','Costs','*What it does'],PLANS.map(p=>({cells:[p.name,num(p.cost)+' gold',planText(p)]})))
   +`<h3>${FESTIVAL.name}</h3><p>When you have every plan, you can hold a festival as often as you like. The first one costs ${num(FESTIVAL.cost)} gold, and each one after that ${pct(FESTIVAL.grow-1)} more. Every festival gives ${lower(powerText(FESTIVAL.power))}, forever.</p>`;
 }
+function gardenPage(){
+  return `<p>The garden opens at foraging level ${GARDEN_LEVEL}. It grows by itself while you do other things, also when you are away. You start with 3 plots and can dig ${PLOT_COST.length-3} more, for ${andList(PLOT_COST.slice(3).map(num))} gold. The harvest goes to your pantry, and what does not fit waits on the plot. You get ${pct(GARDEN_XP)} of the normal foraging xp for it.</p>`
+  +table(['Crop','Foraging level','Grows for','One plot gives','Seeds cost'],Object.entries(CROPS).map(([k,c])=>({cells:[named(icon(k),link(k)),cropLevel(k),c.sec<3600?c.sec/60+' minutes':round(c.sec/3600)+' hours',c.n,num(c.cost)+' gold']})));
+}
+function ordersPage(){
+  return `<p>When you can brew and cook, villagers place orders on the Quests screen, up to ${ORDERS} at a time. They ask for drinks, dishes, swords or jewels that you can make.</p>
+  <ul class="steps"><li>What you make goes to an order first, before guests can buy it. You can also add what you have in stock.</li><li>An order pays ${ORDER_PAYS} times the normal price and gives extra xp.</li><li>After you hand it over, the next one comes in ${ORDER_WAIT/3600} hours. If you send somebody away, it takes ${ORDER_SKIP/60} minutes, and you get back what you set aside.</li></ul>`;
+}
 function itemsPage(){
   const rows = Object.keys(ITEMS).map(k=>{
     const it = ITEMS[k], from = makers(k).map(a=>`${a.skill.name} level ${a.lvl}`), use = users(k).map(a=>a.name);
@@ -131,7 +139,7 @@ const questsPage = ()=>`<p>There are always ${QUESTS_OPEN} quests open, in this 
   +table(['Quest','*What to do','*Power-up'],QUESTS.map(q=>({cells:[q.name,q.text,rewardText(q)]})));
 function expeditionPage(){
   const extra = h=>h.ore?`${h.ore*100}% more coal and ore`:h.gold?`${h.gold*100}% more gold`:h.heal?`Heals ${h.heal} after every floor`:'';
-  return `<p>Every adventurer has a favourite drink. When you sell it, about 1 in ${Math.round(1/HERO_CHANCE)} buyers is an adventurer who stays at the bar. The first one of each kind always stays. At most ${MAX_WAITING} of each kind wait for you, and your reputation has to be high enough.</p>
+  return `<p>Every adventurer has a favourite drink. You only have to sell it: an adventurer stays at the bar after every ${HERO_EVERY} you sell. The first one of each kind stays right away. You do not have to keep any drinks for them. At most ${MAX_WAITING} of each kind wait for you, and your reputation has to be high enough.</p>
   <p>Pay up to ${PARTY_SIZE} of them their wage and send them into the cave. They clear a floor every ${FLOOR_SEC} seconds, until their health runs out. Then they flee home. Nobody dies, and you keep everything they found.</p>
   <ul class="steps"><li>Every floor is harder than the one before. More power means less damage.</li><li>Every fifth floor has a boss with a chest of gold.</li><li>Adventurers get ${HERO_GROWTH*100}% stronger for every reputation above what they ask, up to ${Math.round((HERO_MAX-1)*100)}%.</li></ul>`
   +table(['Adventurer','Reputation','Wage','*Favourite drink','Power','Health','*Extra'],Object.entries(HEROES).map(([k,h])=>({cells:[named(heroIcon(k),h.name),h.reputation,h.wage+' gold',link(h.drink),h.power,h.health,extra(h)]})));
@@ -141,13 +149,14 @@ const helpPage = ()=>`<h3>Is my game saved?</h3><p>Yes, by itself, in the browse
   <h3>Why did my action stop?</h3><p>Your store is full or you ran out of something. The bar below the drawing tells you which one. Red numbers in a recipe show what you are short of.</p>
   <h3>Why does nobody buy my beer?</h3><p>You have no clean glasses. Fetch water on the Brewing screen, or buy more glasses if they are all in use.</p>
   <h3>My store is full and I cannot gather anything</h3><p>Sell something in the shop, use it in a recipe or make the store bigger. The grocer's boy, the first big plan in the shop, solves it for good.</p>
+  <h3>My beer is sold before I can start an expedition</h3><p>That is fine. You do not have to keep it. Adventurers buy the beer themselves and then wait at the bar. On the Expedition screen you see how many you still have to sell, and you only pay their wage.</p>
   <h3>Can I try things without risk?</h3><p>Yes. You find <b>Open the test version</b> on the Tavern screen, under Save your progress. It has everything unlocked and its own save.</p>`;
 
 const PAGES = [
   ['start','Getting started',startPage],
   ...['chopping','foraging','brewing','cooking','mining','smithing'].map(id=>{const s = SKILLS.find(x=>x.id===id); return [id,s.name,()=>skillPage(s)]}),
   ['stars','Stars',starsPage],['treasures','Treasures',treasuresPage],['table','Your table',tablePage],['plans','Big plans',plansPage],
-  ['items','Items',itemsPage],['tools','Tools',toolsPage],['stores','Stores',storesPage],['guests','Guests',guestsPage],
+  ['garden','Garden',gardenPage],['orders','Orders',ordersPage],['items','Items',itemsPage],['tools','Tools',toolsPage],['stores','Stores',storesPage],['guests','Guests',guestsPage],
   ['quests','Quests',questsPage],['expeditions','Expeditions',expeditionPage],['help','Questions',helpPage]
 ];
 byId('nav').innerHTML = PAGES.map(([id,name])=>`<a href="#${id}">${name}</a>`).join('');

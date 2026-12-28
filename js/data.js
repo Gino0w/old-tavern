@@ -1,4 +1,5 @@
 /* GAME DATA: add items, recipes, prices and quests here */
+const VERSION = '1.3';                    // the same number is in version.json, so an open game sees that there is a newer one
 // price = what a guest pays. sellPrice = what the grocer gives for it.
 const ITEMS = {
   firewood:    {name:'Firewood',            icon:['log','#b5714a'],sellPrice:1},
@@ -164,7 +165,7 @@ const RINSE_WATER = 1;
 // power = less damage per floor, health = how long they last, ore / gold = extra loot, heal = health back per floor
 const TEST = new URLSearchParams(location.search).has('test');   // index.html?test = separate save with everything open
 const PARTY_SIZE = 3;            // adventurers per expedition
-const HERO_CHANCE = .25;          // how often the guest who buys that drink is an adventurer. The first one of each kind always comes
+const HERO_EVERY = 4;            // every so many drinks sold, an adventurer stays. The first one of each kind stays right away
 const MAX_WAITING = 3;           // how many of each kind wait at the bar
 const FLOOR_SEC = TEST?3:10;     // seconds per floor
 const HERO_GROWTH = .01, HERO_MAX = 1.3;   // 1% stronger for every reputation above what they ask, up to 30%
@@ -256,6 +257,28 @@ const PLANS = [
 ];
 // FESTIVAL: when every plan is done. You can do this again and again, and each time it costs more.
 const FESTIVAL = {name:'Village festival',cost:1000000,grow:1.5,text:'The whole village dances until the sun comes up.',power:{xp:.02}};
+// GARDEN: grows by itself, whatever you are doing. sec = how long it grows, n = how much one plot gives, cost = seeds
+const GARDEN_LEVEL = 8;                   // foraging level at which it opens
+const GARDEN_XP = .25;                    // part of the normal foraging xp you get for what you harvest
+const PLOT_COST = [0,0,0,800,5000,25000]; // you start with three plots
+const CROPS = {
+  berries:  {sec:600,  n:25, cost:5},
+  mushrooms:{sec:1200, n:35, cost:10},
+  herbs:    {sec:2700, n:60, cost:30},
+  grapes:   {sec:7200, n:120,cost:100},
+  apples:   {sec:14400,n:200,cost:300},
+  saffron:  {sec:28800,n:250,cost:1500}
+};
+// ORDERS: villagers ask for something you can make. What you make goes to the order first, before guests can buy it.
+const ORDERS = 3;                         // how many at the same time
+const ORDER_PAYS = 2, ORDER_XP = .5;      // times the normal price, and extra xp as part of what making it gives
+const ORDER_WAIT = 4*3600, ORDER_SKIP = 1800;     // seconds until the next one comes, after a finished order and after sending one away
+const ORDER_SIZE = {served:[10,15,20],smithed:[3,4,5]};
+const VILLAGERS = [
+  ['The baker','for a wedding.'],['The miller','for his birthday.'],['The mayor','for important guests.'],['The priest','for after the service.'],
+  ['The fisherman','for a long night on the water.'],['The widow next door','for her sons.'],['The tailor','to celebrate a big sale.'],
+  ['The gravedigger','and would rather not say why.'],['A travelling merchant','for the road.'],['The schoolteacher','for the harvest feast.']
+];
 // QUESTS: three are open at a time, in this order. Counting starts at the beginning of the game. The power-up is permanent.
 const QUESTS_OPEN = 3;
 const dishesServed = ()=>Object.keys(ITEMS).filter(k=>ITEMS[k].price&&!ITEMS[k].glass).reduce((n,k)=>n+(S.sold[k]||0),0);
@@ -273,6 +296,8 @@ const QUESTS = [
   {id:'everyCoin',   name:'Worth every coin',text:'Sell 50 apple ciders.',           max:50,   progress:()=>S.sold.cider||0,    reward:'Guests pay 10% more',           power:{price:.1}},
   {id:'oneMoreChair',name:'One more chair',  text:'Clear floor 15 of the cave.',     max:15,   progress:()=>S.bestFloor,        reward:'A fourth seat in your party',   power:{seat:1}},
   {id:'talkOfTown',  name:'Talk of the town',text:'Earn 25,000 gold in total.',      max:25000,progress:()=>S.stats.earned,     reward:'+10% xp on everything',         power:{xp:.1}},
+  {id:'helpingHand', name:'A helping hand',  text:'Finish 5 orders for the village.', max:5,   progress:()=>S.stats.orders,     power:{xp:.05}},
+  {id:'greenThumb',  name:'Green thumb',     text:'Harvest 20 plots in your garden.', max:20,  progress:()=>S.stats.harvests,   power:{yield:{foraging:.1}}},
   {id:'curious',     name:'Curious things',  text:'Find 5 treasures.',               max:5,    progress:()=>Object.keys(S.finds).length,power:{finds:.25}},
   {id:'steel',       name:'Hard as steel',   text:'Smith a steel axe, pickaxe, pan and kettle.',max:4,progress:()=>['steelAxe','steelPickaxe','steelPan','steelKettle'].filter(k=>S[k]).length,power:{speed:{smithing:.15}}},
   {id:'allRounder',  name:'Jack of all trades',text:'Reach level 40 in every skill.',max:6,    progress:()=>skillsAt(40),       power:{xp:.1}},
