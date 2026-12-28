@@ -28,9 +28,14 @@ function tick(){                           // runs ten times per second
   if(tab==='table')showTable();
   if(tab==='garden')showGarden();
   if(tab==='quests')showOrders();
+  if(tab==='cooking')showPot();
   if(gardenOpen()&&!S.gardenFound){
     S.gardenFound = true;
     news('Behind the tavern','Under the brambles behind the tavern you find an old vegetable garden. The soil is still good. Plant something, and it grows while you do other things. You find it in the menu under Garden.',MENU_ICON.garden());
+  }
+  if(potOpen()&&!S.potFound){
+    S.potFound = true;
+    news('A pot for the back of the stove','At the bottom of a cupboard you find a heavy old pot. Put a dish in it, and it simmers by itself while you do something else, also when you are away. It is slow, but it never gets tired. You find it at the top of the Cooking screen.',svg(slowPotArt(true)));
   }
   if($('floorB')&&S.run)$('floorB').style.width = Math.max(0,1-S.run.rest/FLOOR_SEC)*100+'%';
   checkUnlocks();
@@ -130,6 +135,12 @@ function sendOrderAway(i){                 // what you already set aside comes b
   o.item = null; o.wait = ORDER_SKIP;
   render(); save();
 }
+function choosePot(id){                    // tap again to stop
+  const a = ACT[id], on = S.pot.dish===id;
+  if(!on&&(!potOpen()||a.later||a.skill.id!=='cooking'||level('cooking')<a.lvl))return;
+  S.pot = on?{dish:null,rest:0}:{dish:id,rest:potTime(a)};
+  render(); save();
+}
 function chooseTreat(k){                   // tap again to stop
   const t = TREATS[k].kind, on = S.treat[t]===k;
   S.treatLeft[t] = 0;
@@ -219,6 +230,10 @@ $('list').onclick = e=>{                   // each button says what it does in a
 $('wood').onclick = e=>{
   const k = e.target.closest('[data-wood]')?.dataset.wood;
   if(k){S.wood[tab] = k; render(); save()}
+};
+$('potD').onclick = e=>{
+  const id = e.target.closest('[data-pot]')?.dataset.pot;
+  if(id)choosePot(id);
 };
 $('stop').onclick = ()=>{S.active = null; message = ''; render(); save()};
 document.addEventListener('click',e=>{      // a bigger store, from the screen of a skill or from the stock

@@ -192,12 +192,9 @@ function gainXp(skill,n,ev){               // every bit of xp comes in here, so 
   }
   if(characterLevel()>repBefore)ev.charLevel = characterLevel();
 }
-function finishAction(a,ev){
-  if(!canMake(a)){stopAction(a,ev);return}
+function makeOnce(a,ev,learned=1){         // uses the ingredients and gives what it makes. learned = part of the xp you get. Gives true when it was double
   const skill = a.skill.id;
   const times = Math.random()*100<doubleChance(a)?2:1;
-  if(times>1)ev.doubled++;
-  let learned = 1;
   const cost = ingredients(a), kept = Math.random()<saveChance(a);
   if(kept)ev.kept++;
   else for(const k in cost)take(k,cost[k],skill);
@@ -212,7 +209,7 @@ function finishAction(a,ev){
         S.stats.crumbs -= gold;
         earn(gold);
         ev.extra += extra; ev.extraGold += gold;
-        if(!room)learned = FULL_XP;
+        if(!room)learned *= FULL_XP;
       }
       n -= extra;
     }
@@ -228,10 +225,27 @@ function finishAction(a,ev){
   const had = stars(a);
   S.done[a.id] = (S.done[a.id]||0)+1;
   if(stars(a)>had)ev.stars[a.id] = stars(a);
-  look(w=>w.action===a.id||w.skill===skill&&a.lvl>=w.lvl,a.sec,ev);
   gainXp(skill,xpOf(a)*learned,ev);
+  return times>1;
+}
+function finishAction(a,ev){               // what you are doing yourself
+  if(!canMake(a)){stopAction(a,ev);return}
+  if(makeOnce(a,ev))ev.doubled++;
+  look(w=>w.action===a.id||w.skill===a.skill.id&&a.lvl>=w.lvl,a.sec,ev);
   S.rest = duration(a);
   if(!canMake(a))stopAction(a,ev);
+}
+
+/* ---------- SLOW POT ---------- */
+const potOpen = ()=>open('cooking')&&level('cooking')>=POT_LEVEL;
+const potAction = ()=>ACT[S.pot.dish];     // undefined when the pot is empty
+const potTime = a=>duration(a)*POT_SLOW;
+const potCooks = ()=>{const a = potAction(); return !!a&&canMake(a)};             // when not, it waits and goes on by itself later
+function finishPot(ev){
+  const a = potAction();
+  makeOnce(a,ev,POT_XP);
+  ev.pot++;
+  S.pot.rest = potTime(a);
 }
 
 /* ---------- TREASURES ---------- */
@@ -425,7 +439,7 @@ function endRun(ev){                       // they flee home, you keep everythin
 }
 
 /* ---------- TIME ---------- */
-const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,orders:[],extra:0,extraGold:0,stars:{},perks:[],finds:[],charLevel:0,floor:false,run:null});
+const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},perks:[],finds:[],charLevel:0,floor:false,run:null});
 // Jumps from one event to the next, so it works for 0.1 seconds and for 12 hours offline.
 // Returns everything that happened.
 function simulate(sec){
@@ -434,15 +448,18 @@ function simulate(sec){
   waitForOrders(sec);
   while(sec>1e-9){
     takeTreats(ev);
-    const step = Math.min(sec,...Object.keys(S.treat).map(t=>S.treatLeft[t]).filter(x=>x>0),S.guest,S.adventurerIn,S.active?S.rest:Infinity,S.run?S.run.rest:Infinity,...S.glassesInUse);
+    const pot = potCooks();
+    const step = Math.min(sec,pot?S.pot.rest:Infinity,...Object.keys(S.treat).map(t=>S.treatLeft[t]).filter(x=>x>0),S.guest,S.adventurerIn,S.active?S.rest:Infinity,S.run?S.run.rest:Infinity,...S.glassesInUse);
     sec -= step;
     S.guest -= step;
     S.adventurerIn -= step;
     if(S.active)S.rest -= step;
     if(S.run)S.run.rest -= step;
+    if(pot)S.pot.rest = Math.max(0,S.pot.rest-step);
     for(const t in S.treatLeft)S.treatLeft[t] = S.treatLeft[t]-step>1e-9?S.treatLeft[t]-step:0;
     if(S.glassesInUse.length)returnGlasses(step,ev);
     if(S.active&&S.rest<=1e-9)finishAction(ACT[S.active],ev);
+    if(pot&&S.pot.rest<=1e-9&&potCooks())finishPot(ev);
     if(S.dirty&&S.items.water)rinseGlasses(ev);
     if(S.run&&S.run.rest<=1e-9)finishFloor(ev);
     if(S.guest<=1e-9){S.guest = guestTime(); guest(ev)}

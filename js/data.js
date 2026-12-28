@@ -269,6 +269,9 @@ const CROPS = {
   apples:   {sec:14400,n:200,cost:300},
   saffron:  {sec:28800,n:250,cost:1500}
 };
+// SLOW POT: a second dish that cooks by itself, whatever you are doing. It uses your stock, and waits when something runs out or the shelf is full
+const POT_LEVEL = 8;                      // cooking level at which you get it
+const POT_SLOW = 5, POT_XP = .5;          // times as slow as cooking it yourself, and part of the normal xp
 // ORDERS: villagers ask for something you can make. What you make goes to the order first, before guests can buy it.
 const ORDERS = 3;                         // how many at the same time
 const ORDER_PAYS = 2, ORDER_XP = .5;      // times the normal price, and extra xp as part of what making it gives

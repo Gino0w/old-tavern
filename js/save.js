@@ -17,6 +17,7 @@ function newGame(){
     stats:{tools:0,parties:0,earned:0,treats:0,crumbs:0,orders:0,harvests:0},
     done:{}, finds:{}, luck:{}, plans:{}, festivals:0,                   // times made, treasures, how long you have looked, big plans
     treat:{}, treatLeft:{},                                  // what you drink and eat yourself, and seconds left
+    pot:{dish:null,rest:0}, potFound:false,                  // what simmers in the slow pot, and seconds left
     garden:[1,2,3].map(()=>({crop:null,left:0,n:0})), orders:Array.from({length:ORDERS},()=>({item:null,n:0,have:0,who:0,wait:0})),
     waiting:{}, met:{}, toward:{}, party:[], run:null, lastRun:null, bestFloor:0
   };
@@ -131,6 +132,11 @@ function restore(d){                       // turns any save into a valid one
     s.treat[t] = k;
     s.treatLeft[t] = Math.min(num(d.treatLeft?.[t]),TREAT_SEC);
   }
+
+  // the slow pot
+  s.potFound = d.potFound===true;
+  const dish = Object.hasOwn(ACT,d.pot?.dish)&&ACT[d.pot.dish];
+  if(dish&&dish.skill.id==='cooking'&&!dish.later)s.pot = {dish:dish.id,rest:Math.min(num(d.pot.rest,dish.sec*POT_SLOW),dish.sec*POT_SLOW)};
 
   // the expedition
   for(const k in HEROES){

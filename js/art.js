@@ -83,6 +83,8 @@ const HERO_ART = {                         // what each one wears
 const heroIcon = k=>svg(`<path fill="#1c0e19" d="M18 38h7v11h-7zM28 38h7v11h-7z"/><path fill="${HEROES[k].color}" d="M13 24q13-9 26 0l3 18H10z"/><circle cx="26" cy="15" r="9" fill="#e5a37f"/>${HERO_ART[k]}`);
 
 /* ---------- MENU ---------- */
+const slowPotArt = steam=>(steam?'<path fill="none" stroke="#f3e6d3" stroke-width="2.500" stroke-linecap="round" d="M18 14q-4-4 0-7t0-6M27 14q-4-4 0-7t0-6M36 14q-4-4 0-7t0-6"/>':'')
+  +'<path fill="none" stroke="#5b4257" stroke-width="4" d="M10 27q-8 0-6 8M42 27q8 0 6 8"/><path fill="#a14643" d="M8 22h36v14q0 11-12 11H20Q8 47 8 36z"/><path fill="#c5605a" d="M12 27h5v10q0 4 3 6-8-1-8-8z"/><path fill="#7a3034" d="M5 18h42v6H5z"/>';
 const MENU_ICON = {
   home:()=>svg('<path fill="#f0cfa4" d="M9 23h34v23H9z"/><path fill="#a14643" d="M3 25L15 6h22l12 19z"/><path fill="#7d4a42" d="M21 46V34q5-6 10 0v12z"/><path fill="#ffdf8c" d="M12 30h6v7h-6zM34 30h6v7h-6z"/>'),
   stock:()=>svg('<path fill="#b5714a" d="M4 24h21v21H4zM27 24h21v21H27zM15 3h21v19H15z"/><path fill="#7a4433" d="M4 31h21v4H4zM27 31h21v4H27zM15 9h21v4H15z"/>'),

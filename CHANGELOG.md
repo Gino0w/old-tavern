@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5 (not online yet)
+
+- **Slow pot:** from cooking level 8 you have a second pot. Pick a dish on the Cooking screen and it simmers by itself while you do something else, also when you are away. It is five times as slow as cooking it yourself and gives half the xp. When something runs out, it waits and goes on by itself later.
+
 ## 1.4 (28 December 2026)
 
 - **Fixed:** you now see a message when a harvest or an order gives you a new level or perk.

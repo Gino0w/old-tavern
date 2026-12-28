@@ -87,6 +87,9 @@ $('stock').innerHTML = Object.keys(STORES).map(id=>`<div class="shelf" data-shel
 $('wood').innerHTML = '<b>Wood to use</b>'+Object.entries(WOOD_NAMES).map(([k,n])=>
   `<button data-wood="${k}">${icon(k==='any'?'firewood':k)}<span>${n}<small></small></span></button>`).join('');
 
+$('potD').innerHTML = skillOf('cooking').actions.filter(a=>!a.later).map(a=>
+  `<button data-pot="${a.id}">${icon(outOf(a))}<span>${a.name}<small></small></span></button>`).join('');
+
 /* ---------- SKILL SCREEN ---------- */
 const actionRow = a=>`<div class="rec" data-a="${a.id}">${a.later?svg(ITEM_ART.bowl('#8a4a35')):icon(outOf(a))}`
   +`<div><b>${a.name}</b><p></p></div><button class="go" data-go="${a.id}"></button></div>`;
@@ -180,6 +183,23 @@ function showWood(){
     b.setAttribute('aria-pressed',on);
     setText(b.querySelector('small'),fmt(n));
     b.hidden = !on&&!n&&!!source&&level('chopping')<source.lvl;              // hide logs you cannot chop yet
+  });
+}
+const secondsText = s=>{const n = Math.ceil(s); return n<60?`${n} sec`:`${Math.floor(n/60)} min${n%60?` ${n%60} sec`:''}`};
+function showPot(){                        // the slow pot, on the cooking screen
+  $('potCard').hidden = tab!=='cooking'||!potOpen();
+  if($('potCard').hidden)return;
+  const a = potAction(), cooks = potCooks(), out = a&&outOf(a);
+  setHtml($('potS'),'<b>Slow pot</b> · '+(!a?'choose a dish that cooks by itself':cooks?`${lowerFirst(a.name)}, ${secondsText(S.pot.rest)} to go`:`waiting, ${stopReason(a)}`));
+  $('potCard').classList.toggle('waiting',!!a&&!cooks);
+  $('potB').style.width = a?Math.max(0,1-S.pot.rest/potTime(a))*100+'%':'0';
+  setHtml($('potP'),(a?`${ingredientsText(a)}<br>${amountOf(a,out)}× every ${secondsText(potTime(a))} · ${Math.round(xpOf(a)*POT_XP)} xp<br>${cooks?'':'It goes on by itself when it can. '}Tap the dish again to stop.`
+    :`It simmers whatever you are doing, also when you are away. It takes ${POT_SLOW} times as long as cooking it yourself, gives ${pct(POT_XP)} of the xp and uses your own stock.`));
+  all('[data-pot]').forEach(b=>{
+    const x = ACT[b.dataset.pot];
+    b.hidden = level('cooking')<x.lvl;
+    b.setAttribute('aria-pressed',S.pot.dish===x.id);
+    setText(b.querySelector('small'),secondsText(potTime(x)));
   });
 }
 function showLocked(){                     // a place that is not open yet
@@ -462,7 +482,7 @@ function showCharacter(){
     row.classList.toggle('busy',!!busy);
     setText(row.querySelector('span'),isOpen?'Level '+n:'Locked');
     setText(row.querySelector('small'),!isOpen?UNLOCKS[id].text
-      :(busy?'Busy now. ':'')+(n<MAX_LEVEL?`${fmt(Math.max(0,xpFor(n+1)-xp))} xp to level ${n+1}`:'Highest level'));
+      :(busy?'Busy now. ':'')+(id==='cooking'&&potAction()?`Slow pot ${potCooks()?'is cooking':'is waiting'}. `:'')+(n<MAX_LEVEL?`${fmt(Math.max(0,xpFor(n+1)-xp))} xp to level ${n+1}`:'Highest level'));
     row.querySelector('i').style.width = isOpen?levelWidth(xp,n):'0';
   });
   setText($('skT'),`${fmt(sum)} levels · ${fmt(totalStars())}/${fmt(maxStars())} ★`);
@@ -525,6 +545,7 @@ function showDrawing(){
   setHtml($('extras'),TAVERN_EXTRAS.filter(e=>storeUpgrades()>=e.from).map(e=>EXTRA_ART[e.id]).join('')+Object.keys(PLAN_ART).filter(k=>S.plans[k]||S.finds[k]).map(k=>PLAN_ART[k]).join(''));
   $('well').style.display = $('basin').style.display = open('brewing')?'':'none';
   $('basin').setAttribute('transform',`translate(508 304) scale(${.6+S.store.basin*.08})`);       // grows with every upgrade
+  setHtml($('slowPot'),potOpen()?slowPotArt(potCooks()):'');
   setHtml($('gardenArt'),gardenOpen()?S.garden.map(plotArt).join(''):'');
   $('pot').style.display = currentTool('kettle')?'':'none';
   $('pot').setAttribute('transform',`translate(590 300) scale(${.8+S.hearth*.22})`);
@@ -629,7 +650,7 @@ function addAway(ev,sec){
   away.sec += sec;
   away.capped = away.capped||capped;
   for(const part of ['made','arrived'])for(const k in ev[part])t[part][k] = (t[part][k]||0)+ev[part][k];
-  for(const k of ['sold','gold','doubled','kept','treats','grown','extra','extraGold'])t[k] += ev[k];
+  for(const k of ['sold','gold','doubled','kept','treats','grown','pot','extra','extraGold'])t[k] += ev[k];
   for(const k of ['perks','finds','orders'])t[k].push(...ev[k]);
   Object.assign(t.levels,ev.levels);
   Object.assign(t.stars,ev.stars);
@@ -649,6 +670,7 @@ function welcomeBack({ev,sec,capped}){
   if(ev.extra)r.push(`The grocer's boy bought ${fmt(ev.extra)} extra for ${fmt(ev.extraGold)} gold`);
   if(ev.grown)r.push(`${ev.grown} ${ev.grown===1?'plot':'plots'} ready in your garden`);
   for(const k of ev.orders)r.push(`The order of ${ITEMS[k].name.toLowerCase()} is ready`);
+  if(ev.pot)r.push(`Your slow pot was ready ${fmt(ev.pot)}×`);
   if(ev.treats)r.push(`You had ${ev.treats} of your own drinks and dishes`);
   if(ev.run)r.push(`Your party ${runText(ev.run)}`);
   if(ev.stopped)r.push(`Stopped: ${ev.stopped}`);
@@ -692,6 +714,7 @@ function render(){
   $('perks').hidden = locked||!!TAB_NAMES[tab];
   if(!TAB_NAMES[tab]){showSkillLevel(); showPerks(); showActions()}
   showWood();
+  showPot();
   announceQuests();
   showStock();
   showStores();

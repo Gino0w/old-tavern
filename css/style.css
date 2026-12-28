@@ -218,6 +218,12 @@ summary{min-height:44px;padding-top:10px;cursor:pointer;font-weight:700}
 .perks li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:0 10px;padding:7px 0;border-top:1px solid var(--line);color:var(--soft);line-height:1.3}
 .perks li b{color:var(--ink);display:block}
 .perks .got .lv{color:#9fce82;font-weight:700}
+.perks.waiting summary{color:#ffb09a}
+#potB{background:#e08fa5}
+#potP{line-height:1.35;margin:10px 0}
+#potD{margin:0 0 12px;grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}
+#potD button{background:var(--line)}
+#potD [aria-pressed=true]{background:var(--ink)}
 .rec.last{order:9}
 .rec.on{outline:2px solid var(--gold);outline-offset:-1px;border-radius:10px;padding-inline:8px}
 .rec.on .go{background:var(--line);color:var(--ink)}

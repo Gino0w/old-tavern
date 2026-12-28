@@ -59,6 +59,7 @@ function skillPage(s){
   const later = s.actions.filter(a=>a.later).map(a=>`${a.name}: ${lower(a.later)}.`).join(' ');
   return `<p>${SKILL_TEXT[s.id]()}</p>${table(heads,rows)}${later?`<p>${later}</p>`:''}`
     +(DOUBLE.skills.includes(s.id)?`<p>From level ${DOUBLE.from} you sometimes get double. Every level above what an action asks adds ${DOUBLE.perLevel}% chance, up to ${DOUBLE.max}%.</p>`:'')
+    +(s.id==='cooking'?`<h3>The slow pot</h3><p>From cooking level ${POT_LEVEL} you have a second pot. You find it at the top of the Cooking screen. Pick a dish and it simmers by itself, whatever you are doing, also when you are away. It takes ${POT_SLOW} times as long as cooking it yourself and gives ${pct(POT_XP)} of the xp. Everything that makes your cooking faster helps the pot too, and what it makes counts for your stars and orders.</p><p>It uses your own stock and the wood you picked for cooking. When something runs out or the shelf is full, the pot waits and goes on by itself later. It does not find treasures.</p>`:'')
     +perkTable(s.id);
 }
 const perkTable = id=>'<h3>Perks</h3><p>What this skill gives you, also for your other skills. You get it by itself at the level.</p>'
