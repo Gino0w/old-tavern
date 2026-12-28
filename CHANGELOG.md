@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.2 (28 December 2026)
+
+- **Adventurers come by themselves:** sell the drink they like, and some of them stay at the bar. You only pay their wage, so guests can no longer drink the beer you were saving.
+- **Stars:** make a recipe often and it earns up to 5 stars. Each star makes it 4% faster. Three and five stars give even more. What you made before counts too.
+- **Perks:** every skill now helps the others at level 20, 40, 60, 80 and 99. Dry logs from chopping make brewing cheaper, a packed lunch from cooking keeps your party alive longer.
+- **Treasures:** 18 things to find while you work, each with a small bonus that stays forever. See them on the new Collection screen.
+- **Your table:** pick one drink and one dish for yourself. As long as you have it in stock, it helps you.
+- **Big plans:** eleven things to save your gold for, from a two-man saw to a golden sign. The first one is the grocer's boy: he buys what you gather when your store is full, so your tavern keeps going all night. After that you can hold village festivals.
+- **Higher levels:** new trees, honey, saffron, silver, gold, moonstone, steel tools, jewels, mead, golden ale, honey cake and saffron stew.
+- **Eleven more quests.**
+- **Levels above 50 ask more xp than before,** because you now also grow while you are away.
+- **Speed bonuses add up** instead of multiplying, so all bonuses are easier to compare.
+
 ## 1.1 (28 December 2026)
 
 - **A new layout:** the Tavern is your home screen, with your reputation and how far you are with every skill. A menu on the side takes you to your skills, the shop, quests and stock. On a phone it slides open.

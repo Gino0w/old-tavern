@@ -6,16 +6,31 @@ const ITEMS = {
   pineLogs:         {name:'Pine logs',  icon:['log','#c98a4e'],sellPrice:4},
   oakLogs:         {name:'Oak logs',   icon:['log','#8f5a3c'],sellPrice:7},
   walnutLogs:     {name:'Walnut logs',icon:['log','#5f3a34'],sellPrice:13},
+  chestnutLogs:   {name:'Chestnut logs',icon:['log','#a8643f'],sellPrice:20},
+  yewLogs:        {name:'Yew logs',icon:['log','#c5584a'],sellPrice:32},
+  ancientLogs:    {name:'Ancient oak logs',icon:['log','#6f7a5a'],sellPrice:55},
   berries:      {name:'Berries',          icon:['berry','#c5485e'],sellPrice:1},
   mushrooms: {name:'Mushrooms',     icon:['mushroom','#e8c9a6'],sellPrice:2},
   herbs:     {name:'Herbs',         icon:['herb','#7fae62'],sellPrice:4},
   grapes:     {name:'Grapes',         icon:['berry','#8d5aa8'],sellPrice:7},
   apples:      {name:'Apples',          icon:['apple','#c5485e'],sellPrice:13},
   truffles:    {name:'Truffles',        icon:['truffle','#6b4a3f'],sellPrice:22},
+  honey:       {name:'Honey',           icon:['honey','#f0aa3e'],sellPrice:34},
+  saffron:     {name:'Saffron',         icon:['flower','#a77fd0'],sellPrice:60},
   coal:       {name:'Coal',           icon:['coal','#3d343a'],sellPrice:3},
   ironOre:   {name:'Iron ore',       icon:['ore','#c9764f'], sellPrice:4},
   ironBar:  {name:'Iron bar',      icon:['bar','#b9b3c4'],sellPrice:14},
+  silverOre:  {name:'Silver ore',      icon:['ore','#e4e0ec'],sellPrice:12},
+  goldOre:    {name:'Gold ore',        icon:['ore','#ffd27a'],sellPrice:30},
+  moonstone:  {name:'Moonstone',       icon:['gem','#a9d3e6'],sellPrice:75},
+  steelBar:   {name:'Steel bar',       icon:['bar','#7f8fa6'],sellPrice:45},
+  silverBar:  {name:'Silver bar',      icon:['bar','#e4e0ec'],sellPrice:35},
+  goldBar:    {name:'Gold bar',        icon:['bar','#ffd27a'],sellPrice:90},
   sword:      {name:'Sword',          icon:['sword','#d9d4e2'],adventurerPrice:140},
+  silverRing: {name:'Silver ring',     icon:['ring','#e4e0ec'],adventurerPrice:190},
+  steelSword: {name:'Steel sword',     icon:['sword','#8fa3bd'],adventurerPrice:270},
+  goldRing:   {name:'Gold ring',       icon:['ring','#ffd27a'],adventurerPrice:400},
+  amulet:     {name:'Moonstone amulet',icon:['amulet','#a9d3e6'],adventurerPrice:700},
   water:      {name:'Water',          icon:['drop','#6fb3d9']},
   berryBeer:  {name:'Berry beer',      icon:['mug','#d9566a'], price:15,glass:1},
   strongBeer:   {name:'Strong berry beer',icon:['mug','#93304a'], price:30,glass:1},
@@ -23,11 +38,15 @@ const ITEMS = {
   wine:        {name:'Wine',            icon:['wine','#7b2a52'],price:90,glass:1},
   cider:       {name:'Apple cider',      icon:['mug','#e0a83c'], price:125,glass:1},
   port:        {name:'Village port',       icon:['wine','#4d1530'],price:270,glass:1},
+  mead:        {name:'Mead',            icon:['mug','#f0c04a'], price:230,glass:1},
+  goldenAle:   {name:'Golden ale',      icon:['mug','#ffe08a'], price:330,glass:1},
   roastedMushrooms:  {name:'Roasted mushrooms',icon:['mushroom','#b06b3f'],price:14},
   mushroomSoup:        {name:'Mushroom soup',  icon:['bowl','#d8b48a'], price:28},
   herbSoup: {name:'Herb soup',     icon:['bowl','#8fae5e'], price:46},
   applePie:       {name:'Apple pie',      icon:['applePie','#d99a4e'],price:110},
-  truffleDish:     {name:'Truffle dish',  icon:['bowl','#7a5548'], price:155}
+  truffleDish:     {name:'Truffle dish',  icon:['bowl','#7a5548'], price:155},
+  honeyCake:       {name:'Honey cake',    icon:['applePie','#f0aa3e'],price:230},
+  saffronStew:     {name:'Saffron stew',  icon:['bowl','#f0c04a'], price:300}
 };
 // sec = duration, xp = experience, in = consumed, out = produced ('wood' = the logs the player picked for that skill)
 const SKILLS = [
@@ -36,18 +55,26 @@ const SKILLS = [
     {id:'birch',    name:'Birch',       lvl:5, sec:4,xp:14, requires:'axe',in:{},out:{birchLogs:1}},
     {id:'pine',     name:'Pine',        lvl:10,sec:5,xp:24,requires:'axe',in:{},out:{pineLogs:1}},
     {id:'oak',     name:'Oak',        lvl:15,sec:6,xp:38,requires:'axe',in:{},out:{oakLogs:1}},
-    {id:'walnut',     name:'Walnut',    lvl:25,sec:7,xp:60,requires:'axe',in:{},out:{walnutLogs:1}}]},
+    {id:'walnut',     name:'Walnut',    lvl:25,sec:7,xp:60,requires:'axe',in:{},out:{walnutLogs:1}},
+    {id:'chestnut',name:'Chestnut',lvl:40,sec:8,xp:85,requires:'axe',in:{},out:{chestnutLogs:1}},
+    {id:'yew',     name:'Yew',     lvl:55,sec:9,xp:115,requires:'axe',in:{},out:{yewLogs:1}},
+    {id:'ancientOak',name:'Ancient oak',lvl:75,sec:10,xp:155,requires:'axe',in:{},out:{ancientLogs:1}}]},
   {id:'foraging', name:'Foraging', place:'forest', actions:[
     {id:'berries',  name:'Berries',      lvl:1, sec:3,xp:8, in:{},out:{berries:1}},
     {id:'mushrooms',name:'Mushrooms',  lvl:5, sec:4,xp:14, in:{},out:{mushrooms:1}},
     {id:'herbs',name:'Herbs',      lvl:10,sec:5,xp:24,in:{},out:{herbs:1}},
     {id:'grapes',name:'Wild grapes',lvl:15,sec:6,xp:38,in:{},out:{grapes:1}},
     {id:'apples',name:'Wild apples',lvl:25,sec:7,xp:60,in:{},out:{apples:1}},
-    {id:'truffles',name:'Truffles',     lvl:35,sec:8,xp:90,in:{},out:{truffles:1}}]},
+    {id:'truffles',name:'Truffles',     lvl:35,sec:8,xp:90,in:{},out:{truffles:1}},
+    {id:'honey',name:'Wild honey',lvl:50,sec:9,xp:112,in:{},out:{honey:1}},
+    {id:'saffron',name:'Saffron',lvl:65,sec:10,xp:145,in:{},out:{saffron:1}}]},
   {id:'mining', name:'Mining', place:'cave', requires:'pickaxe', actions:[
     {id:'coal', name:'Coal',     lvl:1, sec:4,xp:13, in:{},out:{coal:1}},
     {id:'ironOre', name:'Iron ore', lvl:3, sec:5,xp:19,in:{},out:{ironOre:1}},
-    {id:'ironVein', name:'Rich iron vein',  lvl:10,sec:9,xp:42,in:{},out:{ironOre:3}}]},
+    {id:'ironVein', name:'Rich iron vein',  lvl:10,sec:9,xp:42,in:{},out:{ironOre:3}},
+    {id:'silverOre',name:'Silver ore',lvl:25,sec:7,xp:62,in:{},out:{silverOre:1}},
+    {id:'goldOre',name:'Gold ore',lvl:45,sec:9,xp:100,in:{},out:{goldOre:1}},
+    {id:'moonstone',name:'Moonstone',lvl:65,sec:11,xp:155,in:{},out:{moonstone:1}}]},
   {id:'smithing', name:'Smithing', place:'forge', actions:[
     {id:'ironBar',name:'Smelt iron bar',lvl:1, sec:5, xp:22,in:{ironOre:2,coal:1},out:{ironBar:1}},
     {id:'pan', name:'Iron pan',               lvl:2, sec:10,xp:48,in:{ironBar:2},out:{pan:1}},
@@ -55,7 +82,18 @@ const SKILLS = [
     {id:'ironPickaxe', name:'Iron pickaxe',lvl:5, sec:12,xp:83,in:{ironBar:3,wood:1},out:{ironPickaxe:1}},
     {id:'ironBucket',  name:'Iron bucket',     lvl:6, sec:12,xp:95,in:{ironBar:3},out:{ironBucket:1}},
     {id:'ironKettle',  name:'Iron kettle',     lvl:8, sec:15,xp:128,in:{ironBar:5},out:{ironKettle:1}},
-    {id:'sword', name:'Sword',            lvl:12,sec:14,xp:144,in:{ironBar:4,wood:1},out:{sword:1}}]},
+    {id:'sword', name:'Sword',            lvl:12,sec:14,xp:144,in:{ironBar:4,wood:1},out:{sword:1}},
+    {id:'steelBar',name:'Forge steel bar',lvl:20,sec:8,xp:88,in:{ironBar:2,coal:3},out:{steelBar:1}},
+    {id:'silverBar',name:'Smelt silver bar',lvl:25,sec:8,xp:96,in:{silverOre:2,coal:1},out:{silverBar:1}},
+    {id:'silverRing',name:'Silver ring',lvl:28,sec:10,xp:135,in:{silverBar:2},out:{silverRing:1}},
+    {id:'steelAxe',name:'Steel axe',lvl:30,sec:15,xp:220,in:{steelBar:4,wood:2},out:{steelAxe:1}},
+    {id:'steelPickaxe',name:'Steel pickaxe',lvl:33,sec:15,xp:240,in:{steelBar:5,wood:2},out:{steelPickaxe:1}},
+    {id:'steelPan',name:'Steel pan',lvl:36,sec:15,xp:260,in:{steelBar:6},out:{steelPan:1}},
+    {id:'steelSword',name:'Steel sword',lvl:38,sec:16,xp:260,in:{steelBar:3,wood:1},out:{steelSword:1}},
+    {id:'steelKettle',name:'Steel kettle',lvl:40,sec:18,xp:280,in:{steelBar:8},out:{steelKettle:1}},
+    {id:'goldBar',name:'Smelt gold bar',lvl:45,sec:10,xp:145,in:{goldOre:2,coal:1},out:{goldBar:1}},
+    {id:'goldRing',name:'Gold ring',lvl:48,sec:12,xp:190,in:{goldBar:1},out:{goldRing:1}},
+    {id:'amulet',name:'Moonstone amulet',lvl:65,sec:16,xp:300,in:{moonstone:1,goldBar:1},out:{amulet:1}}]},
   {id:'brewing', name:'Brewing', place:'kettle', requires:'kettle', actions:[
     {id:'fetchWater',name:'Fetch water',lvl:1, sec:4, xp:4,place:'well',requires:'bucket',in:{},out:{water:1}},   // how much depends on your bucket
     {id:'berryBeer',name:'Berry beer',      lvl:1, sec:6, xp:22,in:{water:1,berries:3,wood:1},out:{berryBeer:1}},
@@ -63,13 +101,17 @@ const SKILLS = [
     {id:'herbalBeer',name:'Herbal beer',     lvl:10,sec:10,xp:70,in:{water:2,berries:3,herbs:2,wood:2},out:{herbalBeer:1}},
     {id:'wine',name:'Wine in the old barrel',lvl:15,sec:20,xp:152,requires:'barrel',in:{grapes:5},out:{wine:1}},
     {id:'cider',name:'Apple cider',lvl:25,sec:12,xp:200,in:{water:2,apples:4,wood:2},out:{cider:1}},
-    {id:'port',name:'Village port', lvl:35,sec:25,xp:380,requires:'barrel',in:{grapes:6,herbs:2},out:{port:1}}]},
+    {id:'port',name:'Village port', lvl:35,sec:25,xp:380,requires:'barrel',in:{grapes:6,herbs:2},out:{port:1}},
+    {id:'mead',name:'Mead',lvl:50,sec:14,xp:255,in:{water:2,honey:3,wood:2},out:{mead:1}},
+    {id:'goldenAle',name:'Golden ale',lvl:65,sec:16,xp:360,in:{water:3,saffron:1,apples:2,herbs:1,wood:2},out:{goldenAle:1}}]},
   {id:'cooking', name:'Cooking', place:'kitchen', requires:'pan', actions:[
     {id:'roastedMushrooms',name:'Roasted mushrooms',lvl:1, sec:5,xp:22,in:{mushrooms:2,wood:1},out:{roastedMushrooms:2}},
     {id:'mushroomSoup',name:'Mushroom soup',         lvl:5, sec:8,xp:42,in:{mushrooms:4,wood:1},out:{mushroomSoup:2}},
     {id:'herbSoup',name:'Herb soup',            lvl:10,sec:9,xp:70,in:{mushrooms:3,herbs:2,wood:1},out:{herbSoup:2}},
     {id:'applePie',name:'Apple pie',             lvl:25,sec:12,xp:200,in:{apples:3,herbs:1,wood:1},out:{applePie:2}},
     {id:'truffleDish',name:'Truffle dish',         lvl:35,sec:14,xp:300,in:{truffles:2,mushrooms:2,wood:1},out:{truffleDish:2}},
+    {id:'honeyCake',name:'Honey cake',lvl:50,sec:15,xp:340,in:{honey:2,apples:2,wood:1},out:{honeyCake:2}},
+    {id:'saffronStew',name:'Saffron stew',lvl:65,sec:16,xp:440,in:{saffron:1,truffles:1,mushrooms:2,wood:1},out:{saffronStew:2}},
     {id:'beefStew',name:'Beef stew',lvl:15,sec:14,xp:128,in:{},out:{},later:'Coming with the farm'}]}
 ];
 const HEARTH_COST = [75,400];          // cost per upgrade; each one gives +1 drink per brew, for kettle and barrel
@@ -84,23 +126,27 @@ const SHOP = {                 // what the grocer sells
   axe:  {name:'Old axe',price:25,text:'For chopping trees. Firewood needs no axe.'},
   pickaxe:  {name:'Old pickaxe',price:40,text:'For mining in the cave.',unlock:'mining'}
 };
-const GEAR = {...SHOP,         // everything you work with: from the shop and from the smith. fast = 25% faster
-  pan:       {name:'Iron pan',           fast:true,text:'25% faster cooking'},
-  ironAxe:   {name:'Iron axe',           fast:true,text:'25% faster chopping of trees'},
-  ironPickaxe:  {name:'Iron pickaxe',fast:true,text:'25% faster mining'},
-  ironKettle:{name:'Iron kettle',     fast:true,text:'25% faster brewing of beer and cider'},
-  ironBucket:{name:'Iron bucket',     water:8,text:'Carries 8 water from the well'}
+const GEAR = {...SHOP,         // everything you work with: from the shop and from the smith. fast:.25 = 25% faster
+  pan:       {name:'Iron pan',           fast:.25,text:'25% faster cooking'},
+  ironAxe:   {name:'Iron axe',           fast:.25,text:'25% faster chopping of trees'},
+  ironPickaxe:  {name:'Iron pickaxe',fast:.25,text:'25% faster mining'},
+  ironKettle:{name:'Iron kettle',     fast:.25,text:'25% faster brewing of beer, cider and mead'},
+  ironBucket:{name:'Iron bucket',     water:8,text:'Carries 8 water from the well'},
+  steelPan:    {name:'Steel pan',    fast:.5,text:'50% faster cooking'},
+  steelAxe:    {name:'Steel axe',    fast:.5,text:'50% faster chopping of trees'},
+  steelPickaxe:{name:'Steel pickaxe',fast:.5,text:'50% faster mining'},
+  steelKettle: {name:'Steel kettle', fast:.5,text:'50% faster brewing of beer, cider and mead'}
 };
 // REPUTATION = the level you get from all your xp together. More reputation: more guests and better adventurers.
 const guestSec = rep=>Math.max(3,12-rep*.2);     // seconds between guests: 12 at the start, 3 from reputation 45
 // STORES: every kind of item has its own store, which holds a total for all its items together. Each one is upgraded on its own.
 const STORES = {
-  wood:   {name:'Wood shed',  items:['firewood','birchLogs','pineLogs','oakLogs','walnutLogs']},
-  pantry: {name:'Pantry',     items:['berries','mushrooms','herbs','grapes','apples','truffles']},
-  forge:  {name:'Forge store',items:['coal','ironOre','ironBar','sword']},
+  wood:   {name:'Wood shed',  items:['firewood','birchLogs','pineLogs','oakLogs','walnutLogs','chestnutLogs','yewLogs','ancientLogs']},
+  pantry: {name:'Pantry',     items:['berries','mushrooms','herbs','grapes','apples','truffles','honey','saffron']},
+  forge:  {name:'Forge store',items:['coal','ironOre','silverOre','goldOre','moonstone','ironBar','steelBar','silverBar','goldBar','sword','silverRing','steelSword','goldRing','amulet']},
   basin:  {name:'Water basin',items:['water']},
-  cellar: {name:'Beer cellar',items:['berryBeer','strongBeer','herbalBeer','wine','cider','port']},
-  kitchen:{name:'Kitchen shelf',items:['roastedMushrooms','mushroomSoup','herbSoup','applePie','truffleDish']},
+  cellar: {name:'Beer cellar',items:['berryBeer','strongBeer','herbalBeer','wine','cider','port','mead','goldenAle']},
+  kitchen:{name:'Kitchen shelf',items:['roastedMushrooms','mushroomSoup','herbSoup','applePie','truffleDish','honeyCake','saffronStew']},
   rack:   {name:'Glass rack', items:[],sizes:[{max:2},{max:4,cost:40},{max:6,cost:150},{max:8,cost:600},{max:12,cost:3000}]}   // for glasses
 };
 // Small steps first, bigger ones later. The same for every store without its own sizes.
@@ -114,10 +160,12 @@ const TAVERN_EXTRAS = [
 ];
 // WATER: beer needs it, and every used glass is rinsed with it.
 const RINSE_WATER = 1;
-// EXPEDITION: each adventurer wants a drink and a wage, and only comes by when your reputation is high enough.
+// EXPEDITION: an adventurer comes by for a favourite drink when your reputation is high enough, and may stay at the bar. You only pay the wage.
 // power = less damage per floor, health = how long they last, ore / gold = extra loot, heal = health back per floor
 const TEST = new URLSearchParams(location.search).has('test');   // index.html?test = separate save with everything open
 const PARTY_SIZE = 3;            // adventurers per expedition
+const HERO_CHANCE = .25;          // how often the guest who buys that drink is an adventurer. The first one of each kind always comes
+const MAX_WAITING = 3;           // how many of each kind wait at the bar
 const FLOOR_SEC = TEST?3:10;     // seconds per floor
 const HERO_GROWTH = .01, HERO_MAX = 1.3;   // 1% stronger for every reputation above what they ask, up to 30%
 const HEROES = {
@@ -132,6 +180,82 @@ const MONSTERS = ['Cave rats','Bats','Giant spiders','Goblins'];   // every 5th 
 const floorDamage = (floor,power)=>Math.max(2,6+4*floor-power);
 const floorGold = floor=>3+4*floor+floor*floor/2;
 const floorOre = floor=>1+Math.floor(floor/4);
+// POWER: what perks, treasures, treats, plans and quests give. .1 = 10%. Everything adds up, see power() in engine.js. The text is made from it.
+//   per skill (or all): speed, yield (more from gathering), save (chance to keep the ingredients), double (chance of double), wood (less wood per recipe)
+//   for everything: price, guests, xp, finds, heroes, caveGold, partyPower, partyHealth, seat
+// STARS: make a recipe often and it earns stars. Each star makes that recipe faster, and two of them give something extra.
+const STARS = [25,100,250,500,1000];     // how many times you have to make it
+const STAR_SPEED = .04, STAR_SAVE = {from:3,chance:.1}, STAR_DOUBLE = {from:5,chance:.1};      // what you gather has no ingredients: there 3 stars also give double
+// PERKS: a skill helps the other skills at these levels
+const PERKS = {
+  chopping:[[20,'Dry logs',{wood:{brewing:1}}],[40,'A steady fire',{speed:{cooking:.1}}],[60,'Charcoal',{speed:{smithing:.1}}],[80,'A warm hall',{guests:.1}],[99,'Friend of the forest',{xp:.1}]],
+  foraging:[[20,'Fresh from the bush',{save:{brewing:.1}}],[40,'Kitchen herbs',{save:{cooking:.1}}],[60,'A sharp eye',{finds:.25}],[80,'Rare spices',{price:.1}],[99,'Nothing goes unseen',{finds:.5}]],
+  mining:[[20,'Clean ore',{save:{smithing:.1}}],[40,'Knows the tunnels',{caveGold:.2}],[60,'Whetstones',{speed:{chopping:.1,foraging:.1}}],[80,'Gold fever',{caveGold:.25}],[99,'Heart of the mountain',{speed:{all:.1}}]],
+  smithing:[[20,'Sharp edges',{speed:{chopping:.1,mining:.1}}],[40,'Proper armour',{partyHealth:.2}],[60,'Copper pipes',{speed:{brewing:.1}}],[80,'Fine blades',{partyPower:.2}],[99,'Master smith',{speed:{all:.1}}]],
+  brewing:[[20,'A good name',{price:.05}],[40,'Word gets around',{heroes:.5}],[60,'Refreshed',{speed:{foraging:.1,mining:.1}}],[80,'Famous beer',{guests:.1}],[99,'Master brewer',{price:.15}]],
+  cooking:[[20,'Packed lunch',{partyHealth:.15}],[40,'A full stomach',{yield:{chopping:.1,foraging:.1,mining:.1}}],[60,'Hearty meals',{partyPower:.15}],[80,'A table for two',{price:.1}],[99,'Master chef',{double:{all:.1}}]]
+};
+// TREASURES: a small chance while you work. after = how many seconds of that work it takes on average, and it is certain after three times that.
+// skill + lvl: the action must be this level or higher. floor: that floor of the cave or deeper, after counts floors. guest: after counts guests.
+const FINDS = {
+  oldCoin:  {name:'Old coin',         where:{action:'fetchWater'},after:300,   story:'It shines at the bottom of your bucket. Somebody once made a wish here.',power:{xp:.03}},
+  owlFeather:{name:'Owl feather',     where:{skill:'chopping',lvl:1},after:2400,story:'Soft, silent and longer than your hand.',power:{speed:{chopping:.05}}},
+  clover:   {name:'Four-leaf clover', where:{skill:'foraging',lvl:1},after:2400,story:'You almost stepped on it.',power:{finds:.1}},
+  fossil:   {name:'Fossil',           where:{skill:'mining',lvl:1},after:2400,  story:'A small creature, asleep in the stone for a very long time.',power:{yield:{mining:.1}}},
+  horseshoe:{name:'Old horseshoe',    where:{skill:'smithing',lvl:1},after:1800,story:'It was lying in the ashes of the forge. You nail it above the door.',power:{price:.03}},
+  notebook: {name:"Brewer's notebook",where:{skill:'brewing',lvl:5},after:3000, story:'Half the pages are missing, but the other half is very good.',power:{save:{brewing:.05}}},
+  spoon:    {name:"Grandmother's spoon",where:{skill:'cooking',lvl:1},after:2400,story:'The handle is worn down by a hundred years of stirring.',power:{speed:{cooking:.05}}},
+  lute:     {name:'Forgotten lute',   where:{guest:true},after:1500,             story:'A guest left it under the table and never came back for it.',power:{guests:.05}},
+  mapLeft:  {name:'Torn map, left half',where:{skill:'mining',lvl:10},after:9000,story:'Tunnels, drawn by a careful hand. The other half is missing.',power:{}},
+  mapRight: {name:'Torn map, right half',where:{floor:8},after:80,               story:'Your party found it on a nail, deep in the cave. The other half is missing.',power:{}},
+  cat:      {name:'Tavern cat',       where:{skill:'chopping',lvl:15},after:14400,story:'She followed you out of the forest and acts as if she owns the place.',power:{guests:.05}},
+  recipe:   {name:'Family recipe',    where:{skill:'foraging',lvl:15},after:14400,story:'Folded up small, in a tin box under a hedge.',power:{save:{cooking:.1}}},
+  crystal:  {name:'Singing crystal',  where:{skill:'mining',lvl:25},after:18000, story:'It hums very softly when you work.',power:{xp:.05}},
+  hammer:   {name:"Master's hammer",  where:{skill:'smithing',lvl:20},after:14400,story:'The smith goes quiet when he sees it. "That was my teacher\'s."',power:{speed:{smithing:.15}}},
+  goldenTap:{name:'Golden tap',       where:{skill:'brewing',lvl:25},after:18000,story:'It was painted black. Somebody was hiding it.',power:{price:.05}},
+  pepperMill:{name:'Silver pepper mill',where:{skill:'cooking',lvl:25},after:18000,story:'It turned up behind the stove. It still works.',power:{double:{cooking:.1}}},
+  trollTooth:{name:'Troll tooth',     where:{floor:15},after:80,                story:'As big as a mug. Your party tells the story every night.',power:{partyPower:.1}},
+  dragonScale:{name:'Dragon scale',   where:{floor:25},after:80,                story:'It is still warm.',power:{partyHealth:.2}}
+};
+const FIND_SURE = 3;                      // certain after this many times the average
+const SETS = [{id:'map',name:'The whole map',needs:['mapLeft','mapRight'],power:{caveGold:.25,partyPower:.1}}];     // extra when you have all of these
+// YOUR TABLE: you can have one drink and one dish for yourself. They work as long as there is one left in stock.
+const TREAT_SEC = 600, TREAT_KEEP = 6;    // how long one lasts, and how many the guests leave for you
+const TREATS = {
+  berryBeer:  {kind:'drink',power:{speed:{chopping:.1,foraging:.1}}},
+  strongBeer: {kind:'drink',power:{speed:{mining:.1,smithing:.1}}},
+  herbalBeer: {kind:'drink',power:{xp:.1}},
+  wine:       {kind:'drink',power:{price:.1}},
+  cider:      {kind:'drink',power:{yield:{chopping:.2,foraging:.2,mining:.2}}},
+  port:       {kind:'drink',power:{finds:.5}},
+  mead:       {kind:'drink',power:{speed:{all:.1}}},
+  goldenAle:  {kind:'drink',power:{xp:.15}},
+  roastedMushrooms:{kind:'dish',power:{yield:{foraging:.15}}},
+  mushroomSoup:{kind:'dish',power:{yield:{chopping:.15,mining:.15}}},
+  herbSoup:   {kind:'dish',power:{save:{brewing:.1,cooking:.1}}},
+  applePie:   {kind:'dish',power:{guests:.15}},
+  truffleDish:{kind:'dish',power:{xp:.1}},
+  honeyCake:  {kind:'dish',power:{double:{all:.1}}},
+  saffronStew:{kind:'dish',power:{speed:{brewing:.2,cooking:.2,smithing:.2}}}
+};
+// BIG PLANS: what you save your gold for. In this order, the next three are on sale. Each one is permanent.
+const PLANS_OPEN = 3;
+const FULL_XP = .5;                       // you learn half as much while your store is full and the grocer's boy takes everything
+const PLANS = [
+  {id:'boy',    name:"The grocer's boy",cost:1200,text:'He comes by with an empty cart and always has time.',extra:.1,power:{}},
+  {id:'saw',    name:'Two-man saw',      cost:4000,  text:'You and the smith\'s son fell trees together.',power:{yield:{chopping:.5}}},
+  {id:'baskets',name:'Bigger baskets',   cost:6000,  text:'Woven by a guest who could not pay his bill.',power:{yield:{foraging:.5}}},
+  {id:'cart',   name:'Mine cart',        cost:9000,  text:'No more sacks on your back.',power:{yield:{mining:.5}}},
+  {id:'private',name:'Private cellar',   cost:15000, text:'A small door with a big lock.',keep:72,power:{}},
+  {id:'longBar',name:'A longer bar',     cost:30000, text:'Room for six more elbows.',power:{guests:.2}},
+  {id:'board',  name:'Notice board',     cost:50000, text:'"Brave people wanted. Good pay, dark cave."',waiting:6,power:{heroes:.5}},
+  {id:'bed',    name:'A room under the roof',cost:80000,text:'A helper sleeps there and keeps an eye on things.',offline:24,power:{}},
+  {id:'stage',  name:'A small stage',    cost:150000,text:'Music every night. The dancing is optional.',power:{price:.15}},
+  {id:'study',  name:'A quiet study',    cost:300000,text:'With all the books the last innkeeper left behind.',power:{xp:.1}},
+  {id:'crown',  name:'A golden sign',    cost:750000,text:'The best tavern in the land, and now everybody can see it.',power:{speed:{all:.1},price:.1}}
+];
+// FESTIVAL: when every plan is done. You can do this again and again, and each time it costs more.
+const FESTIVAL = {name:'Village festival',cost:1000000,grow:1.5,text:'The whole village dances until the sun comes up.',power:{xp:.02}};
 // QUESTS: three are open at a time, in this order. Counting starts at the beginning of the game. The power-up is permanent.
 const QUESTS_OPEN = 3;
 const dishesServed = ()=>Object.keys(ITEMS).filter(k=>ITEMS[k].price&&!ITEMS[k].glass).reduce((n,k)=>n+(S.sold[k]||0),0);
@@ -142,13 +266,24 @@ const QUESTS = [
   {id:'forestPantry',name:'Forest pantry',   text:'Gather 100 mushrooms.',           max:100,  progress:()=>S.made.mushrooms||0,reward:'+25% from foraging',            power:{yield:{foraging:.25}}},
   {id:'deepPockets', name:'Deep pockets',    text:'Mine 100 iron ore.',              max:100,  progress:()=>S.made.ironOre||0,  reward:'+25% from mining',              power:{yield:{mining:.25}}},
   {id:'fullBellies', name:'Full bellies',    text:'Serve 50 dishes.',                max:50,   progress:dishesServed,           reward:'Cooking is 10% faster',         power:{speed:{cooking:.1}}},
+  {id:'ownGlass',    name:'One for the innkeeper',text:'Take 3 drinks or dishes yourself, under Your table.',max:3,progress:()=>S.stats.treats,reward:'Guests pay 5% more',power:{price:.05}},
   {id:'builtToLast', name:'Built to last',   text:'Smith an iron pan, axe, pickaxe, bucket and kettle.', max:5,    progress:()=>S.stats.tools,      reward:'Chopping and mining are 10% faster',power:{speed:{chopping:.1,mining:.1}}},
   {id:'tallTales',   name:'Tall tales',      text:'Send 5 parties into the cave.',   max:5,    progress:()=>S.stats.parties,    reward:'+10% gold from the cave',       power:{caveGold:.1}},
+  {id:'practice',    name:'Practice makes perfect',text:'Earn 3 stars with one recipe.',max:3,progress:()=>Math.max(...Object.values(ACT).map(stars)),power:{save:{brewing:.05,cooking:.05}}},
   {id:'everyCoin',   name:'Worth every coin',text:'Sell 50 apple ciders.',           max:50,   progress:()=>S.sold.cider||0,    reward:'Guests pay 10% more',           power:{price:.1}},
   {id:'oneMoreChair',name:'One more chair',  text:'Clear floor 15 of the cave.',     max:15,   progress:()=>S.bestFloor,        reward:'A fourth seat in your party',   power:{seat:1}},
-  {id:'talkOfTown',  name:'Talk of the town',text:'Earn 25,000 gold in total.',      max:25000,progress:()=>S.stats.earned,     reward:'+10% xp on everything',         power:{xp:.1}}
+  {id:'talkOfTown',  name:'Talk of the town',text:'Earn 25,000 gold in total.',      max:25000,progress:()=>S.stats.earned,     reward:'+10% xp on everything',         power:{xp:.1}},
+  {id:'curious',     name:'Curious things',  text:'Find 5 treasures.',               max:5,    progress:()=>Object.keys(S.finds).length,power:{finds:.25}},
+  {id:'steel',       name:'Hard as steel',   text:'Smith a steel axe, pickaxe, pan and kettle.',max:4,progress:()=>['steelAxe','steelPickaxe','steelPan','steelKettle'].filter(k=>S[k]).length,power:{speed:{smithing:.15}}},
+  {id:'allRounder',  name:'Jack of all trades',text:'Reach level 40 in every skill.',max:6,    progress:()=>skillsAt(40),       power:{xp:.1}},
+  {id:'fullHouse',   name:'A full house',    text:'Serve 2,500 drinks and dishes.',  max:2500, progress:guestsServed,           power:{guests:.1}},
+  {id:'intoTheDark', name:'Into the dark',   text:'Clear floor 30 of the cave.',     max:30,   progress:()=>S.bestFloor,        power:{partyPower:.15}},
+  {id:'sweetAsHoney',name:'Sweet as honey',  text:'Sell 100 meads.',                 max:100,  progress:()=>S.sold.mead||0,     power:{price:.1}},
+  {id:'hundredStars',name:'A hundred stars', text:'Earn 100 stars in total.',        max:100,  progress:()=>totalStars(),       power:{speed:{all:.1}}},
+  {id:'grandMaster', name:'Master of the house',text:'Reach level 80 in every skill.',max:6,   progress:()=>skillsAt(80),       power:{price:.15}},
+  {id:'nothingLeft', name:'Nothing left to find',text:'Find every treasure.',        max:Object.keys(FINDS).length,progress:()=>Object.keys(S.finds).length,power:{xp:.2}}
 ];
-const TOOL_GROUPS = {kettle:['ironKettle','kettle'],barrel:['barrel'],axe:['ironAxe','axe'],pickaxe:['ironPickaxe','pickaxe'],pan:['pan','oldPan'],bucket:['ironBucket','bigBucket','smallBucket']};  // best one first
+const TOOL_GROUPS = {kettle:['steelKettle','ironKettle','kettle'],barrel:['barrel'],axe:['steelAxe','ironAxe','axe'],pickaxe:['steelPickaxe','ironPickaxe','pickaxe'],pan:['steelPan','pan','oldPan'],bucket:['ironBucket','bigBucket','smallBucket']};  // best one first
 // Unlock order: each place only opens once the previous one is open.
 const UNLOCKS = {
   foraging:{max:3, progress:()=>level('chopping'),title:'You don\'t know the forest yet',text:'Reach level 3 in chopping.',unit:'level',
@@ -164,7 +299,7 @@ const UNLOCKS = {
   smithing:{max:25,progress:()=>guestsServed(),title:'The smith doesn\'t know you yet',text:'Serve 25 drinks or dishes and the smith will come by.',unit:'served',
     open:'The smith pulls up a chair',story:'A broad man with soot on his arms empties his glass in one go. "Good beer," he grunts. "Bring me iron ore and coal, and I will teach you to smith. Start with a better pan for your kitchen."'},
   expedition:{max:10,progress:()=>dishesServed(),title:'Nobody dares to go deeper',text:'Serve 10 dishes to your guests.',unit:'dishes served',
-    open:'A brave guest speaks up',story:'"What is at the bottom of that cave of yours?" asks a guest with a full stomach. The tavern goes quiet. "Pour me a beer, pay me a few coins and I will go and look. You can keep what I find."'}
+    open:'A brave guest speaks up',story:'"What is at the bottom of that cave of yours?" asks a guest with a full stomach. The tavern goes quiet. "Pay me a few coins and I will go and look. You can keep what I find." Word gets around. Sell the drinks adventurers like, and they stay at the bar until you need them.'}
 };
 const UNLOCK_ORDER = Object.keys(UNLOCKS);
 const DOUBLE = {skills:['chopping','foraging','mining'],from:5,perLevel:1,max:50}; // chance in % of double yield

@@ -11,11 +11,13 @@ function newGame(){
     guest:guestSec(1), adventurerIn:ADVENTURER_SEC,          // seconds until the next one
     store:Object.fromEntries(Object.keys(STORES).map(k=>[k,0])), hearth:1,
     kettle:0, ironKettle:0, barrel:0, glasses:0, oldPan:0, pan:0, axe:0, ironAxe:0, pickaxe:0, ironPickaxe:0,
-    smallBucket:0, bigBucket:0, ironBucket:0,
+    smallBucket:0, bigBucket:0, ironBucket:0, steelAxe:0, steelPickaxe:0, steelPan:0, steelKettle:0,
     glassesInUse:[], dirty:0,
     unlocked:{}, claimed:{},
-    stats:{tools:0,parties:0,earned:0},
-    party:[], run:null, lastRun:null, bestFloor:0
+    stats:{tools:0,parties:0,earned:0,treats:0,crumbs:0},
+    done:{}, finds:{}, luck:{}, plans:{}, festivals:0,                   // times made, treasures, how long you have looked, big plans
+    treat:{}, treatLeft:{},                                  // what you drink and eat yourself, and seconds left
+    waiting:{}, met:{}, party:[], run:null, lastRun:null, bestFloor:0
   };
 }
 function firstGame(){                      // a new game, or a filled tavern in the test version
@@ -26,6 +28,7 @@ function firstGame(){                      // a new game, or a filled tavern in 
   for(const k of SKILLS)s.xp[k.id] = 11000;
   s.made.firewood = 100; s.sold.berryBeer = 45;              // one quest ready to collect, one almost done
   for(const k in STORES)s.store[k] = 4;
+  s.waiting = {drifter:2,miner:1,knight:1};
   return {...s,intro:true,gold:10000,kettle:1,glasses:3,pan:1};
 }
 
@@ -36,6 +39,7 @@ const checkLoot = x=>({gold:whole(x?.gold),coal:whole(x?.coal),ironOre:whole(x?.
 const checkParty = x=>Array.isArray(x)?x.filter(k=>Object.hasOwn(HEROES,k)).slice(0,PARTY_SIZE+1):[];
 
 const CELLAR_WAS = [0,2,4,5,7];             // the old cellar, turned into a level for every store
+const beforeTheStars = d=>d?.unlocked?.foraging===true&&!d.done;                      // a save from before update 1.2
 const beforeTheWell = d=>d?.unlocked?.brewing===true&&d.items?.water===undefined;    // a save from before there was water
 function restore(d){                       // turns any save into a valid one
   const s = newGame();
@@ -55,7 +59,7 @@ function restore(d){                       // turns any save into a valid one
   for(const k in GEAR){
     s[ownedKey(k)] = whole(d[ownedKey(k)]);
     if(isTool(k)&&s[k]>1){                 // from when tools still broke: you keep one and get gold for the rest
-      s.gold += (s[k]-1)*(SHOP[k]?.price||ACT[k].in.ironBar*ITEMS.ironBar.sellPrice);
+      s.gold += (s[k]-1)*(SHOP[k]?.price||(ACT[k].in.ironBar||0)*ITEMS.ironBar.sellPrice);
       s[k] = 1;
     }
   }
@@ -89,7 +93,34 @@ function restore(d){                       // turns any save into a valid one
     ?{tools:whole(d.stats.tools),parties:whole(d.stats.parties),earned:whole(d.stats.earned)}
     :{tools:s.pan+s.ironAxe+s.ironPickaxe+s.ironKettle,parties:d.lastRun||d.run?1:0,earned:s.gold};
 
+  s.stats.treats = whole(d.stats?.treats);
+  s.stats.crumbs = Math.min(num(d.stats?.crumbs),1);
+
+  // stars, treasures, plans and your own table
+  for(const id in ACT){
+    const a = ACT[id], out = Object.keys(a.out)[0];
+    if(!getsStars(a))continue;
+    const first = Object.keys(ACT).find(x=>ACT[x].out[out])===id, each = (a.out[out]||1)*(a.skill.id==='brewing'?s.hearth:1);
+    s.done[id] = d.done?whole(d.done[id]):first&&out!=='water'?Math.floor((s.made[out]||0)/each):0;    // from before the stars: counted from what you made
+  }
+  for(const f in FINDS){
+    if(d.finds?.[f]===true)s.finds[f] = true;
+    else if(num(d.luck?.[f]))s.luck[f] = num(d.luck[f]);
+  }
+  for(const p of PLANS)if(d.plans?.[p.id]===true)s.plans[p.id] = true;
+  s.festivals = Math.min(whole(d.festivals),60);
+  for(const t of ['drink','dish']){
+    const k = d.treat?.[t];
+    if(!Object.hasOwn(TREATS,k)||TREATS[k].kind!==t)continue;
+    s.treat[t] = k;
+    s.treatLeft[t] = Math.min(num(d.treatLeft?.[t]),TREAT_SEC);
+  }
+
   // the expedition
+  for(const k in HEROES){
+    s.waiting[k] = Math.min(whole(d.waiting?.[k]),Math.max(...PLANS.map(p=>p.waiting||0))+PARTY_SIZE+1);
+    if(d.met?.[k]===true||s.waiting[k])s.met[k] = true;
+  }
   s.party = checkParty(d.party);
   s.bestFloor = whole(d.bestFloor);
   const party = checkParty(d.run?.party);

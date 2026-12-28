@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>The old tavern</title>
-<meta name="claude:search" content="An idle game in the style of Melvor Idle. You chop wood, forage, mine iron, smith tools, brew beer and cook food, and guests buy your stock in an old village tavern. Places unlock step by step, tools and stores can be upgraded, the tavern grows with every upgrade, and progress continues offline. Has skill levels, quests with power-ups, a reputation that brings more guests, expeditions and automatic saving. Shows a drawn tavern at sunset above a dark brown screen, with a colour for each skill.">
+<meta name="claude:search" content="An idle game in the style of Melvor Idle. You chop wood, forage, mine iron, smith tools, brew beer and cook food, and guests buy your stock in an old village tavern. Places unlock step by step, tools and stores can be upgraded, the tavern grows with every upgrade, and progress continues offline. Has skill levels with perks for other skills, stars for every recipe, treasures to collect, quests with power-ups, a reputation that brings more guests, expeditions and automatic saving. Shows a drawn tavern at sunset above a dark brown screen, with a colour for each skill.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@600&display=swap">
-<link rel="stylesheet" href="css/style.css?v=1.1">
+<link rel="stylesheet" href="css/style.css?v=1.2">
 </head>
 <body>
 
@@ -108,6 +108,7 @@
 <h2 id="pageT"></h2>
 <div id="xpV"><div class="xp"><span id="xpL"></span><span id="xpR"></span></div>
 <div class="bar"><i id="xpB"></i></div></div>
+<details class="perks" id="perks" hidden><summary id="perkS"></summary><ul id="perkL"></ul></details>
 <div class="slot" id="slot" hidden><h2 id="slotT"></h2><p id="slotP"></p><div class="bar"><i id="slotB"></i></div><p id="slotN"></p></div>
 <div class="stores" id="stores"></div>
 <div class="store" id="hearth" hidden><b>Hearth</b><span id="hearthText"></span><button class="go" id="hearthBtn"></button></div>
@@ -124,15 +125,16 @@
 <p>The forest starts right behind the tavern. A pile of wood would at least get the hearth burning again.</p>
 <p>The rest will follow. One step at a time.</p>
 <button class="go" id="introOk">Head into the forest</button></div></dialog>
-<dialog id="news"><h2 id="newsT"></h2><p id="newsP" style="margin:12px 0 18px"></p><button class="go" id="newsOk">Nice</button></dialog>
+<dialog id="news"><div id="newsA"></div><h2 id="newsT"></h2><p id="newsP" style="margin:12px 0 18px"></p><button class="go" id="newsOk">Nice</button></dialog>
+<div id="toast" role="status"></div>
 <dialog id="back"><h2>Welcome back</h2><ul id="backL"></ul><button class="go" id="backOk">Keep playing</button></dialog>
 
 <!-- The order matters: each file uses things from the files above it. Raise ?v= with every update, also in wiki.html, so browsers never mix old and new files -->
-<script src="js/data.js?v=1.1"></script>
-<script src="js/engine.js?v=1.1"></script>
-<script src="js/save.js?v=1.1"></script>
-<script src="js/art.js?v=1.1"></script>
-<script src="js/screen.js?v=1.1"></script>
-<script src="js/main.js?v=1.1"></script>
+<script src="js/data.js?v=1.2"></script>
+<script src="js/engine.js?v=1.2"></script>
+<script src="js/save.js?v=1.2"></script>
+<script src="js/art.js?v=1.2"></script>
+<script src="js/screen.js?v=1.2"></script>
+<script src="js/main.js?v=1.2"></script>
 </body>
 </html>

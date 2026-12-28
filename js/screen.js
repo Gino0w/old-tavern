@@ -17,18 +17,19 @@ const lowerFirst = t=>t[0].toLowerCase()+t.slice(1);
 
 /* ---------- MENU ---------- */
 let tab = 'home';                    // the screen you are looking at
-const TAB_NAMES = {home:'Tavern',stock:'Stock',quests:'Quests',shop:'Shop',expedition:'Expedition'};     // screens that are not a skill
+const TAB_NAMES = {home:'Tavern',stock:'Stock',quests:'Quests',shop:'Shop',table:'Your table',collection:'Collection',expedition:'Expedition'};     // screens that are not a skill
 const TAB_COLORS = {
   home:'#f0cfa4', stock:'#d9a877',
   chopping:'#d2965f', foraging:'#93c265', mining:'#93b4d0',
   brewing:'#f0aa3e', smithing:'#ee7a55', cooking:'#e08fa5',
-  quests:'#e3c9a2', shop:'#ffd27a', expedition:'#b79ad6'
+  quests:'#e3c9a2', shop:'#ffd27a', table:'#e8b07a', collection:'#8fc7c0', expedition:'#b79ad6'
 };
 const MENU = [
-  ['Tavern',['home','shop','quests','stock']],
+  ['Tavern',['home','shop','quests','table','collection','stock']],
   ['Skills',['chopping','foraging','mining','brewing','cooking','smithing']],
   ['Cave',['expedition']]
 ];
+const TAB_NEEDS = {table:'brewing',collection:'foraging'};     // these only show up in the menu when this is open
 const tabName = id=>TAB_NAMES[id]||SKILLS.find(s=>s.id===id).name;
 const skillName = id=>SKILLS.find(s=>s.id===id).name.toLowerCase();
 
@@ -44,12 +45,18 @@ function menuStatus(id){
     return n?n+' full':'';
   }
   if(id==='shop')return '';
-  if(id==='expedition')return S.run?'floor '+S.run.floor:'ready';
+  if(id==='table'){
+    const n = Object.keys(S.treat).filter(t=>S.treatLeft[t]>0).length;
+    return n?n+' active':'';
+  }
+  if(id==='collection')return `${Object.keys(S.finds).length} of ${Object.keys(FINDS).length}`;
+  if(id==='expedition')return S.run?'floor '+S.run.floor:waitingTotal()?waitingTotal()+' waiting':'';
   return ''+level(id);
 }
 function showMenu(){
   all('#tabs button').forEach(b=>{
     const id = b.dataset.t, bar = b.querySelector('i');
+    b.hidden = !!TAB_NEEDS[id]&&!open(TAB_NEEDS[id]);
     if(id===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
     b.classList.toggle('locked',!open(id));
     b.classList.toggle('busy',id==='expedition'?!!S.run:!!S.active&&ACT[S.active].skill.id===id);
@@ -60,9 +67,9 @@ function showMenu(){
 }
 
 /* ---------- THINGS THAT ARE DRAWN ONCE ---------- */
-const GEAR_ORDER = ['kettle','ironKettle','smallBucket','bigBucket','ironBucket','barrel','glass','oldPan','pan','pickaxe','ironPickaxe','axe','ironAxe'];
+const GEAR_ORDER = ['kettle','ironKettle','steelKettle','smallBucket','bigBucket','ironBucket','barrel','glass','oldPan','pan','steelPan','pickaxe','ironPickaxe','steelPickaxe','axe','ironAxe','steelAxe'];
 const TREES = [[20,300,1.2],[78,292,.95],[128,302,1.3],[176,290,1],[262,294,.85],[690,292,.9],[742,300,1.2],[792,296,1]];   // x, y, size
-const WOOD_NAMES = {firewood:'Firewood',birchLogs:'Birch',pineLogs:'Pine',oakLogs:'Oak',walnutLogs:'Walnut',any:'Any'};
+const WOOD_NAMES = {firewood:'Firewood',birchLogs:'Birch',pineLogs:'Pine',oakLogs:'Oak',walnutLogs:'Walnut',chestnutLogs:'Chestnut',yewLogs:'Yew',ancientLogs:'Ancient oak',any:'Any'};
 
 $('tabs').innerHTML = MENU.map(([title,ids])=>`<h2>${title}</h2>`+ids.map(menuButton).join('')).join('');
 $('trees').innerHTML = TREES.map(([x,y,s])=>`<g transform="translate(${x} ${y}) scale(${s})">${TREE_ART}</g>`).join('');
@@ -84,23 +91,30 @@ const actionRow = a=>`<div class="rec" data-a="${a.id}">${a.later?svg(ITEM_ART.b
 
 function ingredientsText(a){               // 14/2 = you have 14 and need 2
   const skill = a.skill.id;
-  return Object.entries(a.in).map(([k,n])=>{
+  return Object.entries(ingredients(a)).map(([k,n])=>{
     const name = k==='wood'&&S.wood[skill]==='any'?'Any wood':ITEMS[k==='wood'?S.wood[skill]:k].name, have = stockOf(k,skill);
     return `<span class="need${have<n?' missing':''}">${name} <b>${fmt(have)}/${n}</b></span>`;
   }).join(' · ');
+}
+function starText(a){                      // how many stars a recipe has, and how far the next one is
+  const n = stars(a), next = STARS[n];
+  return `<span class="stars" role="img" aria-label="${n} of ${STARS.length} stars">${'★'.repeat(n)}<i>${'★'.repeat(STARS.length-n)}</i></span> `
+    +(next?`${fmt(S.done[a.id]||0)} / ${fmt(next)}`:'mastered');
 }
 function actionText(a,locked){             // the small lines below the name of an action
   if(a.later)return a.later;
   const out = Object.keys(a.out)[0], n = amountOf(a,out), needs = ingredientsText(a);
   const price = ITEMS[out]&&paidFor(out), chance = doubleChance(a), extra = power('yield',a.skill.id);
-  const facts = [`${fmt(duration(a))} sec`,`${xpOf(a)} xp`];
+  const facts = [`${fmt(+duration(a).toFixed(1))} sec`,`${xpOf(a)} xp`];
   if(n>1||!needs)facts.unshift(n+'×');
   if(price)facts.push(price+' gold');
   const rows = [facts.join(' · ')];
   if(needs)rows.unshift(needs);
   if(GEAR[out])rows.push(GEAR[out].text);
   if(chance&&!locked)rows.push(`<span class="dbl">${chance}% chance of double</span>`);
-  if(extra&&!locked)rows.push(`<span class="dbl">+${extra*100}% from your power-up</span>`);
+  if(extra&&!locked&&gathers(a)&&!a.out.water)rows.push(`<span class="dbl">${pct(extra)} more every time</span>`);
+  if(saveChance(a)&&getsStars(a)&&!locked)rows.push(`<span class="dbl">${pct(saveChance(a))} chance to keep your ingredients</span>`);
+  if(getsStars(a)&&!locked)rows.push(starText(a));
   return rows.join('<br>');
 }
 function actionButton(a){
@@ -115,6 +129,7 @@ function showActions(){
   all('#list [data-a]').forEach(row=>{
     const a = ACT[row.dataset.a], b = row.querySelector('button'), locked = !!a.later||level(a.skill.id)<a.lvl;
     row.classList.toggle('lock',locked);
+    row.classList.toggle('last',alreadyHave(a));               // tools you have go to the bottom
     setHtml(row.querySelector('p'),actionText(a,locked));
     setText(b,actionButton(a));
     b.disabled = locked||S.active===a.id||!canMake(a);
@@ -127,10 +142,16 @@ function showSkillLevel(){
   $('xpB').style.width = levelWidth(x,l);
   $('xpB').style.setProperty('--c',TAB_COLORS[tab]);
 }
+function showPerks(){                      // what this skill gives to the others
+  const l = level(tab), next = PERKS[tab].find(p=>l<p[0]), got = PERKS[tab].filter(p=>l>=p[0]).length;
+  setHtml($('perkS'),`<b>Perks ${got} of ${PERKS[tab].length}</b>`+(next?` · level ${next[0]}: ${powerText(next[2])}`:' · you have them all'));
+  setHtml($('perkL'),PERKS[tab].map(([at,name,p])=>`<li class="${l>=at?'got':''}"><span class="lv">${l>=at?'✓ ':''}Level ${at}</span><span><b>${name}</b>${powerText(p)}</span></li>`).join('')
+    +`<li><span>Stars</span><span>Make a recipe ${andList(STARS.map(fmt))} times to earn its stars. Each star makes it ${pct(STAR_SPEED)} faster. ${STAR_SAVE.from} stars give ${pct(STAR_SAVE.chance)} chance ${gathers(SKILLS.find(s=>s.id===tab).actions[0])&&tab!=='brewing'?'of double':'to keep the ingredients'}, ${STAR_DOUBLE.from} stars ${pct(STAR_DOUBLE.chance)} chance of double.</span></li>`);
+}
 const nextSize = s=>sizesOf(s)[S.store[s]+1];
 function storeNote(s,used){                // the small line in the card of a store
   if(s==='rack')return '';
-  if(s!=='basin')return used>=storeMax(s)?'Full. Use or sell something, or make it bigger.':'';
+  if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','forge'].includes(s)?"Full. The grocer's boy buys what you gather extra.":'Full. Use or sell something, or make it bigger.';
   if(S.dirty&&!used)return `${S.dirty===1?'1 glass is':fmt(S.dirty)+' glasses are'} dirty. Fetch water, or nobody can drink.`;
   return '';
 }
@@ -175,9 +196,9 @@ function questStatus(){
   return n?`${n} done`:`${Object.keys(S.claimed).length} of ${QUESTS.length}`;
 }
 const questCard = q=>`<div class="slot" data-quest="${q.id}"><h2>${q.name}</h2><p>${q.text}</p><div class="bar"><i></i></div>`
-  +`<p class="count"></p><p class="dbl">Power-up: ${q.reward}</p><button class="go" data-claim="${q.id}">Collect power-up</button></div>`;
+  +`<p class="count"></p><p class="dbl">Power-up: ${rewardText(q)}</p><button class="go" data-claim="${q.id}">Collect power-up</button></div>`;
 const questRow = (q,style)=>`<li data-all="${q.id}" class="${style}"><span><b>${q.name}</b>${q.text}</span>`
-  +`<span class="dbl">${q.reward}</span><span class="state"></span></li>`;
+  +`<span class="dbl">${rewardText(q)}</span><span class="state"></span></li>`;
 
 function questState(q,isOpen){
   if(S.claimed[q.id])return '✓ Collected';
@@ -217,7 +238,7 @@ const drinkName = k=>ITEMS[HEROES[k].drink].name.toLowerCase();
 
 const heroRow = ([k,h])=>`<div class="rec" data-hero="${k}">${heroIcon(k)}<div><b>${h.name}</b><p></p></div>`
   +`<button class="go sell" data-invite="${k}">Invite<small></small></button></div>`;
-const expeditionList = ()=>'<div class="slot" id="crew"></div><h2>Guests at the bar</h2>'+Object.entries(HEROES).map(heroRow).join('');
+const expeditionList = ()=>'<div class="slot" id="crew"></div><h2>Waiting at the bar</h2><p class="hint">Adventurers come for their favourite drink. Sell it, and one of them may stay.</p>'+Object.entries(HEROES).map(heroRow).join('');
 
 function runHtml(r){                       // while a party is in the cave
   const max = partyStat(r.party,'health');
@@ -234,7 +255,7 @@ function partyHtml(party){                 // while you put a party together
     :'<div class="free">Free seat</div>').join('');
   const info = party.length
     ?`Power ${partyStat(party,'power')} · health ${partyStat(party,'health')} · wages ${fmt(partyWage(party))} gold`
-    :'Give a guest below a drink and a wage to invite them.';
+    :'Choose who comes along from the adventurers at the bar. You only pay their wage.';
   const last = S.lastRun;
   return `<h2>Your party</h2><div class="crew${partySize()>3?' four':''}">${seats}</div><p>${info}</p>`
     +`<button class="go" data-send ${party.length?'':'disabled'}>Send them into the cave</button>`
@@ -244,13 +265,13 @@ function partyHtml(party){                 // while you put a party together
 function showExpedition(){
   setHtml($('crew'),S.run?runHtml(S.run):partyHtml(S.party));
   all('[data-hero]').forEach(row=>{
-    const k = row.dataset.hero, h = HEROES[k], known = heroKnown(k), drinks = S.items[h.drink]||0, b = row.querySelector('button');
+    const k = row.dataset.hero, h = HEROES[k], known = heroKnown(k), waiting = S.waiting[k]||0, b = row.querySelector('button');
     row.classList.toggle('lock',!known);
     setText(row.querySelector('p'),known
-      ?`${h.text} Power ${heroStat(k,'power')} · health ${heroStat(k,'health')} · wants 1 ${drinkName(k)} (${fmt(drinks)} in stock)`
+      ?`${h.text} Power ${heroStat(k,'power')} · health ${heroStat(k,'health')} · ${waiting?`${waiting} waiting`:`nobody here, sell ${drinkName(k)}`}`
       :`Comes by at reputation ${h.reputation}. Drinks ${drinkName(k)}.`);
     setText(b.lastChild,known?`${fmt(h.wage)} gold`:'Not here yet');
-    b.disabled = !known||!drinks||S.gold<h.wage||!!S.run||S.party.length>=partySize();
+    b.disabled = !known||!waiting||S.gold<h.wage||!!S.run||S.party.length>=partySize();
   });
 }
 
@@ -264,7 +285,7 @@ const sellRow = k=>`<div class="rec" data-v="${k}">${icon(k)}<div><b>${ITEMS[k].
 const shopList = ()=>'<h2>Buy</h2><div class="qty three" role="group" aria-label="Amount to buy at once">'
   +BUY_AMOUNTS.map(n=>`<button data-buyqty="${n}">${n}</button>`).join('')+'</div>'
   +Object.entries(SHOP).map(buyRow).join('')
-  +'<h2>Sell</h2><div class="qty" role="group" aria-label="Amount to sell at once">'
+  +'<div id="plans"></div><h2>Sell</h2><div class="qty" role="group" aria-label="Amount to sell at once">'
   +SELL_AMOUNTS.map(n=>`<button data-sellqty="${n}">${n||'All'}</button>`).join('')+'</div>'
   +'<p id="noSell">Nothing to sell yet.</p>'
   +Object.keys(ITEMS).filter(k=>ITEMS[k].sellPrice).map(sellRow).join('');
@@ -272,6 +293,7 @@ const shopList = ()=>'<h2>Buy</h2><div class="qty three" role="group" aria-label
 const roomForGlasses = ()=>Math.max(0,storeMax('rack')-S.glasses);
 const buyAmount = k=>isTool(k)?1:Math.min(buyQty,roomForGlasses()||1);       // never more than fits in the rack
 function showShop(){
+  showPlans();
   all('[data-w]').forEach(row=>{
     const k = row.dataset.w, once = isTool(k), qty = buyAmount(k), price = SHOP[k].price*qty, b = row.querySelector('button');
     row.hidden = !open(SHOP[k].unlock)||(once&&hasTool(k)&&!owned(k));
@@ -290,6 +312,49 @@ function showShop(){
   $('noSell').hidden = Object.keys(S.seen).some(k=>ITEMS[k].sellPrice);
   all('[data-buyqty]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.buyqty===buyQty));
   all('[data-sellqty]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sellqty===sellQty));
+}
+
+/* ---------- BIG PLANS, IN THE SHOP ---------- */
+const plansOpen = ()=>S.stats.earned>=PLANS[0].cost/3||Object.keys(S.plans).length>0;
+function showPlans(){
+  const sale = plansOnSale(), done = PLANS.filter(p=>S.plans[p.id]);
+  const row = (id,name,text,cost)=>`<div class="rec">${svg(PLAN_ICON)}<div><b>${name}</b><p>${text}</p></div><button class="go sell" data-plan="${id}" data-cost="${cost}">Buy<small>${fmt(cost)} gold</small></button></div>`;
+  setHtml($('plans'),!plansOpen()?'':'<h2>Big plans</h2>'
+    +sale.map(p=>row(p.id,p.name,`${p.text}<span class="fx">${planText(p)}</span>`,p.cost)).join('')
+    +(sale.length?'':row('festival',FESTIVAL.name,`${FESTIVAL.text}<span class="fx">${powerText(FESTIVAL.power)}, every time</span>${S.festivals?`Held ${S.festivals}×, now +${pct(S.festivals*FESTIVAL.power.xp)} xp`:''}`,festivalCost()))
+    +(done.length?`<p class="hint">You already have: ${andList(done.map(p=>p.name.toLowerCase()))}.</p>`:''));
+  all('[data-plan]').forEach(b=>b.disabled = S.gold<+b.dataset.cost);
+}
+const PLAN_ICON = '<path fill="#e8cfa4" d="M6 9h40v32H6z"/><path fill="#d3a07f" d="M3 7h6v36H3zM43 7h6v36h-6z"/><path fill="none" stroke="#7a4433" stroke-width="2.500" d="M15 33V22l11-8 11 8v11zM23 33v-8h6v8"/>';
+
+/* ---------- YOUR TABLE ---------- */
+const treatRow = k=>`<div class="rec" data-row="${k}">${icon(k)}<div><b>${ITEMS[k].name}</b><p><span class="fx">${powerText(TREATS[k].power)}</span><span class="st"></span></p></div><button class="go" data-treat="${k}"></button></div>`;
+const tableList = ()=>`<p class="hint">Pick one drink and one dish for yourself. One lasts ${TREAT_SEC/60} minutes, then you take the next one by yourself. Guests leave ${treatKeep()} of it for you.</p>`
+  +[['drink','Your drink'],['dish','Your dish']].map(([t,title])=>`<h2>${title}</h2><p class="hint" data-kind="${t}"></p>`+Object.keys(TREATS).filter(k=>TREATS[k].kind===t).map(treatRow).join('')).join('');
+function showTable(){
+  all('[data-kind]').forEach(p=>{
+    const t = p.dataset.kind, k = S.treat[t];
+    setText(p,!k?'Nothing yet.':S.treatLeft[t]>0?`${ITEMS[k].name} is working, ${Math.ceil(S.treatLeft[t]/60)} min left.`:`You are out of ${ITEMS[k].name.toLowerCase()}. Make more and it works again.`);
+  });
+  all('[data-row]').forEach(row=>{
+    const k = row.dataset.row, on = S.treat[TREATS[k].kind]===k, b = row.querySelector('button');
+    row.hidden = !on&&!S.seen[k]&&!S.made[k];
+    row.classList.toggle('on',on);
+    setText(row.querySelector('.st'),`${fmt(S.items[k]||0)} in stock`);
+    setText(b,on?'Stop':'Choose');
+  });
+}
+
+/* ---------- COLLECTION ---------- */
+function showCollection(){
+  const n = Object.keys(S.finds).length;
+  setHtml($('finds'),`<p class="hint" style="grid-column:1/-1;margin:0">You found ${n} of ${Object.keys(FINDS).length} treasures. They turn up by themselves while you work, and each one helps you forever.</p>`
+    +Object.entries(FINDS).map(([f,x])=>{
+      const set = SETS.find(s=>s.needs.includes(f)), whole = set&&set.needs.every(k=>S.finds[k]);
+      const gives = powerText(x.power)||(whole?`${set.name}: ${lowerFirst(powerText(set.power))}`:'Does something when you have both halves');
+      return S.finds[f]?`<div class="find">${findIcon(f)}<b>${x.name}</b><p>${x.story}</p><p class="dbl">${gives}</p></div>`
+        :`<div class="find none">${unknownIcon}<b>Not found yet</b><p>${whereText(x.where)}.</p></div>`;
+    }).join(''));
 }
 
 /* ---------- NEXT GOAL, ABOVE THE SCREEN ---------- */
@@ -314,10 +379,16 @@ function goalText(){
     :'Buy an old pickaxe in the shop so you can mine.';
   if(next==='mining'&&level('chopping')>=5&&!currentTool('axe'))return `Next goal: buy an old axe in the shop for ${axe.price} gold, so you can chop real trees.`;
   if(next)return 'Next goal: '+lowerFirst(UNLOCKS[next].text);
+  if(open('expedition')&&!S.stats.parties&&!S.run&&heroKnown('drifter'))return waitingTotal()||S.party.length
+    ?'An adventurer is waiting at the bar. Pay the wage under Expedition and send out your first party.'
+    :'Next goal: sell berry beer. Adventurers like it, and one of them will stay for your expedition.';
   if(!S.barrel&&level('brewing')>=12)return `Next goal: an old barrel for ${barrel.price} gold, to make wine.`;
+  const plan = plansOpen()&&plansOnSale()[0];
+  if(plan&&S.gold>=plan.cost)return `You have enough gold for a big plan: ${lowerFirst(plan.name)}. Look in the shop.`;
   const hero = nextHero();
   if(hero)return `Next goal: reputation ${hero.reputation}, so a ${hero.name.toLowerCase()} comes by. All your xp counts.`;
   const store = Object.keys(STORES).filter(nextSize).sort((a,b)=>S.store[a]-S.store[b])[0];
+  if(plan)return `Next goal: save ${fmt(plan.cost)} gold for ${lowerFirst(plan.name)}, one of your big plans.`;
   return store?`Next goal: save ${fmt(nextSize(store).cost)} gold for a bigger ${STORES[store].name.toLowerCase()}.`:'';
 }
 
@@ -338,7 +409,7 @@ function showCharacter(){
   setText($('kL'),''+l);
   setText($('kX'),`${fmt(x)} xp total`);
   $('kB').style.width = levelWidth(x,l,CHARACTER_FACTOR);
-  setText($('kG'),`A guest comes by every ${+guestSec(l).toFixed(1)} seconds.`
+  setText($('kG'),`A guest comes by every ${+guestTime().toFixed(1)} seconds.`
     +(hero?` At ${hero.reputation} a ${hero.name.toLowerCase()} visits you.`:''));
   setText($('kN'),reputationText(x,l));
   let sum = 0;
@@ -352,7 +423,7 @@ function showCharacter(){
       :(busy?'Busy now. ':'')+(n<MAX_LEVEL?`${fmt(Math.max(0,xpFor(n+1)-xp))} xp to level ${n+1}`:'Highest level'));
     row.querySelector('i').style.width = isOpen?levelWidth(xp,n):'0';
   });
-  setText($('skT'),`${fmt(sum)} levels in total`);
+  setText($('skT'),`${fmt(sum)} levels · ${fmt(totalStars())}/${fmt(maxStars())} ★`);
 }
 function showStock(){
   all('#stock [data-k]').forEach(d=>{
@@ -377,7 +448,7 @@ function showEquipment(){
   for(const k of GEAR_ORDER){
     const box = $('b-'+k).closest('div');
     setText($('b-'+k),gearStatus(k));
-    const always = k==='glass'||k==='barrel'||(k==='kettle'&&!S.ironKettle);            // visible, but faded when you have none
+    const always = k==='glass'||k==='barrel'||(k==='kettle'&&!currentTool('kettle'));            // visible, but faded when you have none
     box.style.opacity = owned(k)?1:.5;
     box.hidden = !always&&!Object.keys(TOOL_GROUPS).some(g=>currentTool(g)===k);         // only the best one you have
   }
@@ -409,7 +480,7 @@ function showDrawing(){
   set('woodPile','wood',true);
   setHtml($('cellarBays'),bayHtml('cellar',open('brewing'))+bayHtml('pantry',open('foraging'))+bayHtml('rack',open('shop'))+bayHtml('forge',open('mining')));
   set('chimney','kitchen',open('cooking'));
-  setHtml($('extras'),TAVERN_EXTRAS.filter(e=>storeUpgrades()>=e.from).map(e=>EXTRA_ART[e.id]).join(''));
+  setHtml($('extras'),TAVERN_EXTRAS.filter(e=>storeUpgrades()>=e.from).map(e=>EXTRA_ART[e.id]).join('')+Object.keys(PLAN_ART).filter(k=>S.plans[k]||S.finds[k]).map(k=>PLAN_ART[k]).join(''));
   $('well').style.display = $('basin').style.display = open('brewing')?'':'none';
   $('basin').setAttribute('transform',`translate(508 304) scale(${.6+S.store.basin*.08})`);       // grows with every upgrade
   $('pot').style.display = currentTool('kettle')?'':'none';
@@ -450,6 +521,27 @@ function showDouble(){                     // "Double!" floats up from where you
 }
 
 /* ---------- LOG AND POP-UPS ---------- */
+function toast(t){                         // a short message that goes away by itself
+  if(document.hidden)return;
+  const p = document.createElement('p');
+  p.textContent = t;
+  $('toast').append(p);
+  if($('toast').childElementCount>3)$('toast').firstChild.remove();
+  setTimeout(()=>p.remove(),5000);
+}
+const newsQueue = [];                      // pop-ups wait for each other
+const news = (title,text,art='')=>newsQueue.push([title,text,art]);
+function showNews(){
+  if(document.querySelector('dialog[open]')||!newsQueue.length)return;
+  const [title,text,art] = newsQueue.shift();
+  $('newsA').innerHTML = art;
+  setText($('newsT'),title);
+  setText($('newsP'),text);
+  $('news').showModal();
+}
+const perkText = ([skill,p])=>`${p[1]}: ${lowerFirst(powerText(p[2]))}`;
+const starName = id=>ITEMS[Object.keys(ACT[id].out)[0]].name;
+const findText = f=>powerText(FINDS[f].power)||(SETS.filter(s=>s.needs.includes(f)&&s.needs.every(k=>S.finds[k])).map(s=>`${s.name}! ${powerText(s.power)}`)[0]||'');
 const lines = [];
 function log(t){
   lines.unshift(t);
@@ -463,6 +555,13 @@ function handleEvents(ev){                 // tell what just happened
     log(`${ITEMS[k].adventurerPrice?`An adventurer buys a ${name}`:`A guest buys ${name}`} for ${paidFor(k)} gold.`);
     if(!document.hidden)guestWalks(k);
   }
+  for(const k in ev.arrived)log(`A ${HEROES[k].name.toLowerCase()} stays at the bar and wants to join an expedition.`);
+  for(const x of ev.perks){log(`Perk from ${skillName(x[0])}. ${perkText(x)}.`); toast(`New perk! ${perkText(x)}`)}
+  for(const id in ev.stars){
+    const t = `${starName(id)} now has ${ev.stars[id]} star${ev.stars[id]>1?'s':''}`;
+    log(t+'.'); toast('★ '+t);
+  }
+  for(const f of ev.finds)log(`Treasure found: ${FINDS[f].name.toLowerCase()}!`);
   if(ev.charLevel)log(`Your reputation is now ${ev.charLevel}!`);
   if(ev.doubled&&S.active&&!document.hidden)showDouble();
   if(ev.run)log(`Your party ${runText(ev.run)}.`);
@@ -472,27 +571,35 @@ function handleEvents(ev){                 // tell what just happened
 // A hidden browser tab only runs about once a minute: add those pieces up, so you get one report when you return
 let away = null;
 function addAway(ev,sec){
-  const capped = sec>=MAX_OFFLINE;
+  const capped = sec>=maxOffline();
   if(!away){away = {ev,sec,capped}; return}
   const t = away.ev;
   away.sec += sec;
   away.capped = away.capped||capped;
-  for(const k in ev.made)t.made[k] = (t.made[k]||0)+ev.made[k];
-  for(const k of ['sold','gold','doubled'])t[k] += ev[k];
+  for(const part of ['made','arrived'])for(const k in ev[part])t[part][k] = (t[part][k]||0)+ev[part][k];
+  for(const k of ['sold','gold','doubled','kept','treats','extra','extraGold'])t[k] += ev[k];
+  for(const k of ['perks','finds'])t[k].push(...ev[k]);
   Object.assign(t.levels,ev.levels);
+  Object.assign(t.stars,ev.stars);
   for(const k of ['charLevel','run','stopped'])t[k] = ev[k]||t[k];
 }
 function welcomeBack({ev,sec,capped}){
   const r = [];
   for(const k in ev.made)r.push(`${fmt(ev.made[k])}× ${(ITEMS[k]||GEAR[k]).name.toLowerCase()} gained`);
   if(ev.sold)r.push(`${fmt(ev.sold)} guests served: ${fmt(ev.gold)} gold earned`);
+  for(const k in ev.arrived)r.push(`${ev.arrived[k]}× ${HEROES[k].name.toLowerCase()} came to the bar`);
   for(const id in ev.levels)r.push(`Level ${ev.levels[id]} in ${skillName(id)}`);
+  for(const x of ev.perks)r.push(`New perk. ${perkText(x)}`);
+  for(const id in ev.stars)r.push(`${starName(id)}: ${ev.stars[id]} of ${STARS.length} stars`);
   if(ev.charLevel)r.push(`Your reputation is now ${ev.charLevel}`);
   if(ev.doubled)r.push(`${fmt(ev.doubled)}× double yield`);
+  if(ev.kept)r.push(`${fmt(ev.kept)}× kept your ingredients`);
+  if(ev.extra)r.push(`The grocer's boy bought ${fmt(ev.extra)} extra for ${fmt(ev.extraGold)} gold`);
+  if(ev.treats)r.push(`You had ${ev.treats} of your own drinks and dishes`);
   if(ev.run)r.push(`Your party ${runText(ev.run)}`);
   if(ev.stopped)r.push(`Stopped: ${ev.stopped}`);
   if(!r.length)r.push('Nothing happened. Start an action before you leave.');
-  r.unshift(`You were away for ${timeText(Math.floor(sec/60))}${capped?' (12 hours is the maximum)':''}.`);
+  r.unshift(`You were away for ${timeText(Math.floor(sec/60))}${capped?' (${maxOffline()/3600} hours is the maximum)':''}.`);
   $('backL').innerHTML = r.map(x=>`<li>${x}</li>`).join('');
   if(!$('back').open)$('back').showModal();
 }
@@ -503,7 +610,7 @@ function showIntro(){
 /* ---------- EVERYTHING TOGETHER ---------- */
 function buildList(){                      // the rows of the screen you just opened; render fills in the numbers
   $('stores').innerHTML = (TAB_STORES[tab]||[]).map(storeCard).join('');
-  const special = {home:()=>'',stock:()=>'',shop:shopList,expedition:expeditionList,quests:()=>'<div id="quests"></div>'}[tab];
+  const special = {home:()=>'',stock:()=>'',shop:shopList,expedition:expeditionList,table:tableList,collection:()=>'<div id="finds"></div>',quests:()=>'<div id="quests"></div>'}[tab];
   $('list').innerHTML = special?special():SKILLS.find(s=>s.id===tab).actions.map(actionRow).join('');
 }
 function render(){
@@ -525,7 +632,10 @@ function render(){
   else if(tab==='shop')showShop();
   else if(tab==='quests')showQuests();
   else if(tab==='expedition')showExpedition();
-  if(!TAB_NAMES[tab]){showSkillLevel(); showActions()}
+  else if(tab==='table')showTable();
+  else if(tab==='collection')showCollection();
+  $('perks').hidden = locked||!!TAB_NAMES[tab];
+  if(!TAB_NAMES[tab]){showSkillLevel(); showPerks(); showActions()}
   showWood();
   announceQuests();
   showStock();

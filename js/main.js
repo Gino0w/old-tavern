@@ -2,28 +2,30 @@
 
 /* ---------- THE CLOCK ---------- */
 function checkUnlocks(){                   // opens the next place, one pop-up at a time
+  showNews();
   if(document.querySelector('dialog[open]'))return;
   const k = nextUnlock(), u = UNLOCKS[k];
   if(!u||u.progress()<u.max)return;
   S.unlocked[k] = true;
-  setText($('newsT'),u.open);
-  setText($('newsP'),u.story);
+  news(u.open,u.story);
   log(u.open+'!');
-  $('news').showModal();
+  showNews();
   render(); save();
 }
 function tick(){                           // runs ten times per second
-  const now = Date.now(), sec = Math.min(Math.max(0,(now-S.savedAt)/1000),MAX_OFFLINE);
+  const now = Date.now(), sec = Math.min(Math.max(0,(now-S.savedAt)/1000),maxOffline());
   S.savedAt = now;
   const ev = simulate(sec);
   handleEvents(ev);
+  for(const f of ev.finds)news('You found something',`${FINDS[f].name}. ${FINDS[f].story} ${findText(f)&&findText(f)+'.'}`.trim(),findIcon(f));
   if(document.hidden||away||sec>60)addAway(ev,sec);
   if(away&&!document.hidden){
     if(sec>60||away.sec>300)welcomeBack(away);               // no report for a quick look at another tab
     away = null;
   }
-  if(sec>60||ev.sold||ev.stopped||ev.cleaned||ev.floor||Object.keys(ev.made).length){render(); save()}
+  if(sec>60||ev.sold||ev.stopped||ev.cleaned||ev.floor||ev.treats||ev.finds.length||Object.keys(ev.made).length){render(); save()}
   $('nowB').style.width = S.active?Math.max(0,1-S.rest/duration(ACT[S.active]))*100+'%':'0';
+  if(tab==='table')showTable();
   if($('floorB')&&S.run)$('floorB').style.width = Math.max(0,1-S.run.rest/FLOOR_SEC)*100+'%';
   checkUnlocks();
 }
@@ -56,22 +58,44 @@ function claimQuest(id){
   const q = openQuests().find(q=>q.id===id);
   if(!q||!questDone(q))return;
   S.claimed[id] = true;
-  log(`Power-up: ${q.reward}.`);
+  log(`Power-up: ${rewardText(q)}.`);
+  render(); save();
+}
+function buyPlan(id){                      // a big plan, or the festival when you have them all
+  const plan = plansOnSale().find(p=>p.id===id), cost = plan?plan.cost:festivalCost();
+  if(S.gold<cost||(!plan&&(id!=='festival'||plansOnSale().length)))return;
+  S.gold -= cost;
+  if(plan){
+    S.plans[id] = true;
+    news(plan.name,`${plan.text} ${planText(plan)}.`,svg(PLAN_ICON));
+    log(`Big plan done: ${plan.name.toLowerCase()}.`);
+  }else{
+    S.festivals++;
+    log(`${FESTIVAL.text} Festival number ${S.festivals}!`);
+    toast(`Festival number ${S.festivals}! ${powerText(FESTIVAL.power)}`);
+  }
+  render(); save();
+}
+function chooseTreat(k){                   // tap again to stop
+  const t = TREATS[k].kind, on = S.treat[t]===k;
+  S.treatLeft[t] = 0;
+  if(on)delete S.treat[t];
+  else S.treat[t] = k;
   render(); save();
 }
 function invite(k){
-  const {drink,wage} = HEROES[k];
-  if(S.run||!heroKnown(k)||!S.items[drink]||S.gold<wage||S.party.length>=partySize())return;
-  S.items[drink]--;
+  const {wage} = HEROES[k];
+  if(S.run||!heroKnown(k)||!S.waiting[k]||S.gold<wage||S.party.length>=partySize())return;
+  S.waiting[k]--;
   S.gold -= wage;
   S.party.push(k);
   render(); save();
 }
-function sendAway(i){                      // you get the drink and the gold back
+function sendAway(i){                      // back to the bar, and you get the gold back
   if(S.run||!S.party[i])return;
-  const {drink,wage} = HEROES[S.party.splice(i,1)[0]];
-  S.items[drink]++;
-  S.gold += wage;
+  const k = S.party.splice(i,1)[0];
+  S.waiting[k] = (S.waiting[k]||0)+1;
+  S.gold += HEROES[k].wage;
   render(); save();
 }
 function sendParty(){
@@ -87,6 +111,7 @@ function switchGame(s){                    // replace the current game
   lastActive = undefined;
   message = '';
   away = null;
+  newsQueue.length = 0;
   announced.clear();
   buildList(); render(); save();
 }
@@ -122,6 +147,8 @@ $('list').onclick = e=>{                   // each button says what it does in a
   else if(d.sell)sell(d.sell);
   else if(d.buyqty){buyQty = +d.buyqty; render()}
   else if(d.sellqty){sellQty = +d.sellqty; render()}
+  else if(d.plan)buyPlan(d.plan);
+  else if(d.treat)chooseTreat(d.treat);
   else if(d.claim)claimQuest(d.claim);
   else if(d.invite)invite(d.invite);
   else if(d.remove)sendAway(+d.remove);
@@ -200,11 +227,13 @@ function start(d){
   render();
   showIntro();
   if(!TEST&&beforeTheWell(saved)){         // tell players from before the well what is new
-    setText($('newsT'),'The old well');
-    setText($('newsP'),'Under the weeds in front of the tavern you find an old well. Beer now needs water, and so does rinsing glasses. You get a small bucket and a full basin to start with. Fetch more water under Brewing. Also new: wood, food, beer and ore each have their own store now, and you upgrade them one by one. Your skills are in the menu now. Tools and glasses no longer break. You keep everything you have, and get gold for spare tools.');
-    $('news').showModal();
-    save();
+    news('The old well','Under the weeds in front of the tavern you find an old well. Beer now needs water, and so does rinsing glasses. You get a small bucket and a full basin to start with. Fetch more water under Brewing. Also new: wood, food, beer and ore each have their own store now, and you upgrade them one by one. Your skills are in the menu now. Tools and glasses no longer break. You keep everything you have, and get gold for spare tools.');
   }
+  if(!TEST&&beforeTheStars(saved)){
+    news('There is a lot more to do','Recipes now earn stars, and you already have '+totalStars()+' for what you made before. Every skill helps the others with perks. Treasures turn up while you work. Pick a drink and a dish for yourself at Your table, and save gold for big plans in the shop. Adventurers now wait at the bar by themselves, so you only pay their wage.');
+  }
+  showNews();
+  save();
   tick();
   setInterval(tick,100);
   addEventListener('pagehide',save);
