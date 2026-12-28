@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4 (28 December 2026)
+
+- **Fixed:** you now see a message when a harvest or an order gives you a new level or perk.
+- **Fixed:** Welcome back shows the right maximum when you were away for a long time.
+- **Fixed:** xp is always a whole number, and you no longer have "an steel axe".
+
 ## 1.3 (28 December 2026)
 
 - **Garden:** an old garden behind the tavern, from foraging level 8. Plant something and it grows while you do other things. The menu shows when it is ready.

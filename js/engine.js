@@ -4,6 +4,10 @@ let S;                                     // the current game: gold, items, xp 
 
 const ACT = {};                            // every action by its id, with the skill it belongs to
 SKILLS.forEach(s=>s.actions.forEach(a=>ACT[a.id]={requires:s.requires,...a,skill:s}));
+const ACTIONS = Object.values(ACT);
+const skillOf = id=>SKILLS.find(s=>s.id===id);
+const outOf = a=>Object.keys(a.out)[0];                     // what an action makes
+const makerOf = k=>ACTIONS.find(a=>a.out[k]);               // the first action that makes this item
 
 const WOODS = STORES.wood.items;   // cheapest first
 const WOOD_SKILLS = SKILLS.filter(s=>s.actions.some(a=>a.in.wood)).map(s=>s.id);
@@ -77,7 +81,7 @@ function powerText(p){
     if(typeof v!=='object')return POWER_TEXT[kind](v);
     const amounts = [...new Set(Object.values(v))];                // skills with the same amount go together
     return amounts.map(x=>POWER_TEXT[kind](x,andList(Object.keys(v).filter(s=>v[s]===x)
-      .map(s=>s==='all'?'everything you do':SKILLS.find(k=>k.id===s).name.toLowerCase()))));
+      .map(s=>s==='all'?'everything you do':skillOf(s).name.toLowerCase()))));
   });
   const t = andList(parts);
   return t&&t[0].toUpperCase()+t.slice(1);
@@ -86,7 +90,7 @@ const planText = p=>[powerText(p.power),p.extra&&`When a store is full, he buys 
   p.waiting&&`${p.waiting} of each kind of adventurer can wait at the bar`,p.offline&&`Your tavern keeps going for ${p.offline} hours while you are away instead of ${MAX_OFFLINE/3600}`].filter(Boolean).join('. ');
 const rewardText = q=>q.reward||powerText(q.power);
 const whereText = w=>w.floor?`In the cave, on floor ${w.floor} or deeper`:w.guest?'Something a guest may leave behind'   // where you can find a treasure
-  :w.action?`While you ${ACT[w.action].name.toLowerCase()}`:`${SKILLS.find(s=>s.id===w.skill).name}${w.lvl>1?`, with anything from level ${w.lvl} up`:', with anything you do there'}`;
+  :w.action?`While you ${ACT[w.action].name.toLowerCase()}`:`${skillOf(w.skill).name}${w.lvl>1?`, with anything from level ${w.lvl} up`:', with anything you do there'}`;
 const planOf = key=>PLANS.find(p=>p[key]&&S.plans[p.id])?.[key];
 const plansOnSale = ()=>PLANS.filter(p=>!S.plans[p.id]).slice(0,PLANS_OPEN);
 const festivalCost = ()=>Math.round(FESTIVAL.cost*FESTIVAL.grow**S.festivals/1000)*1000;
@@ -97,8 +101,8 @@ const treatKeep = ()=>planOf('keep')||TREAT_KEEP;
 /* ---------- STARS ---------- */
 const getsStars = a=>!a.later&&!Object.keys(a.out).some(k=>GEAR[k]);          // a tool you make only once
 const stars = a=>getsStars(a)?STARS.filter(n=>(S.done[a.id]||0)>=n).length:0;
-const totalStars = ()=>Object.values(ACT).reduce((n,a)=>n+stars(a),0);
-const maxStars = ()=>Object.values(ACT).filter(getsStars).length*STARS.length;
+const totalStars = ()=>ACTIONS.reduce((n,a)=>n+stars(a),0);
+const maxStars = ()=>ACTIONS.filter(getsStars).length*STARS.length;
 const gathers = a=>!Object.keys(a.in).length;               // needs no ingredients
 
 /* ---------- TOOLS ---------- */
@@ -128,6 +132,7 @@ const storeOf = k=>Object.keys(STORES).find(s=>STORES[s].items.includes(k));    
 const sizesOf = s=>STORES[s].sizes||STORE_SIZE;
 const storeMax = s=>sizesOf(s)[S.store[s]].max;
 const storeUsed = s=>s==='rack'?S.glasses:STORES[s].items.reduce((n,k)=>n+(S.items[k]||0),0);
+const storeFull = s=>storeUsed(s)>=storeMax(s);
 const storeUpgrades = ()=>Object.keys(STORES).reduce((n,s)=>n+S.store[s],0);
 const earn = n=>{S.gold += n; S.stats.earned += n};
 const priceOf = k=>Math.round(ITEMS[k].price*(1+power('price')));
@@ -154,10 +159,10 @@ const doubleChance = a=>{                  // each level above the action's requ
   const extra = power('double',a.skill.id)+(s>=STAR_DOUBLE.from?STAR_DOUBLE.chance:0)+(gathers(a)&&s>=STAR_SAVE.from?STAR_SAVE.chance:0);
   return Math.round(base+extra*100);
 };
-const soldAsExtra = a=>gathers(a)&&planOf('extra')&&ITEMS[Object.keys(a.out)[0]]?.sellPrice;       // the grocer's boy takes what does not fit
+const soldAsExtra = a=>gathers(a)&&planOf('extra')&&ITEMS[outOf(a)]?.sellPrice;       // the grocer's boy takes what does not fit
 const isFull = a=>{                       // what a recipe uses up from the same store makes room first
-  if(soldAsExtra(a)||orderFor(Object.keys(a.out)[0]))return false;
-  const s = storeOf(Object.keys(a.out)[0]);
+  if(soldAsExtra(a)||orderFor(outOf(a)))return false;
+  const s = storeOf(outOf(a));
   if(!s)return false;
   const freed = Object.entries(ingredients(a)).reduce((n,[k,q])=>n+(STORES[s].items.includes(k)?q:0),0);
   return storeUsed(s)-freed>=storeMax(s);
@@ -166,8 +171,8 @@ const alreadyHave = a=>Object.keys(a.out).some(k=>GEAR[k]&&hasTool(k));         
 const hasIngredients = a=>Object.entries(ingredients(a)).every(([k,n])=>stockOf(k,a.skill.id)>=n);
 const canMake = a=>!missingTool(a)&&!alreadyHave(a)&&!isFull(a)&&hasIngredients(a);
 function stopReason(a){
-  const out = Object.keys(a.out)[0], name = (ITEMS[out]?.name||a.name).toLowerCase();
-  if(alreadyHave(a))return `you have an ${name}`;
+  const out = outOf(a), name = (ITEMS[out]?.name||a.name).toLowerCase();
+  if(alreadyHave(a))return `you have ${/^[aeiou]/.test(name)?'an':'a'} ${name}`;
   if(isFull(a))return `your ${STORES[storeOf(out)].name.toLowerCase()} is full`;
   if(missingTool(a))return `you need a ${a.requires}`;
   if(a.in.water&&(S.items.water||0)<a.in.water)return `out of water for ${name}`;
@@ -177,9 +182,19 @@ function stopAction(a,ev){
   S.active = null;
   ev.stopped = stopReason(a);
 }
+function gainXp(skill,n,ev){               // every bit of xp comes in here, so a new level or perk is always noticed
+  const before = level(skill), repBefore = characterLevel();
+  S.xp[skill] = (S.xp[skill]||0)+Math.round(n);
+  const after = level(skill);
+  if(after>before){
+    ev.levels[skill] = after;
+    for(const p of PERKS[skill])if(before<p[0]&&after>=p[0])ev.perks.push([skill,p]);
+  }
+  if(characterLevel()>repBefore)ev.charLevel = characterLevel();
+}
 function finishAction(a,ev){
   if(!canMake(a)){stopAction(a,ev);return}
-  const skill = a.skill.id, before = level(skill), repBefore = characterLevel();
+  const skill = a.skill.id;
   const times = Math.random()*100<doubleChance(a)?2:1;
   if(times>1)ev.doubled++;
   let learned = 1;
@@ -214,13 +229,7 @@ function finishAction(a,ev){
   S.done[a.id] = (S.done[a.id]||0)+1;
   if(stars(a)>had)ev.stars[a.id] = stars(a);
   look(w=>w.action===a.id||w.skill===skill&&a.lvl>=w.lvl,a.sec,ev);
-  S.xp[skill] = (S.xp[skill]||0)+xpOf(a)*learned;
-  const after = level(skill);
-  if(after>before){
-    ev.levels[skill] = after;
-    for(const p of PERKS[skill])if(before<p[0]&&after>=p[0])ev.perks.push([skill,p]);
-  }
-  if(characterLevel()>repBefore)ev.charLevel = characterLevel();
+  gainXp(skill,xpOf(a)*learned,ev);
   S.rest = duration(a);
   if(!canMake(a))stopAction(a,ev);
 }
@@ -239,7 +248,7 @@ function look(here,amount,ev){             // amount = how much work it was: sec
 
 /* ---------- GARDEN ---------- */
 const gardenOpen = ()=>open('shop')&&(level('foraging')>=GARDEN_LEVEL||S.garden.length>3||S.stats.harvests>0);
-const cropLevel = k=>Object.values(ACT).find(a=>a.out[k]).lvl;
+const cropLevel = k=>makerOf(k).lvl;
 const cropOpen = k=>level('foraging')>=cropLevel(k);
 const plotReady = p=>!!p.crop&&p.left<=0;
 const plotsReady = ()=>S.garden.filter(plotReady).length;
@@ -256,13 +265,13 @@ function plant(p,k){                       // true when it worked
   p.crop = k; p.left = CROPS[k].sec; p.n = CROPS[k].n;
   return true;
 }
-function harvest(p){                       // what does not fit stays on the plot. Gives how much you took
+function harvest(p,ev){                     // what does not fit stays on the plot. Gives how much you took
   if(!plotReady(p))return 0;
   const k = p.crop, n = Math.min(p.n,Math.max(0,storeMax('pantry')-storeUsed('pantry')));
   if(!n)return 0;
   S.items[k] = (S.items[k]||0)+n;
   S.made[k] = (S.made[k]||0)+n;
-  S.xp.foraging = (S.xp.foraging||0)+n*GARDEN_XP*Object.values(ACT).find(a=>a.out[k]).xp*(1+power('xp'));
+  gainXp('foraging',n*GARDEN_XP*makerOf(k).xp*(1+power('xp')),ev);
   p.n -= n;
   if(!p.n){p.crop = null; S.stats.harvests++}
   return n;
@@ -272,17 +281,17 @@ function harvest(p){                       // what does not fit stays on the plo
 const ordersOpen = ()=>open('brewing')&&open('cooking');
 const orderDone = o=>!!o.item&&o.have>=o.n;
 const orderFor = k=>S.orders.find(o=>o.item===k&&o.have<o.n);
-const orderAction = o=>Object.values(ACT).find(a=>a.out[o.item]);
+const orderAction = o=>makerOf(o.item);
 const orderGold = o=>Math.round(o.n*paidFor(o.item)*ORDER_PAYS);
 const orderXp = o=>{const a = orderAction(o); return Math.round(o.n/a.out[o.item]*xpOf(a)*ORDER_XP)};
 const pick = a=>a[Math.floor(Math.random()*a.length)];
 function newOrder(o){                      // something you can make now, mostly your better recipes
-  const can = Object.values(ACT).filter(a=>{
-    const k = Object.keys(a.out)[0], it = ITEMS[k];
+  const can = ACTIONS.filter(a=>{
+    const k = outOf(a), it = ITEMS[k];
     return !a.later&&(it?.price||it?.adventurerPrice)&&open(a.skill.id)&&level(a.skill.id)>=a.lvl&&!missingTool(a)&&!S.orders.some(x=>x.item===k);
   }).sort((a,b)=>a.lvl-b.lvl).slice(-6);
   if(!can.length)return;
-  o.item = Object.keys(pick(can).out)[0];
+  o.item = outOf(pick(can));
   o.n = pick(ORDER_SIZE[ITEMS[o.item].price?'served':'smithed']);
   o.have = 0;
   o.who = Math.floor(Math.random()*VILLAGERS.length);
@@ -296,10 +305,10 @@ function giveToOrder(k,n,ev){              // gives how many went to an order
   if(orderDone(o)&&ev)ev.orders.push(k);
   return give;
 }
-function finishOrder(o){                   // pays, and gives {gold,xp}
+function finishOrder(o,ev){                 // pays, and gives {gold,xp}
   const gold = orderGold(o), xp = orderXp(o), skill = orderAction(o).skill.id;
   earn(gold);
-  S.xp[skill] = (S.xp[skill]||0)+xp;
+  gainXp(skill,xp,ev);
   S.stats.orders++;
   o.item = null; o.wait = ORDER_WAIT;
   return {gold,xp,skill};
@@ -416,10 +425,11 @@ function endRun(ev){                       // they flee home, you keep everythin
 }
 
 /* ---------- TIME ---------- */
+const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,orders:[],extra:0,extraGold:0,stars:{},perks:[],finds:[],charLevel:0,floor:false,run:null});
 // Jumps from one event to the next, so it works for 0.1 seconds and for 12 hours offline.
 // Returns everything that happened.
 function simulate(sec){
-  const ev = {made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,orders:[],extra:0,extraGold:0,stars:{},perks:[],finds:[],charLevel:0,floor:false,run:null};
+  const ev = newEvents();
   growGarden(sec,ev);
   waitForOrders(sec);
   while(sec>1e-9){

@@ -57,7 +57,7 @@ function restore(d){                       // turns any save into a valid one
     s.made[k] = d.made?whole(d.made[k]):s.items[k]+s.sold[k];     // older saves get credit for what they can still show
     if(s.items[k]||s.sold[k]||d.seen?.[k])s.seen[k] = true;
   }
-  for(const k of SKILLS)s.xp[k.id] = num(d.xp?.[k.id]);
+  for(const k of SKILLS)s.xp[k.id] = whole(d.xp?.[k.id]);
   for(const k in GEAR){
     s[ownedKey(k)] = whole(d[ownedKey(k)]);
     if(isTool(k)&&s[k]>1){                 // from when tools still broke: you keep one and get gold for the rest
@@ -114,9 +114,9 @@ function restore(d){                       // turns any save into a valid one
 
   // stars, treasures, plans and your own table
   for(const id in ACT){
-    const a = ACT[id], out = Object.keys(a.out)[0];
+    const a = ACT[id], out = outOf(a);
     if(!getsStars(a))continue;
-    const first = Object.keys(ACT).find(x=>ACT[x].out[out])===id, each = (a.out[out]||1)*(a.skill.id==='brewing'?s.hearth:1);
+    const first = makerOf(out)===a, each = (a.out[out]||1)*(a.skill.id==='brewing'?s.hearth:1);
     s.done[id] = d.done?whole(d.done[id]):first&&out!=='water'?Math.floor((s.made[out]||0)/each):0;    // from before the stars: counted from what you made
   }
   for(const f in FINDS){

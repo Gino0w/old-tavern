@@ -30,8 +30,8 @@ const MENU = [
   ['Cave',['expedition']]
 ];
 const TAB_NEEDS = {table:()=>open('brewing'),collection:()=>open('foraging'),garden:()=>gardenOpen()};     // these only show up in the menu when this is true
-const tabName = id=>TAB_NAMES[id]||SKILLS.find(s=>s.id===id).name;
-const skillName = id=>SKILLS.find(s=>s.id===id).name.toLowerCase();
+const tabName = id=>TAB_NAMES[id]||skillOf(id).name;
+const skillName = id=>skillOf(id).name.toLowerCase();
 
 const menuButton = id=>`<button data-t="${id}" style="--c:${TAB_COLORS[id]}">${MENU_ICON[id]()}<span>${tabName(id)}</span><small></small>`
   +(TAB_NAMES[id]?'':'<div class="bar"><i></i></div>')+'</button>';
@@ -41,7 +41,7 @@ function menuStatus(id){
   if(id==='quests')return questStatus();
   if(id==='home')return '';
   if(id==='stock'){
-    const n = Object.keys(STORES).filter(s=>s!=='basin'&&s!=='rack'&&storeUsed(s)>=storeMax(s)).length;
+    const n = Object.keys(STORES).filter(s=>s!=='basin'&&s!=='rack'&&storeFull(s)).length;
     return n?n+' full':'';
   }
   if(id==='shop')return '';
@@ -78,7 +78,7 @@ $('trees').innerHTML = TREES.map(([x,y,s])=>`<g transform="translate(${x} ${y}) 
 $('introP').innerHTML = icon('firewood')+icon('berries')+icon('kettle');
 $('gear').innerHTML = GEAR_ORDER.map(k=>
   `<div>${icon(k)}<span><b>${k==='glass'?'Glasses':GEAR[k].name}</b><span id="b-${k}"></span></span></div>`).join('');
-$('skl').innerHTML = MENU[1][1].map(id=>SKILLS.find(s=>s.id===id)).map(s=>
+$('skl').innerHTML = MENU[1][1].map(skillOf).map(s=>
   `<button class="r" data-open="${s.id}" style="--c:${TAB_COLORS[s.id]}">${MENU_ICON[s.id]()}<b>${s.name}</b><span></span><div class="bar"><i></i></div><small></small></button>`).join('');
 const TAB_STORES = {chopping:['wood'],foraging:['pantry'],mining:['forge'],smithing:['forge'],brewing:['basin','cellar'],cooking:['kitchen'],shop:['rack']};
 const storeCard = id=>`<div class="store" data-store="${id}"><b>${STORES[id].name}</b><span></span><div class="bar"><i></i></div><p></p><button class="go" data-bigger="${id}"></button></div>`;
@@ -88,7 +88,7 @@ $('wood').innerHTML = '<b>Wood to use</b>'+Object.entries(WOOD_NAMES).map(([k,n]
   `<button data-wood="${k}">${icon(k==='any'?'firewood':k)}<span>${n}<small></small></span></button>`).join('');
 
 /* ---------- SKILL SCREEN ---------- */
-const actionRow = a=>`<div class="rec" data-a="${a.id}">${a.later?svg(ITEM_ART.bowl('#8a4a35')):icon(Object.keys(a.out)[0])}`
+const actionRow = a=>`<div class="rec" data-a="${a.id}">${a.later?svg(ITEM_ART.bowl('#8a4a35')):icon(outOf(a))}`
   +`<div><b>${a.name}</b><p></p></div><button class="go" data-go="${a.id}"></button></div>`;
 
 function ingredientsText(a){               // 14/2 = you have 14 and need 2
@@ -105,7 +105,7 @@ function starText(a){                      // how many stars a recipe has, and h
 }
 function actionText(a,locked){             // the small lines below the name of an action
   if(a.later)return a.later;
-  const out = Object.keys(a.out)[0], n = amountOf(a,out), needs = ingredientsText(a);
+  const out = outOf(a), n = amountOf(a,out), needs = ingredientsText(a);
   const price = ITEMS[out]&&paidFor(out), chance = doubleChance(a), extra = power('yield',a.skill.id);
   const facts = [`${fmt(+duration(a).toFixed(1))} sec`,`${xpOf(a)} xp`];
   if(n>1||!needs)facts.unshift(n+'×');
@@ -148,7 +148,7 @@ function showPerks(){                      // what this skill gives to the other
   const l = level(tab), next = PERKS[tab].find(p=>l<p[0]), got = PERKS[tab].filter(p=>l>=p[0]).length;
   setHtml($('perkS'),`<b>Perks ${got} of ${PERKS[tab].length}</b>`+(next?` · level ${next[0]}: ${powerText(next[2])}`:' · you have them all'));
   setHtml($('perkL'),PERKS[tab].map(([at,name,p])=>`<li class="${l>=at?'got':''}"><span class="lv">${l>=at?'✓ ':''}Level ${at}</span><span><b>${name}</b>${powerText(p)}</span></li>`).join('')
-    +`<li><span>Stars</span><span>Make a recipe ${andList(STARS.map(fmt))} times to earn its stars. Each star makes it ${pct(STAR_SPEED)} faster. ${STAR_SAVE.from} stars give ${pct(STAR_SAVE.chance)} chance ${gathers(SKILLS.find(s=>s.id===tab).actions[0])&&tab!=='brewing'?'of double':'to keep the ingredients'}, ${STAR_DOUBLE.from} stars ${pct(STAR_DOUBLE.chance)} chance of double.</span></li>`);
+    +`<li><span>Stars</span><span>Make a recipe ${andList(STARS.map(fmt))} times to earn its stars. Each star makes it ${pct(STAR_SPEED)} faster. ${STAR_SAVE.from} stars give ${pct(STAR_SAVE.chance)} chance ${gathers(skillOf(tab).actions[0])&&tab!=='brewing'?'of double':'to keep the ingredients'}, ${STAR_DOUBLE.from} stars ${pct(STAR_DOUBLE.chance)} chance of double.</span></li>`);
 }
 const nextSize = s=>sizesOf(s)[S.store[s]+1];
 function storeNote(s,used){                // the small line in the card of a store
@@ -176,7 +176,7 @@ function showWood(){
   all('[data-wood]').forEach(b=>{
     const k = b.dataset.wood, on = S.wood[tab]===k;
     const n = (k==='any'?WOODS:[k]).reduce((sum,h)=>sum+(S.items[h]||0),0);
-    const source = Object.values(ACT).find(a=>a.out[k]);
+    const source = makerOf(k);
     b.setAttribute('aria-pressed',on);
     setText(b.querySelector('small'),fmt(n));
     b.hidden = !on&&!n&&!!source&&level('chopping')<source.lvl;              // hide logs you cannot chop yet
@@ -375,8 +375,8 @@ function showGarden(){
     setText(b.querySelector('small'),isOpen?minutes(CROPS[k].sec):'Level '+cropLevel(k));
   });
   setText($('seedInfo'),`${ITEMS[seed].name}: ${c.n} from one plot after ${minutes(c.sec)}. Seeds cost ${fmt(c.cost)} gold per plot.`);
-  $('harvestAll').disabled = !plotsReady()||storeUsed('pantry')>=storeMax('pantry');
-  setText($('harvestAll'),plotsReady()&&storeUsed('pantry')>=storeMax('pantry')?'Pantry is full':'Harvest all');
+  $('harvestAll').disabled = !plotsReady()||storeFull('pantry');
+  setText($('harvestAll'),plotsReady()&&storeFull('pantry')?'Pantry is full':'Harvest all');
   $('plantAll').disabled = !free||S.gold<c.cost;
   setHtml($('plots'),S.garden.map((p,i)=>{
     if(!p.crop)return `<button class="plot free" data-plot="${i}" ${S.gold<c.cost?'disabled':''}>Plant ${ITEMS[seed].name.toLowerCase()}<small>${fmt(c.cost)} gold</small></button>`;
@@ -414,7 +414,7 @@ function goalText(){
   if(next==='cooking')return S.gold<oldPan.price
     ?`Next goal: save ${oldPan.price} gold for an old pan, so you can cook.`
     :'You have enough gold! Buy the old pan in the shop and start cooking.';
-  const full = Object.keys(STORES).find(s=>s!=='basin'&&s!=='rack'&&storeUsed(s)>=storeMax(s)&&nextSize(s)&&S.gold>=nextSize(s).cost);
+  const full = Object.keys(STORES).find(s=>s!=='basin'&&s!=='rack'&&storeFull(s)&&nextSize(s)&&S.gold>=nextSize(s).cost);
   if(full&&open('brewing'))return `Your ${STORES[full].name.toLowerCase()} is full. You have enough gold for a bigger one.`;
   if(open('smithing')&&!S.stats.tools&&(S.items.ironBar||0)<2)return currentTool('pickaxe')
     ?'Next goal: mine coal and iron ore in the cave and smelt 2 iron bars for a better pan.'
@@ -434,7 +434,7 @@ function goalText(){
   return store?`Next goal: save ${fmt(nextSize(store).cost)} gold for a bigger ${STORES[store].name.toLowerCase()}.`:'';
 }
 
-/* ---------- RIGHT SIDE: REPUTATION, STOCK AND EQUIPMENT ---------- */
+/* ---------- REPUTATION, STOCK AND EQUIPMENT ---------- */
 const nextHero = ()=>Object.values(HEROES).find(h=>h.reputation>characterLevel());
 
 function reputationText(x,l){              // how far it is to the next reputation
@@ -590,7 +590,7 @@ function showNews(){
   $('news').showModal();
 }
 const perkText = ([skill,p])=>`${p[1]}: ${lowerFirst(powerText(p[2]))}`;
-const starName = id=>ITEMS[Object.keys(ACT[id].out)[0]].name;
+const starName = id=>ITEMS[outOf(ACT[id])].name;
 const findText = f=>powerText(FINDS[f].power)||(SETS.filter(s=>s.needs.includes(f)&&s.needs.every(k=>S.finds[k])).map(s=>`${s.name}! ${powerText(s.power)}`)[0]||'');
 const lines = [];
 function log(t){
@@ -653,7 +653,7 @@ function welcomeBack({ev,sec,capped}){
   if(ev.run)r.push(`Your party ${runText(ev.run)}`);
   if(ev.stopped)r.push(`Stopped: ${ev.stopped}`);
   if(!r.length)r.push('Nothing happened. Start an action before you leave.');
-  r.unshift(`You were away for ${timeText(Math.floor(sec/60))}${capped?' (${maxOffline()/3600} hours is the maximum)':''}.`);
+  r.unshift(`You were away for ${timeText(Math.floor(sec/60))}${capped?` (${maxOffline()/3600} hours is the maximum)`:''}.`);
   $('backL').innerHTML = r.map(x=>`<li>${x}</li>`).join('');
   if(!$('back').open)$('back').showModal();
 }
@@ -665,7 +665,7 @@ function showIntro(){
 function buildList(){                      // the rows of the screen you just opened; render fills in the numbers
   $('stores').innerHTML = (TAB_STORES[tab]||[]).map(storeCard).join('');
   const special = {home:()=>'',stock:()=>'',shop:shopList,expedition:expeditionList,table:tableList,collection:()=>'<div id="finds"></div>',garden:gardenList,quests:()=>'<div id="orders"></div><div id="quests"></div>'}[tab];
-  $('list').innerHTML = special?special():SKILLS.find(s=>s.id===tab).actions.map(actionRow).join('');
+  $('list').innerHTML = special?special():skillOf(tab).actions.map(actionRow).join('');
 }
 function render(){
   const locked = !open(tab);

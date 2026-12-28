@@ -1,5 +1,5 @@
 /* GAME DATA: add items, recipes, prices and quests here */
-const VERSION = '1.3';                    // the same number is in version.json, so an open game sees that there is a newer one
+const VERSION = '1.4';                    // the same number is in version.json, so an open game sees that there is a newer one
 // price = what a guest pays. sellPrice = what the grocer gives for it.
 const ITEMS = {
   firewood:    {name:'Firewood',            icon:['log','#b5714a'],sellPrice:1},
@@ -281,8 +281,9 @@ const VILLAGERS = [
 ];
 // QUESTS: three are open at a time, in this order. Counting starts at the beginning of the game. The power-up is permanent.
 const QUESTS_OPEN = 3;
-const dishesServed = ()=>Object.keys(ITEMS).filter(k=>ITEMS[k].price&&!ITEMS[k].glass).reduce((n,k)=>n+(S.sold[k]||0),0);
-const guestsServed = ()=>Object.keys(ITEMS).filter(k=>ITEMS[k].price).reduce((n,k)=>n+(S.sold[k]||0),0);   // drinks and dishes
+const servedOf = test=>Object.keys(ITEMS).filter(k=>ITEMS[k].price&&test(ITEMS[k])).reduce((n,k)=>n+(S.sold[k]||0),0);
+const dishesServed = ()=>servedOf(it=>!it.glass);
+const guestsServed = ()=>servedOf(()=>true);               // drinks and dishes
 const QUESTS = [
   {id:'warmHearth',  name:'Warm hearth',     text:'Gather 100 firewood.',            max:100,  progress:()=>S.made.firewood||0, reward:'+25% wood from chopping',      power:{yield:{chopping:.25}}},
   {id:'houseSpecial',name:'House special',   text:'Sell 50 berry beers.',            max:50,   progress:()=>S.sold.berryBeer||0,reward:'Brewing is 10% faster',         power:{speed:{brewing:.1}}},
@@ -292,7 +293,7 @@ const QUESTS = [
   {id:'ownGlass',    name:'One for the innkeeper',text:'Take 3 drinks or dishes yourself, under Your table.',max:3,progress:()=>S.stats.treats,reward:'Guests pay 5% more',power:{price:.05}},
   {id:'builtToLast', name:'Built to last',   text:'Smith an iron pan, axe, pickaxe, bucket and kettle.', max:5,    progress:()=>S.stats.tools,      reward:'Chopping and mining are 10% faster',power:{speed:{chopping:.1,mining:.1}}},
   {id:'tallTales',   name:'Tall tales',      text:'Send 5 parties into the cave.',   max:5,    progress:()=>S.stats.parties,    reward:'+10% gold from the cave',       power:{caveGold:.1}},
-  {id:'practice',    name:'Practice makes perfect',text:'Earn 3 stars with one recipe.',max:3,progress:()=>Math.max(...Object.values(ACT).map(stars)),power:{save:{brewing:.05,cooking:.05}}},
+  {id:'practice',    name:'Practice makes perfect',text:'Earn 3 stars with one recipe.',max:3,progress:()=>Math.max(...ACTIONS.map(stars)),power:{save:{brewing:.05,cooking:.05}}},
   {id:'everyCoin',   name:'Worth every coin',text:'Sell 50 apple ciders.',           max:50,   progress:()=>S.sold.cider||0,    reward:'Guests pay 10% more',           power:{price:.1}},
   {id:'oneMoreChair',name:'One more chair',  text:'Clear floor 15 of the cave.',     max:15,   progress:()=>S.bestFloor,        reward:'A fourth seat in your party',   power:{seat:1}},
   {id:'talkOfTown',  name:'Talk of the town',text:'Earn 25,000 gold in total.',      max:25000,progress:()=>S.stats.earned,     reward:'+10% xp on everything',         power:{xp:.1}},

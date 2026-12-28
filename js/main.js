@@ -85,16 +85,19 @@ function buyPlan(id){                      // a big plan, or the festival when y
 function tapPlot(i){                       // harvest it, or plant something
   const p = S.garden[i];
   if(p.crop){
-    const k = p.crop, n = harvest(p);
+    const k = p.crop, ev = newEvents(), n = harvest(p,ev);
     if(!n)toast('Your pantry is full');
     else log(`${fmt(n)}× ${ITEMS[k].name.toLowerCase()} from your garden.`);
+    handleEvents(ev);                      // tells about a new level or perk
   }else plant(p,seed);
   render(); save();
 }
 function harvestAll(){
+  const ev = newEvents();
   let n = 0;
-  for(const p of S.garden)n += harvest(p);
+  for(const p of S.garden)n += harvest(p,ev);
   if(n)log(`${fmt(n)} things harvested from your garden.`);
+  handleEvents(ev);
   render(); save();
 }
 function digPlot(){
@@ -113,9 +116,10 @@ function giveFromStock(i){                 // put what you already have aside fo
 function handOver(i){
   const o = S.orders[i];
   if(!o||!orderDone(o))return;
-  const [who] = VILLAGERS[o.who], got = finishOrder(o);
+  const [who] = VILLAGERS[o.who], ev = newEvents(), got = finishOrder(o,ev);
   log(`${who} pays you ${fmt(got.gold)} gold.`);
   toast(`${who} pays you ${fmt(got.gold)} gold`);
+  handleEvents(ev);
   render(); save();
 }
 function sendOrderAway(i){                 // what you already set aside comes back

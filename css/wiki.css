@@ -37,7 +37,6 @@ td:first-child{font-weight:700}
 tr:target td{background:#ffd27a1f}
 .steps{padding-left:24px;max-width:68ch}
 .steps li{margin:8px 0}
-.note{background:var(--panel);border-radius:10px;padding:12px 16px}
 @media(max-width:680px){
 html{scroll-padding-top:178px}
 header{grid-template-columns:minmax(0,1fr) auto;padding:8px 14px}

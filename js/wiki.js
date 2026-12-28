@@ -2,7 +2,6 @@
 const byId = i=>document.getElementById(i);
 const num = n=>n.toLocaleString('en-GB');
 const round = n=>+n.toFixed(1);
-const list = a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'';
 const lower = t=>t.toLowerCase();
 
 /* ---------- SMALL PARTS ---------- */
@@ -17,7 +16,7 @@ function table(heads,rows){
 }
 const needs = a=>Object.entries(a.in).map(([k,n])=>`${n} ${k==='wood'?'<a href="#stores">wood</a>':link(k)}`).join(', ');
 const PLACE_NAMES = {foraging:'Foraging',shop:'The shop',brewing:'Brewing',cooking:'Cooking',mining:'Mining',smithing:'Smithing',expedition:'Expeditions'};
-const allActions = Object.values(ACT).filter(a=>!a.later);
+const allActions = ACTIONS.filter(a=>!a.later);
 const makers = k=>allActions.filter(a=>a.out[k]);
 const users = k=>allActions.filter(a=>a.in[k]);
 
@@ -48,7 +47,7 @@ const SKILL_TEXT = {
 function skillPage(s){
   const acts = s.actions.filter(a=>!a.later), hasNeeds = acts.some(a=>Object.keys(a.in).length);
   const rows = acts.map(a=>{
-    const out = Object.keys(a.out)[0], n = a.out[out], it = ITEMS[out];
+    const out = outOf(a), n = a.out[out], it = ITEMS[out];
     const worth = it?.price||it?.adventurerPrice||it?.sellPrice;
     const amount = out==='water'?`${bucket.water} to ${GEAR.ironBucket.water}`:n;
     const cells = [named(icon(out),`<a href="#${it?'item':'tool'}-${out}">${a.name}</a>`),a.lvl,a.sec+'&nbsp;sec',a.xp,num(Math.round(a.xp/a.sec*60)),amount,worth?worth+'&nbsp;gold':''];
@@ -103,7 +102,7 @@ function itemsPage(){
     if(['coal','ironOre'].includes(k))from.push('expeditions');
     const price = it.price?`${it.price} gold, from guests`:it.adventurerPrice?`${it.adventurerPrice} gold, from adventurers`:it.sellPrice?`${it.sellPrice} gold, in the shop`:'Cannot be sold';
     if(TREATS[k])use.push('your own table');
-    return {id:'item-'+k,cells:[named(icon(k),it.name),from.join(', '),STORES[storeOf(k)].name,price,list([...use,...heroes])]};
+    return {id:'item-'+k,cells:[named(icon(k),it.name),from.join(', '),STORES[storeOf(k)].name,price,andList([...use,...heroes])]};
   });
   return '<p>Everything you can have in stock.</p>'+table(['Item','*Comes from','Store','Sells for','*Used for'],rows);
 }
@@ -118,7 +117,7 @@ function toolsPage(){
 function storesPage(){
   const rack = STORES.rack;
   return `<p>Every kind of item has its own store. The size counts for all items in it together. When a store is full, what you were making stops. With the <a href="#plans">grocer's boy</a> you can keep gathering, because he buys what does not fit. Loot from an expedition always fits.</p>`
-  +table(['Store','*Holds'],Object.keys(STORES).filter(k=>k!=='rack').map(k=>({cells:[STORES[k].name,list(STORES[k].items.map(link))]})))
+  +table(['Store','*Holds'],Object.keys(STORES).filter(k=>k!=='rack').map(k=>({cells:[STORES[k].name,andList(STORES[k].items.map(link))]})))
   +'<h3>Making a store bigger</h3><p>The steps are the same for every store, and you upgrade each store on its own.</p>'
   +table(['Room for','Costs'],STORE_SIZE.map(x=>({cells:[num(x.max)+' items',x.cost?num(x.cost)+' gold':'You start with this']})))
   +'<h3>The glass rack</h3><p>The rack decides how many glasses you can have. You make it bigger in the shop.</p>'
@@ -154,7 +153,7 @@ const helpPage = ()=>`<h3>Is my game saved?</h3><p>Yes, by itself, in the browse
 
 const PAGES = [
   ['start','Getting started',startPage],
-  ...['chopping','foraging','brewing','cooking','mining','smithing'].map(id=>{const s = SKILLS.find(x=>x.id===id); return [id,s.name,()=>skillPage(s)]}),
+  ...['chopping','foraging','brewing','cooking','mining','smithing'].map(id=>{const s = skillOf(id); return [id,s.name,()=>skillPage(s)]}),
   ['stars','Stars',starsPage],['treasures','Treasures',treasuresPage],['table','Your table',tablePage],['plans','Big plans',plansPage],
   ['garden','Garden',gardenPage],['orders','Orders',ordersPage],['items','Items',itemsPage],['tools','Tools',toolsPage],['stores','Stores',storesPage],['guests','Guests',guestsPage],
   ['quests','Quests',questsPage],['expeditions','Expeditions',expeditionPage],['help','Questions',helpPage]
