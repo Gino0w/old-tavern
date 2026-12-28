@@ -42,7 +42,7 @@ const questDone = q=>q.progress()>=q.max;
 const skillsAt = l=>SKILLS.filter(s=>level(s.id)>=l).length;
 
 /* ---------- POWER: everything that makes you better ---------- */
-function power(kind,skill){                // sum of your quests, perks, treasures, treats and plans
+function power(kind,skill){                // sum of your quests, perks, treasures, treats, plans and furniture
   let n = 0;
   const add = p=>{const v = p[kind]; if(v)n += skill?(v[skill]||0)+(v.all||0):v};
   for(const q of QUESTS)if(S.claimed[q.id])add(q.power);
@@ -55,6 +55,7 @@ function power(kind,skill){                // sum of your quests, perks, treasur
   for(const x of SETS)if(x.needs.every(f=>S.finds[f]))add(x.power);
   for(const t in S.treat)if(S.treatLeft[t]>0)add(TREATS[S.treat[t]].power);
   for(const p of PLANS)if(S.plans[p.id])add(p.power);
+  for(const s in S.room)add(FURNITURE[S.room[s]].power);
   if(S.festivals&&!skill)n += (FESTIVAL.power[kind]||0)*S.festivals;
   return n;
 }
@@ -97,6 +98,9 @@ const festivalCost = ()=>Math.round(FESTIVAL.cost*FESTIVAL.grow**S.festivals/100
 const maxWaiting = ()=>planOf('waiting')||MAX_WAITING;
 const maxOffline = ()=>(planOf('offline')||0)*3600||MAX_OFFLINE;
 const treatKeep = ()=>planOf('keep')||TREAT_KEEP;
+
+/* ---------- FURNITURE ---------- */
+const roomOpen = ()=>open('smithing');         // by then you have enough guests to look for a seat
 
 /* ---------- STARS ---------- */
 const getsStars = a=>!a.later&&!Object.keys(a.out).some(k=>GEAR[k]);          // a tool you make only once

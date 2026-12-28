@@ -33,6 +33,10 @@ function tick(){                           // runs ten times per second
     S.gardenFound = true;
     news('Behind the tavern','Under the brambles behind the tavern you find an old vegetable garden. The soil is still good. Plant something, and it grows while you do other things. You find it in the menu under Garden.',MENU_ICON.garden());
   }
+  if(roomOpen()&&!S.roomFound){
+    S.roomFound = true;
+    news('Room for something nice','Your guests are standing around with their plates in their hands. The taproom could use some furniture. There are five spots, and every piece helps you in its own way. You find them under Furniture.',svg(ROOM_ART.longTable));
+  }
   if(potOpen()&&!S.potFound){
     S.potFound = true;
     news('A pot for the back of the stove','At the bottom of a cupboard you find a heavy old pot. Put a dish in it, and it simmers by itself while you do something else, also when you are away. It is slow, but it never gets tired. You find it at the top of the Cooking screen.',svg(slowPotArt(true)));
@@ -135,6 +139,18 @@ function sendOrderAway(i){                 // what you already set aside comes b
   o.item = null; o.wait = ORDER_SKIP;
   render(); save();
 }
+function choosePiece(f){                   // buy it when it is not yours yet, and put it in its spot
+  const x = FURNITURE[f];
+  if(!roomOpen()||!x||S.room[x.spot]===f)return;
+  if(!S.furniture[f]){
+    if(S.gold<x.cost)return;
+    S.gold -= x.cost;
+    S.furniture[f] = true;
+    log(`${x.name} bought for ${fmt(x.cost)} gold.`);
+  }
+  S.room[x.spot] = f;
+  render(); save();
+}
 function choosePot(id){                    // tap again to stop
   const a = ACT[id], on = S.pot.dish===id;
   if(!on&&(!potOpen()||a.later||a.skill.id!=='cooking'||level('cooking')<a.lvl))return;
@@ -215,6 +231,7 @@ $('list').onclick = e=>{                   // each button says what it does in a
   else if(d.buyqty){buyQty = +d.buyqty; render()}
   else if(d.sellqty){sellQty = +d.sellqty; render()}
   else if(d.plan)buyPlan(d.plan);
+  else if(d.piece)choosePiece(d.piece);
   else if(d.treat)chooseTreat(d.treat);
   else if(d.seed){seed = d.seed; render()}
   else if(d.plot)tapPlot(+d.plot);

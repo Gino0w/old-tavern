@@ -68,7 +68,7 @@ function starsPage(){
   return `<p>Every recipe and everything you gather earns stars when you make it often. A star only counts for that one recipe, so it pays to keep making your favourites. Tools have no stars.</p>`
   +table(['Stars','Made','*What you get'],STARS.map((n,i)=>({cells:['★'.repeat(i+1),num(n)+' times',[`${pct((i+1)*STAR_SPEED)} faster`,
     i+1>=STAR_SAVE.from&&`${pct(STAR_SAVE.chance)} chance to keep your ingredients, or of double when you gather`,i+1>=STAR_DOUBLE.from&&`${pct(STAR_DOUBLE.chance)} ${i+1>=STAR_SAVE.from?'extra ':''}chance of double`].filter(Boolean).join(', ')]})))
-  +'<h3>How bonuses add up</h3><p>Speed from your tool, stars, perks, treasures, quests, plans and your own drink is added together first. With 25% from your tool and 10% from a drink you are 35% faster, so something of 10 seconds takes 7.4 seconds.</p>';
+  +'<h3>How bonuses add up</h3><p>Speed from your tool, stars, perks, treasures, quests, plans, furniture and your own drink is added together first. With 25% from your tool and 10% from a drink you are 35% faster, so something of 10 seconds takes 7.4 seconds.</p>';
 }
 function treasuresPage(){
   return `<p>Treasures turn up by themselves while you work, also when you are away. You find each one only once, it helps you forever, and you see them all on the Collection screen. Looking longer always pays: after ${FIND_SURE} times the usual time you are certain to have it.</p>`
@@ -85,6 +85,10 @@ function plansPage(){
   return `<p>Big plans are for your gold. You find them in the shop, under Big plans, and the next ${PLANS_OPEN} are always on sale. They are permanent.</p>`
   +table(['Plan','Costs','*What it does'],PLANS.map(p=>({cells:[p.name,num(p.cost)+' gold',planText(p)]})))
   +`<h3>${FESTIVAL.name}</h3><p>When you have every plan, you can hold a festival as often as you like. The first one costs ${num(FESTIVAL.cost)} gold, and each one after that ${pct(FESTIVAL.grow-1)} more. Every festival gives ${lower(powerText(FESTIVAL.power))}, forever.</p>`;
+}
+function furniturePage(){
+  return `<p>When the smith knows you, you can furnish your taproom under Furniture. There are ${Object.keys(SPOTS).length} spots, and each one has room for one piece. Only the piece that stands there helps you. What you buy stays yours, so you can swap for free as often as you like.</p>`
+  +table(['Piece','Spot','Costs','*What it does'],Object.entries(FURNITURE).map(([f,x])=>({cells:[named(svg(ROOM_ART[f]),x.name),SPOTS[x.spot],num(x.cost)+' gold',powerText(x.power)]})));
 }
 function gardenPage(){
   return `<p>The garden opens at foraging level ${GARDEN_LEVEL}. It grows by itself while you do other things, also when you are away. You start with 3 plots and can dig ${PLOT_COST.length-3} more, for ${andList(PLOT_COST.slice(3).map(num))} gold. The harvest goes to your pantry, and what does not fit waits on the plot. You get ${pct(GARDEN_XP)} of the normal foraging xp for it.</p>`
@@ -155,7 +159,7 @@ const helpPage = ()=>`<h3>Is my game saved?</h3><p>Yes, by itself, in the browse
 const PAGES = [
   ['start','Getting started',startPage],
   ...['chopping','foraging','brewing','cooking','mining','smithing'].map(id=>{const s = skillOf(id); return [id,s.name,()=>skillPage(s)]}),
-  ['stars','Stars',starsPage],['treasures','Treasures',treasuresPage],['table','Your table',tablePage],['plans','Big plans',plansPage],
+  ['stars','Stars',starsPage],['treasures','Treasures',treasuresPage],['table','Your table',tablePage],['plans','Big plans',plansPage],['furniture','Furniture',furniturePage],
   ['garden','Garden',gardenPage],['orders','Orders',ordersPage],['items','Items',itemsPage],['tools','Tools',toolsPage],['stores','Stores',storesPage],['guests','Guests',guestsPage],
   ['quests','Quests',questsPage],['expeditions','Expeditions',expeditionPage],['help','Questions',helpPage]
 ];

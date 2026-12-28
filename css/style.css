@@ -251,7 +251,9 @@ summary{min-height:44px;padding-top:10px;cursor:pointer;font-weight:700}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .pair .plain{font-size:15px;line-height:1.15;padding:6px 8px}
 .pair .plain:disabled{color:#8d7a6e;background:#30251f}
-#list>.pair,#list>.wood,#plots,#orders{grid-column:1/-1}
+#room{margin-top:10px}
+#room svg{display:block;width:100%;max-width:760px;border-radius:12px}
+#list>.pair,#list>.wood,#plots,#orders,#room{grid-column:1/-1}
 .pair.wide{margin-top:12px}
 .seeds{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
 .seeds button:disabled{opacity:.5}

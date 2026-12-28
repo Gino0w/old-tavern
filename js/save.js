@@ -18,6 +18,7 @@ function newGame(){
     done:{}, finds:{}, luck:{}, plans:{}, festivals:0,                   // times made, treasures, how long you have looked, big plans
     treat:{}, treatLeft:{},                                  // what you drink and eat yourself, and seconds left
     pot:{dish:null,rest:0}, potFound:false,                  // what simmers in the slow pot, and seconds left
+    furniture:{}, room:{}, roomFound:false,                  // the pieces you own, and which one stands on each spot
     garden:[1,2,3].map(()=>({crop:null,left:0,n:0})), orders:Array.from({length:ORDERS},()=>({item:null,n:0,have:0,who:0,wait:0})),
     waiting:{}, met:{}, toward:{}, party:[], run:null, lastRun:null, bestFloor:0
   };
@@ -131,6 +132,14 @@ function restore(d){                       // turns any save into a valid one
     if(!Object.hasOwn(TREATS,k)||TREATS[k].kind!==t)continue;
     s.treat[t] = k;
     s.treatLeft[t] = Math.min(num(d.treatLeft?.[t]),TREAT_SEC);
+  }
+
+  // the furniture
+  s.roomFound = d.roomFound===true;
+  for(const f in FURNITURE)if(d.furniture?.[f]===true)s.furniture[f] = true;
+  for(const k in SPOTS){
+    const f = d.room?.[k];
+    if(s.furniture[f]===true&&FURNITURE[f].spot===k)s.room[k] = f;
   }
 
   // the slow pot
