@@ -1,0 +1,148 @@
+/* WIKI: builds every page from the data of the game. Change a price in data.js and it changes here too. */
+const byId = i=>document.getElementById(i);
+const num = n=>n.toLocaleString('en-GB');
+const round = n=>+n.toFixed(1);
+const list = a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'';
+const lower = t=>t.toLowerCase();
+
+/* ---------- SMALL PARTS ---------- */
+const nameOf = k=>(ITEMS[k]||GEAR[k]).name;
+const link = k=>`<a href="#${ITEMS[k]?'item':'tool'}-${k}">${nameOf(k)}</a>`;
+const named = (art,text)=>`<span class="name">${art}<span>${text}</span></span>`;
+// table(['Head'],[{id,cells:[..]}]): a column whose head starts with * gets the full width on a phone
+function table(heads,rows){
+  const clean = heads.map(h=>h.replace('*',''));
+  return `<table><thead><tr>${clean.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>`
+    +rows.map(r=>`<tr${r.id?` id="${r.id}"`:''}>${r.cells.map((c,i)=>`<td${heads[i][0]==='*'?' class="wide"':''} data-l="${clean[i]}">${c}</td>`).join('')}</tr>`).join('')+'</tbody></table>';
+}
+const needs = a=>Object.entries(a.in).map(([k,n])=>`${n} ${k==='wood'?'<a href="#stores">wood</a>':link(k)}`).join(', ');
+const PLACE_NAMES = {foraging:'Foraging',shop:'The shop',brewing:'Brewing',cooking:'Cooking',mining:'Mining',smithing:'Smithing',expedition:'Expeditions'};
+const allActions = Object.values(ACT).filter(a=>!a.later);
+const makers = k=>allActions.filter(a=>a.out[k]);
+const users = k=>allActions.filter(a=>a.in[k]);
+
+/* ---------- PAGES ---------- */
+const firstStep = STORE_SIZE[1], bucket = SHOP.smallBucket, group = g=>[...TOOL_GROUPS[g]].reverse();
+
+function startPage(){
+  return `<p>You take over an empty tavern. You gather things in the forest and the cave, turn them into drinks and food, and guests buy them. You do one thing at a time, and it goes on while you are away, for at most ${MAX_OFFLINE/3600} hours.</p>
+  <h3>Your first half hour</h3><ol class="steps">
+  <li>Chop firewood until foraging opens, then pick berries until the shop opens.</li>
+  <li>Sell wood and berries and buy an <b>old kettle</b> for ${SHOP.kettle.price} gold.</li>
+  <li>Buy a <b>small bucket</b> (${bucket.price} gold) and two <b>glasses</b> (${SHOP.glass.price} gold each). Beer needs water, and guests need a clean glass.</li>
+  <li>Brew berry beer. Guests buy it by themselves.</li>
+  <li>Buy an <b>old pan</b> for ${SHOP.oldPan.price} gold and start cooking. Food needs no glass and no water.</li>
+  <li>Is a store full all the time? Make it bigger. The first step costs only ${firstStep.cost} gold.</li></ol>
+  <h3>What opens when</h3><p>Chopping and the quests are open from the start. The rest opens one by one, in this order.</p>`
+  +table(['Place','*What you need'],UNLOCK_ORDER.map(k=>({cells:[PLACE_NAMES[k],UNLOCKS[k].text]})));
+}
+const SKILL_TEXT = {
+  chopping:()=>'Firewood needs no tool. For real trees you need an axe. Better logs sell for more, but burn just like firewood.',
+  foraging:()=>'You need no tools. What you find goes into drinks and food.',
+  mining:()=>'You need a pickaxe. Coal and iron ore are for the smith.',
+  brewing:()=>`You need a kettle for beer and cider, and a barrel for wine and port. A bigger hearth makes 1 more drink per brew. It costs ${HEARTH_COST.map(num).join(' gold, and then ')} gold. How much water you fetch depends on your bucket.`,
+  smithing:()=>'Smelt iron bars first. With those you make better tools and swords.',
+  cooking:()=>'You need a pan. Every time you cook you get more than one dish.'
+};
+function skillPage(s){
+  const acts = s.actions.filter(a=>!a.later), hasNeeds = acts.some(a=>Object.keys(a.in).length);
+  const rows = acts.map(a=>{
+    const out = Object.keys(a.out)[0], n = a.out[out], it = ITEMS[out];
+    const worth = it?.price||it?.adventurerPrice||it?.sellPrice;
+    const amount = out==='water'?`${bucket.water} to ${GEAR.ironBucket.water}`:n;
+    const cells = [named(icon(out),`<a href="#${it?'item':'tool'}-${out}">${a.name}</a>`),a.lvl,a.sec+'&nbsp;sec',a.xp,num(Math.round(a.xp/a.sec*60)),amount,worth?worth+'&nbsp;gold':''];
+    if(hasNeeds)cells.splice(1,0,needs(a));
+    return {cells};
+  });
+  const heads = ['Action','Level','Time','Xp','Xp per minute','Makes','Worth each'];
+  if(hasNeeds)heads.splice(1,0,'*Needs');
+  const later = s.actions.filter(a=>a.later).map(a=>`${a.name}: ${lower(a.later)}.`).join(' ');
+  return `<p>${SKILL_TEXT[s.id]()}</p>${table(heads,rows)}${later?`<p>${later}</p>`:''}`
+    +(DOUBLE.skills.includes(s.id)?`<p>From level ${DOUBLE.from} you sometimes get double. Every level above what an action asks adds ${DOUBLE.perLevel}% chance, up to ${DOUBLE.max}%.</p>`:'');
+}
+function itemsPage(){
+  const rows = Object.keys(ITEMS).map(k=>{
+    const it = ITEMS[k], from = makers(k).map(a=>`${a.skill.name} level ${a.lvl}`), use = users(k).map(a=>a.name);
+    if(WOODS.includes(k))use.push('every recipe that needs wood');
+    if(k==='water')use.push('rinsing glasses');
+    const heroes = Object.values(HEROES).filter(h=>h.drink===k).map(h=>`inviting the ${lower(h.name)}`);
+    if(['coal','ironOre'].includes(k))from.push('expeditions');
+    const price = it.price?`${it.price} gold, from guests`:it.adventurerPrice?`${it.adventurerPrice} gold, from adventurers`:it.sellPrice?`${it.sellPrice} gold, in the shop`:'Cannot be sold';
+    return {id:'item-'+k,cells:[named(icon(k),it.name),from.join(', '),STORES[storeOf(k)].name,price,list([...use,...heroes])]};
+  });
+  return '<p>Everything you can have in stock.</p>'+table(['Item','*Comes from','Store','Sells for','*Used for'],rows);
+}
+function toolsPage(){
+  const rows = ['kettle','bucket','pan','axe','pickaxe','barrel'].flatMap(group).map(k=>{
+    const a = ACT[k];
+    return {id:'tool-'+k,cells:[named(icon(k),nameOf(k)),SHOP[k]?`Shop, ${SHOP[k].price} gold`:`Smithing level ${a.lvl}: ${needs(a)}`,GEAR[k].text]};
+  });
+  rows.push({id:'tool-glass',cells:[named(icon('glass'),SHOP.glass.name),`Shop, ${SHOP.glass.price} gold each`,SHOP.glass.text]});
+  return '<p>Tools never break and you need only one of each. The smith makes better ones, and you always use the best one you have.</p>'+table(['Tool','*Where','*What it does'],rows);
+}
+function storesPage(){
+  const rack = STORES.rack;
+  return `<p>Every kind of item has its own store. The size counts for all items in it together. When a store is full, what you were making stops. Loot from an expedition always fits.</p>`
+  +table(['Store','*Holds'],Object.keys(STORES).filter(k=>k!=='rack').map(k=>({cells:[STORES[k].name,list(STORES[k].items.map(link))]})))
+  +'<h3>Making a store bigger</h3><p>The steps are the same for every store, and you upgrade each store on its own.</p>'
+  +table(['Room for','Costs'],STORE_SIZE.map(x=>({cells:[num(x.max)+' items',x.cost?num(x.cost)+' gold':'You start with this']})))
+  +'<h3>The glass rack</h3><p>The rack decides how many glasses you can have. You make it bigger in the shop.</p>'
+  +table(['Room for','Costs'],rack.sizes.map(x=>({cells:[num(x.max)+' glasses',x.cost?num(x.cost)+' gold':'You start with this']})))
+  +'<h3>Your tavern grows along</h3><p>You see every upgrade in the drawing. The tavern itself also gets something new when you have done a number of upgrades in total.</p>'
+  +table(['Upgrades in total','*What you get'],TAVERN_EXTRAS.map(x=>({cells:[x.from,x.text]})));
+}
+function guestsPage(){
+  const reps = [1,10,20,30,45], best = guestSec(99);
+  return `<p>Guests come by themselves and pick something from your stock at random. An adventurer who wants a sword comes by every ${ADVENTURER_SEC} seconds.</p>
+  <h3>Water and glasses</h3><p>A guest keeps a glass for ${DRINK_SEC} seconds. After that it is dirty. Rinsing costs ${RINSE_WATER} water per glass and happens by itself. Without water your glasses stay dirty, and nobody can drink.</p>
+  <h3>Reputation</h3><p>All your xp from all skills together is your reputation. The higher it is, the more guests you get, down to one every ${best} seconds. It also brings better adventurers.</p>`
+  +table(['Reputation','Xp in total','A guest every'],reps.map(r=>({cells:[r,num(xpFor(r)*CHARACTER_FACTOR),round(guestSec(r))+' seconds']})))
+  +'<h3>Xp per level</h3><p>This is the same for every skill.</p>'
+  +table(['Level','Xp in total'],[2,3,5,8,10,15,20,25,35,50,75,99].map(l=>({cells:[l,num(xpFor(l))]})));
+}
+const questsPage = ()=>`<p>There are always ${QUESTS_OPEN} quests open, in this order. What you did before counts too. A power-up is permanent, but you have to collect it yourself on the Quests screen.</p>`
+  +table(['Quest','*What to do','*Power-up'],QUESTS.map(q=>({cells:[q.name,q.text,q.reward]})));
+function expeditionPage(){
+  const extra = h=>h.ore?`${h.ore*100}% more coal and ore`:h.gold?`${h.gold*100}% more gold`:h.heal?`Heals ${h.heal} after every floor`:'';
+  return `<p>Give up to ${PARTY_SIZE} guests a drink and a wage, and send them into the cave. They clear a floor every ${FLOOR_SEC} seconds, until their health runs out. Then they flee home. Nobody dies, and you keep everything they found.</p>
+  <ul class="steps"><li>Every floor is harder than the one before. More power means less damage.</li><li>Every fifth floor has a boss with a chest of gold.</li><li>Adventurers get ${HERO_GROWTH*100}% stronger for every reputation above what they ask, up to ${Math.round((HERO_MAX-1)*100)}%.</li></ul>`
+  +table(['Adventurer','Reputation','Wage','*Drink','Power','Health','*Extra'],Object.entries(HEROES).map(([k,h])=>({cells:[named(heroIcon(k),h.name),h.reputation,h.wage+' gold',link(h.drink),h.power,h.health,extra(h)]})));
+}
+const helpPage = ()=>`<h3>Is my game saved?</h3><p>Yes, by itself, in the browser you play in. Your phone and your computer each have their own game. If you clear the data of your browser, your game is gone.</p>
+  <h3>How do I move my game to another device?</h3><p>On the Tavern screen, open <b>Save your progress</b> and tap <b>Create save code</b>. Paste that code on the other device and tap <b>Load save code</b>. This replaces the game that is there.</p>
+  <h3>Why did my action stop?</h3><p>Your store is full or you ran out of something. The bar below the drawing tells you which one. Red numbers in a recipe show what you are short of.</p>
+  <h3>Why does nobody buy my beer?</h3><p>You have no clean glasses. Fetch water on the Brewing screen, or buy more glasses if they are all in use.</p>
+  <h3>My store is full and I cannot gather anything</h3><p>Sell something in the shop, use it in a recipe or make the store bigger.</p>
+  <h3>Can I try things without risk?</h3><p>Yes. You find <b>Open the test version</b> on the Tavern screen, under Save your progress. It has everything unlocked and its own save.</p>`;
+
+const PAGES = [
+  ['start','Getting started',startPage],
+  ...['chopping','foraging','brewing','cooking','mining','smithing'].map(id=>{const s = SKILLS.find(x=>x.id===id); return [id,s.name,()=>skillPage(s)]}),
+  ['items','Items',itemsPage],['tools','Tools',toolsPage],['stores','Stores',storesPage],['guests','Guests',guestsPage],
+  ['quests','Quests',questsPage],['expeditions','Expeditions',expeditionPage],['help','Questions',helpPage]
+];
+byId('nav').innerHTML = PAGES.map(([id,name])=>`<a href="#${id}">${name}</a>`).join('');
+byId('pages').innerHTML = PAGES.map(([id,name,page])=>`<section id="${id}"><h2>${name}</h2>${page()}</section>`).join('');
+
+/* ---------- SEARCH ---------- */
+// Shows the rows that match. A page without rows that match stays when its text matches.
+byId('search').oninput = e=>{
+  const q = lower(e.target.value.trim());
+  let found = 0;
+  document.querySelectorAll('section').forEach(s=>{
+    const rows = [...s.querySelectorAll('tbody tr')], hits = rows.filter(r=>lower(r.textContent).includes(q));
+    const rest = [...s.querySelectorAll('h2,h3,p,li')].some(x=>lower(x.textContent).includes(q));
+    rows.forEach(r=>r.hidden = !!q&&!rest&&!hits.includes(r)||!!q&&hits.length>0&&!hits.includes(r));
+    s.querySelectorAll('table').forEach(t=>t.hidden = !!q&&![...t.querySelectorAll('tbody tr')].some(r=>!r.hidden));
+    s.hidden = !!q&&!hits.length&&!rest;
+    if(!s.hidden)found++;
+  });
+  byId('none').hidden = found>0;
+  byId('none').textContent = `Nothing found for “${e.target.value.trim()}”. Try another word.`;
+};
+document.addEventListener('click',e=>{      // a link has to work while you are searching
+  if(!e.target.closest('a[href^="#"]')||!byId('search').value)return;
+  byId('search').value = '';
+  byId('search').oninput({target:byId('search')});
+});
+if(location.hash)document.getElementById(location.hash.slice(1))?.scrollIntoView();

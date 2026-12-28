@@ -46,14 +46,12 @@ const ownedKey = k=>k==='glass'?'glasses':k;                // under which name 
 const owned = k=>S[ownedKey(k)];
 const currentTool = g=>TOOL_GROUPS[g].find(k=>owned(k)>0);  // which one you are using now
 const missingTool = a=>a.requires&&!currentTool(a.requires);
-const usesOf = k=>k==='glass'?GEAR[k].uses:Math.round(GEAR[k].uses*(1+power('tools')));
-const gearText = k=>GEAR[k].text.replace('{n}',usesOf(k));  // with your power-ups counted in
-function wear(k,ev){                       // after enough uses, one breaks
-  if(++S.wear[k]<usesOf(k))return;
-  S.wear[k] = 0;
-  S[ownedKey(k)] = Math.max(0,owned(k)-1);
-  ev.broken[k] = (ev.broken[k]||0)+1;
-}
+const isTool = k=>k!=='glass';                              // you need a tool only once
+const hasTool = k=>{                       // you have this one, or a better one
+  const group = Object.values(TOOL_GROUPS).find(g=>g.includes(k)), best = group?group.findIndex(x=>owned(x)>0):-1;
+  return best>=0&&best<=group.indexOf(k);
+};
+const bucketSize = ()=>GEAR[currentTool('bucket')]?.water||GEAR.smallBucket.water;
 
 /* ---------- STOCK AND GOLD ---------- */
 const woodsFor = skill=>S.wood[skill]==='any'?WOODS:[S.wood[skill]];         // 'any' burns the cheapest first
@@ -66,29 +64,42 @@ function take(k,n,skill){
     n -= q;
   }
 }
-const cellarMax = ()=>CELLAR[S.cellar].max;
+const storeOf = k=>Object.keys(STORES).find(s=>STORES[s].items.includes(k));      // undefined for tools
+const sizesOf = s=>STORES[s].sizes||STORE_SIZE;
+const storeMax = s=>sizesOf(s)[S.store[s]].max;
+const storeUsed = s=>s==='rack'?S.glasses:STORES[s].items.reduce((n,k)=>n+(S.items[k]||0),0);
+const storeUpgrades = ()=>Object.keys(STORES).reduce((n,s)=>n+S.store[s],0);
 const earn = n=>{S.gold += n; S.stats.earned += n};
 const priceOf = k=>Math.round(ITEMS[k].price*(1+power('price')));
 const paidFor = k=>ITEMS[k].price?priceOf(k):ITEMS[k].adventurerPrice;       // what a guest or adventurer really pays
 
 /* ---------- ACTIONS ---------- */
-const isFaster = a=>(a.requires==='axe'&&S.ironAxe)||(a.skill.id==='mining'&&S.ironPickaxe);
+const isFaster = a=>!!a.requires&&!!GEAR[currentTool(a.requires)]?.fast;
 const duration = a=>(isFaster(a)?a.sec/1.25:a.sec)*(1-power('speed',a.skill.id));
 const xpOf = a=>Math.round(a.xp*(1+power('xp')));
-const bonus = a=>a.skill.id==='brewing'?S.hearth-1:0;       // a bigger hearth helps every drink, also from the barrel
+const bonus = a=>a.skill.id==='brewing'&&!a.out.water?S.hearth-1:0;       // a bigger hearth helps every drink, also from the barrel
+const amountOf = (a,k)=>k==='water'?bucketSize():a.out[k]+bonus(a);        // how much one action makes
 const withChance = n=>Math.floor(n+Math.random());          // 1.25 gives 1, and one time in four 2
 const doubleChance = a=>{                  // each level above the action's requirement adds chance
   const l = level(a.skill.id);
   if(!DOUBLE.skills.includes(a.skill.id)||l<DOUBLE.from)return 0;
   return Math.min(DOUBLE.max,(l-a.lvl)*DOUBLE.perLevel);
 };
-const isFull = a=>Object.keys(a.out).some(k=>ITEMS[k]&&(S.items[k]||0)>=cellarMax());
+const isFull = a=>{                       // what a recipe uses up from the same store makes room first
+  const s = storeOf(Object.keys(a.out)[0]);
+  if(!s)return false;
+  const freed = Object.entries(a.in).reduce((n,[k,q])=>n+(STORES[s].items.includes(k)?q:0),0);
+  return storeUsed(s)-freed>=storeMax(s);
+};
+const alreadyHave = a=>Object.keys(a.out).some(k=>GEAR[k]&&hasTool(k));             // one is enough
 const hasIngredients = a=>Object.entries(a.in).every(([k,n])=>stockOf(k,a.skill.id)>=n);
-const canMake = a=>!missingTool(a)&&!isFull(a)&&hasIngredients(a);
+const canMake = a=>!missingTool(a)&&!alreadyHave(a)&&!isFull(a)&&hasIngredients(a);
 function stopReason(a){
   const out = Object.keys(a.out)[0], name = (ITEMS[out]?.name||a.name).toLowerCase();
-  if(isFull(a))return `your cellar is full of ${name}`;
-  if(missingTool(a))return `your ${a.requires} broke`;
+  if(alreadyHave(a))return `you have an ${name}`;
+  if(isFull(a))return `your ${STORES[storeOf(out)].name.toLowerCase()} is full`;
+  if(missingTool(a))return `you need a ${a.requires}`;
+  if(a.in.water&&(S.items.water||0)<a.in.water)return `out of water for ${name}`;
   return `out of ingredients for ${name}`;
 }
 function stopAction(a,ev){
@@ -102,7 +113,9 @@ function finishAction(a,ev){
   if(times>1)ev.doubled++;
   for(const k in a.in)take(k,a.in[k],skill);
   for(const k in a.out){
-    const n = withChance((a.out[k]+bonus(a))*times*(1+power('yield',skill)));
+    let n = withChance(amountOf(a,k)*times*(1+power('yield',skill)));
+    const s = storeOf(k);
+    if(s&&!Object.keys(a.in).length)n = Math.min(n,storeMax(s)-storeUsed(s));   // you leave behind what does not fit
     if(GEAR[k]){
       S[ownedKey(k)] += n;
       S.stats.tools += n;
@@ -113,7 +126,6 @@ function finishAction(a,ev){
     ev.made[k] = (ev.made[k]||0)+n;
   }
   S.xp[skill] = (S.xp[skill]||0)+xpOf(a);
-  if(a.requires)wear(currentTool(a.requires),ev);
   if(level(skill)>before)ev.levels[skill] = level(skill);
   if(characterLevel()>repBefore)ev.charLevel = characterLevel();
   S.rest = duration(a);
@@ -130,8 +142,9 @@ function sellOne(k,ev){
   ev.gold += p;
   ev.lastSold = k;
 }
+const cleanGlasses = ()=>S.glasses-S.glassesInUse.length-S.dirty;
 function guest(ev){                        // picks something at random; a drink needs a clean glass
-  const cleanGlass = S.glassesInUse.length<S.glasses;
+  const cleanGlass = cleanGlasses()>0;
   const choices = Object.keys(ITEMS).filter(k=>ITEMS[k].price&&S.items[k]>0&&(!ITEMS[k].glass||cleanGlass));
   if(!choices.length)return;
   const k = choices[Math.floor(Math.random()*choices.length)];
@@ -146,7 +159,13 @@ function returnGlasses(step,ev){
   S.glassesInUse = S.glassesInUse.map(x=>x-step).filter(x=>x>1e-9);
   const returned = before-S.glassesInUse.length;
   ev.cleaned += returned;
-  for(let i=0;i<returned;i++)wear('glass',ev);
+  S.dirty += returned;
+}
+function rinseGlasses(ev){                 // happens by itself, as long as there is water
+  const n = Math.min(S.dirty,Math.floor((S.items.water||0)/RINSE_WATER));
+  S.dirty -= n;
+  S.items.water -= n*RINSE_WATER;
+  ev.cleaned += n;
 }
 
 /* ---------- EXPEDITION ---------- */
@@ -184,7 +203,7 @@ function endRun(ev){                       // they flee home, you keep everythin
 // Jumps from one event to the next, so it works for 0.1 seconds and for 12 hours offline.
 // Returns everything that happened.
 function simulate(sec){
-  const ev = {made:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,broken:{},doubled:0,charLevel:0,floor:false,run:null};
+  const ev = {made:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,charLevel:0,floor:false,run:null};
   while(sec>1e-9){
     const step = Math.min(sec,S.guest,S.adventurerIn,S.active?S.rest:Infinity,S.run?S.run.rest:Infinity,...S.glassesInUse);
     sec -= step;
@@ -194,6 +213,7 @@ function simulate(sec){
     if(S.run)S.run.rest -= step;
     if(S.glassesInUse.length)returnGlasses(step,ev);
     if(S.active&&S.rest<=1e-9)finishAction(ACT[S.active],ev);
+    if(S.dirty&&S.items.water)rinseGlasses(ev);
     if(S.run&&S.run.rest<=1e-9)finishFloor(ev);
     if(S.guest<=1e-9){S.guest = guestSec(characterLevel()); guest(ev)}
     if(S.adventurerIn<=1e-9){S.adventurerIn = ADVENTURER_SEC; adventurer(ev)}

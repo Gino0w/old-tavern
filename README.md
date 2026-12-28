@@ -7,10 +7,11 @@ Open `index.html` in a browser to play. Keep the folder together: the page needs
 | `index.html` | The page and the drawing of the tavern |
 | `css/style.css` | Colours and layout |
 | `js/data.js` | Items, recipes, prices, quests and unlocks |
-| `js/engine.js` | The rules: xp, guests, wear and expeditions |
+| `js/engine.js` | The rules: xp, guests, water, stores and expeditions |
 | `js/save.js` | Starting, checking, saving and loading a game |
 | `js/art.js` | Drawings of items, gear and adventurers |
 | `js/screen.js` | Everything you see on the screen |
+| `wiki.html`, `css/wiki.css`, `js/wiki.js` | The wiki. It reads the same data as the game, so numbers update by themselves |
 | `js/main.js` | The clock, the buttons and starting the game |
 
 The scripts load in this order, because each file uses things from the files above it.

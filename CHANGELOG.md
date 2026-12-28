@@ -1,0 +1,24 @@
+# Changelog
+
+## 1.1 (28 December 2026)
+
+- **A new layout:** the Tavern is your home screen, with your reputation and how far you are with every skill. A menu on the side takes you to your skills, the shop, quests and stock. On a phone it slides open.
+- **The old well:** fetch water on the Brewing screen. Beer and cider need water.
+- **Dirty glasses:** every used glass is rinsed with 1 water. No water, no clean glasses.
+- **Buckets:** buy a small or a big one in the shop, or smith an iron one.
+- **Six stores instead of one cellar:** wood, food, ore, water, beer and dishes each have their own store. They start at 50 and you upgrade them one by one.
+- **Your tavern grows:** every store upgrade shows in the drawing, and the tavern itself gets prettier along the way.
+- **A cellar below the tavern:** your barrels, food, glasses and ore now stand under stone arches. Each bay lights up when you can use it.
+- **Cooking opens earlier:** buy an old pan in the shop, right after brewing. The smith makes a better iron pan.
+- **The smith** now comes by after 25 drinks or dishes, instead of 25 berry beers.
+- **Recipes show your stock:** "Iron ore 14/2" means you have 14 and need 2. Red means you need more.
+- **Nothing breaks anymore:** you buy every tool once. The smith makes better ones: the iron kettle, pan, axe and pickaxe work 25% faster. Glasses only get dirty.
+- **Built to last** now asks for all five iron tools and makes chopping and mining 10% faster.
+- **New prices:** a glass costs 10 gold and a barrel 300, because you keep them.
+- **Glass rack:** starts with room for 2 glasses. Make it bigger in the shop, up to 12.
+- **A wiki:** all recipes, items, prices and quests in one place. You find the link on the Tavern screen.
+- Saves from 1.0 keep working, and you keep everything you have, even above the new limits. A cellar you bought becomes an upgrade for every store. For spare tools you get gold back. If you already brew, you get a small bucket and 50 water.
+
+## 1.0 (28 December 2026)
+
+- First public version.

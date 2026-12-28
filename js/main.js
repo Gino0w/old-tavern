@@ -37,11 +37,11 @@ function startAction(id){
   render(); save();
 }
 function buy(k){
-  const price = SHOP[k].price*buyQty;
-  if(S.gold<price)return;
+  const qty = buyAmount(k), price = SHOP[k].price*qty;
+  if(S.gold<price||(isTool(k)?hasTool(k):!roomForGlasses()))return;
   S.gold -= price;
-  S[ownedKey(k)] += buyQty;
-  log(`${buyQty}× ${SHOP[k].name.toLowerCase()} bought for ${fmt(price)} gold.`);
+  S[ownedKey(k)] += qty;
+  log(`${qty}× ${SHOP[k].name.toLowerCase()} bought for ${fmt(price)} gold.`);
   render(); save();
 }
 function sell(k){
@@ -92,13 +92,28 @@ function switchGame(s){                    // replace the current game
 }
 
 /* ---------- CONNECTING THE BUTTONS ---------- */
+function showDrawer(on){                   // the menu slides in on a small screen
+  document.body.classList.toggle('menuOpen',on);
+  $('shade').hidden = !on;
+  $('burger').setAttribute('aria-expanded',on);
+}
+function openTab(id){
+  tab = id;
+  showDrawer(false);
+  buildList(); render();
+  scrollTo(0,0);
+}
 $('tabs').onclick = e=>{
   const b = e.target.closest('button');
-  if(!b)return;
-  tab = b.dataset.t;
-  buildList(); render();
-  if(innerWidth>=1000)scrollTo(0,Math.min(scrollY,document.querySelector('.scene').offsetHeight));
+  if(b)openTab(b.dataset.t);
 };
+$('skl').onclick = e=>{
+  const b = e.target.closest('[data-open]');
+  if(b)openTab(b.dataset.open);
+};
+$('burger').onclick = ()=>showDrawer(!document.body.classList.contains('menuOpen'));
+$('shade').onclick = ()=>showDrawer(false);
+addEventListener('keydown',e=>{if(e.key==='Escape')showDrawer(false)});
 $('list').onclick = e=>{                   // each button says what it does in a data- attribute
   const d = e.target.closest('button')?.dataset;
   if(!d)return;
@@ -117,14 +132,16 @@ $('wood').onclick = e=>{
   if(k){S.wood[tab] = k; render(); save()}
 };
 $('stop').onclick = ()=>{S.active = null; message = ''; render(); save()};
-$('cellarBtn').onclick = ()=>{
-  const next = CELLAR[S.cellar+1];
+document.addEventListener('click',e=>{      // a bigger store, from the screen of a skill or from the stock
+  const s = e.target.closest('[data-bigger]')?.dataset.bigger, next = s&&nextSize(s);
   if(!next||S.gold<next.cost)return;
   S.gold -= next.cost;
-  S.cellar++;
-  log(`Your cellar now holds ${fmt(next.max)} of each item.`);
+  S.store[s]++;
+  log(`Your ${STORES[s].name.toLowerCase()} now has room for ${fmt(next.max)}.`);
+  const extra = TAVERN_EXTRAS.find(x=>x.from===storeUpgrades());
+  if(extra)log(extra.text);
   render(); save();
-};
+});
 $('hearthBtn').onclick = ()=>{
   const cost = HEARTH_COST[S.hearth-1];
   if(!cost||S.gold<cost)return;
@@ -133,7 +150,7 @@ $('hearthBtn').onclick = ()=>{
   log('Your hearth is bigger: every brew now makes more drinks.');
   render(); save();
 };
-$('lvl').onclick = ()=>$('characterLevel').scrollIntoView({behavior:'smooth'});
+$('lvl').onclick = ()=>openTab('home');
 
 // pop-ups
 $('introOk').onclick = ()=>$('intro').close();
@@ -176,11 +193,18 @@ if(TEST)document.querySelector('h1').textContent = 'The old tavern (test)';
 
 /* ---------- START ---------- */
 function start(d){
-  S = restore(d&&d.v===2?d:load()||firstGame());
+  const saved = d&&d.v===2?d:load()||firstGame();
+  S = restore(saved);
   buildList();
   log('The tavern is quiet. For now.');
   render();
   showIntro();
+  if(!TEST&&beforeTheWell(saved)){         // tell players from before the well what is new
+    setText($('newsT'),'The old well');
+    setText($('newsP'),'Under the weeds in front of the tavern you find an old well. Beer now needs water, and so does rinsing glasses. You get a small bucket and a full basin to start with. Fetch more water under Brewing. Also new: wood, food, beer and ore each have their own store now, and you upgrade them one by one. Your skills are in the menu now. Tools and glasses no longer break. You keep everything you have, and get gold for spare tools.');
+    $('news').showModal();
+    save();
+  }
   tick();
   setInterval(tick,100);
   addEventListener('pagehide',save);
