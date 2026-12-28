@@ -14,6 +14,11 @@ log:c=>`<path fill="${c}" d="M8 26h30v11H8zM14 14h28v11H14z"/><path fill="#7a443
 berry:c=>`<path fill="#7fae62" d="M26 16q-2-12 14-10-2 12-14 10z"/>${[[17,22],[30,21],[23,31],[36,31],[29,40]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7.500" fill="${c}"/><circle cx="${x-2}" cy="${y-3}" r="2" fill="#fff8"/>`).join('')}`,
 mushroom:c=>`<path fill="#fff3df" d="M20 24h12l3 18H17z"/><path fill="${c}" d="M6 27Q8 8 26 8t20 19q-20 6-40 0z"/><circle cx="19" cy="18" r="3" fill="#fff6"/><circle cx="32" cy="16" r="4" fill="#fff6"/>`,
 herb:c=>`<path stroke="#4f7a45" stroke-width="3" fill="none" d="M26 46V14"/><path fill="${c}" d="M26 38Q8 38 8 24q16 0 18 14zM26 38q18 0 18-14-16 0-18 14zM26 24Q14 20 16 8q12 4 10 16zM26 24q12-4 10-16-12 4-10 16z"/>`,
+honey:c=>`<path fill="${c}" d="M10 17h32q5 14-2 29H12Q5 31 10 17z"/><path fill="#fff4" d="M13 22h4q-3 9 1 18h-4q-4-9-1-18z"/><path fill="#fff3df" d="M17 27h21v12H17z"/><path fill="${c}" d="M27.500 29l5 2.500v4l-5 2.500-5-2.500v-4z"/><path fill="#d3a07f" d="M9 9h34v8H9z"/>`,
+flower:c=>`<path stroke="#4f7a45" stroke-width="3" fill="none" d="M26 47V26M26 42q-9-1-12-9M26 42q9-1 12-9"/><path fill="${c}" d="M26 30Q9 24 11 6q11 4 15 14Q30 10 41 6q2 18-15 24z"/><path fill="#c9a5ea" d="M26 30Q17 18 26 3q9 15 0 27z"/><path stroke="#f58a3c" stroke-width="2.500" stroke-linecap="round" d="M26 24V9M26 24l-5-11M26 24l5-11"/>`,
+gem:c=>`<path fill="${c}" d="M13 10h26l9 12-22 24L4 22z"/><path fill="#fff7" d="M13 10l-9 12h13zM26 10l-9 12h18z"/><path fill="#0002" d="M39 10l9 12H35zM35 22h13L26 46z"/>`,
+ring:c=>`<circle cx="26" cy="31" r="13" fill="none" stroke="${c}" stroke-width="6"/><path fill="none" stroke="#fff8" stroke-width="2" d="M14 28q3-9 12-10"/><path fill="#c5485e" d="M19 8h14l4 6-11 9-11-9z"/><path fill="#fff5" d="M19 8l-4 6h8z"/>`,
+amulet:c=>`<path fill="none" stroke="#ffd27a" stroke-width="3" d="M8 4q0 22 18 24Q44 26 44 4"/><circle cx="26" cy="35" r="12" fill="#ffd27a"/><circle cx="26" cy="35" r="8" fill="${c}"/><path fill="#fff9" d="M21 33q2-5 6-4-4 2-3 6z"/>`,
 drop:c=>`<path fill="${c}" d="M26 4q17 20 17 28a17 15 0 0 1-34 0Q9 24 26 4z"/><path fill="none" stroke="#fff8" stroke-width="4" stroke-linecap="round" d="M16 32q1 7 8 9"/>`,
 mug:c=>`<path fill="none" stroke="#f0cfa4" stroke-width="5" d="M34 20h9v16h-9"/><path fill="${c}" d="M11 14h24v31H11z"/><path fill="#fff4" d="M15 20h4v20h-4z"/><path fill="#fff3df" d="M8 15q0-7 7-6 3-6 9-2 8-4 9 3 6 1 4 8H8z"/>`,
 wine:c=>`<path fill="${c}" d="M20 4h10v13q8 4 8 12v17H12V29q0-8 8-12z"/><path fill="#fff3df" d="M12 29h26v10H12z"/><path fill="#d3a07f" d="M20 3h10v6H20z"/>`,
@@ -29,6 +34,7 @@ const panArt = (rim,shine)=>`<path stroke="#8a5240" stroke-width="6" stroke-line
 const GEAR_ART = {
 smallBucket:bucketArt('#b5714a','#7a4433',.72), bigBucket:bucketArt('#b5714a','#7a4433'), ironBucket:bucketArt('#8b849a','#d9d4e2'),
 pickaxe:pickaxeArt('#a37b6b'), ironPickaxe:pickaxeArt('#d9d4e2'),
+steelPickaxe:pickaxeArt('#8fa3bd'), steelAxe:axeArt('#8fa3bd','#d4e3f5'), steelKettle:kettleArt('#66788f','#a9bdd6','#fff6'), steelPan:panArt('#66788f','#d4e3f5'),
 axe:axeArt('#a37b6b','#c9a08c'), ironAxe:axeArt('#d9d4e2','#fff'),
 kettle:kettleArt('#4d4147','#7d6d74','#fff3'), ironKettle:kettleArt('#8b849a','#d9d4e2','#fff6'),
 oldPan:panArt('#a37b6b','#fff3'), pan:panArt('#8b849a','#fff6'),
@@ -40,6 +46,30 @@ const icon = k=>{                          // the picture of an item or a piece 
   const [shape,color] = ITEMS[k].icon;
   return svg(ITEM_ART[shape](color));
 };
+
+/* ---------- TREASURES ---------- */
+const mapHalf = right=>`<g${right?' transform="translate(52 0) scale(-1 1)"':''}><path fill="#e8cfa4" d="M6 8l28-3-4 8 5 7-6 7 5 7-5 6 3 6L6 44z"/><path fill="none" stroke="#a37b5a" stroke-width="2.500" stroke-dasharray="4 3" d="M11 37q3-13 11-12t6-9"/><path stroke="#c5485e" stroke-width="3" d="M11 13l6 6M17 13l-6 6"/></g>`;
+const catArt = '<path fill="none" stroke="#3a2a33" stroke-width="5" stroke-linecap="round" d="M37 41q10-4 6-15"/><path fill="#3a2a33" d="M14 46q-2-18 8-22h8q10 5 8 22z"/><path fill="#3a2a33" d="M13 5l8 5h10l8-5v14q-3 9-13 9t-13-9z"/><circle cx="21" cy="17" r="2.500" fill="#ffd27a"/><circle cx="31" cy="17" r="2.500" fill="#ffd27a"/><path fill="#e08fa5" d="M24 21h4l-2 3z"/><path fill="#fff3df" d="M21 31q5 7 10 0l-2 15h-6z"/>';
+const FIND_ART = {
+  oldCoin:'<circle cx="26" cy="25" r="20" fill="#c98a4e"/><circle cx="26" cy="25" r="15" fill="none" stroke="#7a4433" stroke-width="2"/><path fill="#7a4433" d="M17 31l-1-13 6 5 4-8 4 8 6-5-1 13z"/><path fill="#fff4" d="M11 17q5-9 14-10l-9 14z"/>',
+  owlFeather:'<path fill="#c9a27c" d="M10 44Q8 18 40 4q6 26-22 34z"/><path fill="#8a5f45" d="M20 20l8 10-6 5-7-6zM30 11l8 9-5 6-7-8z"/><path stroke="#fff3df" stroke-width="2.500" stroke-linecap="round" d="M7 48L34 12"/>',
+  clover:'<path fill="none" stroke="#4f7a45" stroke-width="4" d="M26 26q2 13 10 20"/>'+[0,90,180,270].map(r=>`<path transform="rotate(${r} 26 22)" fill="${r%180?'#7fae62':'#93c265'}" d="M26 22Q12 14 17 5q6-4 9 2 3-6 9-2 5 9-9 17z"/>`).join(''),
+  fossil:'<path fill="#8b7d92" d="M5 34L10 12 28 4l18 11 1 21-17 11z"/><path fill="none" stroke="#e8dccb" stroke-width="4" stroke-linecap="round" d="M27 26q3 0 2 3-3 4-7 0-3-7 4-10 10-2 11 8-1 11-12 11-12-1-13-13"/>',
+  horseshoe:'<path fill="none" stroke="#9a8fa3" stroke-width="9" d="M13 45Q3 6 26 7t13 38"/><path fill="#38202f" d="M12 34h3v3h-3zM12 22h3v3h-3zM18 12h3v3h-3zM31 12h3v3h-3zM37 22h3v3h-3zM37 34h3v3h-3z"/>',
+  notebook:'<path fill="#7a3b2e" d="M9 5h32v41H9z"/><path fill="#f3e6d3" d="M14 9h27v33H14z"/><path fill="#a14643" d="M9 5h6v41H9z"/><path stroke="#a37b5a" stroke-width="2" d="M19 17h17M19 23h17M19 29h11"/><circle cx="33" cy="35" r="5" fill="#d3913d" opacity=".5"/>',
+  spoon:'<path stroke="#b5714a" stroke-width="5" stroke-linecap="round" d="M20 28L38 6"/><ellipse cx="15" cy="35" rx="9" ry="12" transform="rotate(38 15 35)" fill="#b5714a"/><ellipse cx="15" cy="35" rx="5.500" ry="8" transform="rotate(38 15 35)" fill="#8a5240"/>',
+  lute:'<path stroke="#7a4433" stroke-width="6" d="M28 26L43 8"/><path stroke="#38202f" stroke-width="4" d="M39 5l8 7"/><ellipse cx="19" cy="33" rx="13" ry="16" transform="rotate(40 19 33)" fill="#d3913d"/><circle cx="21" cy="31" r="5" fill="#55303a"/><path stroke="#fff3df" stroke-width="1" d="M13 39L43 8M15 41L45 10"/>',
+  mapLeft:mapHalf(false), mapRight:mapHalf(true), cat:catArt,
+  recipe:'<path fill="#f3e6d3" d="M8 6h36v40H8z"/><path fill="#d9c3a5" d="M44 6v13L31 6z"/><path fill="none" stroke="#c5485e" stroke-width="3" d="M15 20q0-7 6-7 2-4 6 0 5 0 5 7v4H15z"/><path stroke="#a37b5a" stroke-width="2" d="M15 31h22M15 36h22M15 41h13"/>',
+  crystal:'<path fill="#a9d3e6" d="M20 46L14 20 24 4l9 15-4 27z"/><path fill="#fff8" d="M20 46L14 20 24 4v42z"/><path fill="#8d8ad0" d="M30 46l3-19 7-8 6 10-6 17zM17 46L6 33l1-9 6 3z"/><path stroke="#fff3df" stroke-width="2" stroke-linecap="round" d="M39 6v6M36 9h6"/>',
+  hammer:'<path stroke="#7a3b2e" stroke-width="6" stroke-linecap="round" d="M14 46L30 20"/><path stroke="#ffd27a" stroke-width="6" d="M17 41l3-5"/><path fill="#9fb0c6" d="M18 8l26 15-6 11L12 19z"/><path fill="#ffd27a" d="M24 11l5 3-6 11-5-3z"/>',
+  goldenTap:'<path fill="#ffd27a" d="M4 20h28q10 0 10 11v5H32v-5H4z"/><path fill="#d3913d" d="M4 27h28v4H4zM32 33h10v3H32z"/><path fill="#ffd27a" d="M17 10h5v11h-5zM10 5h19v6H10z"/><path fill="#c79a3c" d="M37 40q4 5 0 7-4-2 0-7z"/><path fill="#fff7" d="M7 22h20v2H7z"/>',
+  pepperMill:'<path fill="#c9cfd9" d="M17 20h18l-3 9 5 17H15l5-17z"/><path fill="#fff8" d="M20 22h3l-1 7-2 14h-3l3-14z"/><path fill="#8b849a" d="M16 17h20v4H16zM15 43h22v4H15z"/><circle cx="26" cy="11" r="6" fill="#c9cfd9"/><circle cx="26" cy="4" r="2.500" fill="#ffd27a"/>',
+  trollTooth:'<path fill="#f3e6d3" d="M13 7q13-6 26 0 5 21-15 40Q9 29 13 7z"/><path fill="#d3bfa0" d="M39 7q5 21-15 40 9-20 7-42z"/><path fill="#a14643" d="M13 7q13-6 26 0l1 6q-14-5-28 0z"/>',
+  dragonScale:'<path fill="#8e2f3f" d="M26 3q20 9 20 23-2 14-20 22Q8 40 6 26 6 12 26 3z"/><path fill="#c5485e" d="M26 3q12 12 0 45Q8 40 6 26 6 12 26 3z"/><path fill="none" stroke="#ffb183" stroke-width="2" d="M26 8v36M14 18q6 6 12 6t12-6M13 29q6 6 13 6t13-6"/>'
+};
+const findIcon = f=>svg(FIND_ART[f]);
+const unknownIcon = svg('<path fill="#41322a" d="M8 20q18-20 36 0v24H8z"/><path fill="#5a463a" d="M6 20h40v6H6z"/><path fill="#17110f" d="M22 24h8v10h-8z"/><circle cx="26" cy="28" r="2" fill="#bda999"/>');
 
 /* ---------- ADVENTURERS ---------- */
 const HERO_ART = {                         // what each one wears
@@ -57,6 +87,8 @@ const MENU_ICON = {
   home:()=>svg('<path fill="#f0cfa4" d="M9 23h34v23H9z"/><path fill="#a14643" d="M3 25L15 6h22l12 19z"/><path fill="#7d4a42" d="M21 46V34q5-6 10 0v12z"/><path fill="#ffdf8c" d="M12 30h6v7h-6zM34 30h6v7h-6z"/>'),
   stock:()=>svg('<path fill="#b5714a" d="M4 24h21v21H4zM27 24h21v21H27zM15 3h21v19H15z"/><path fill="#7a4433" d="M4 31h21v4H4zM27 31h21v4H27zM15 9h21v4H15z"/>'),
   quests:()=>svg('<path fill="#f0cfa4" d="M12 5h28v36H12z"/><path fill="#d3a07f" d="M8 3h36v7H8zM8 38h36v7H8z"/><path stroke="#8a5240" stroke-width="3" d="M18 17h16M18 24h16M18 31h9"/>'),
+  table:()=>svg('<path fill="#8a5240" d="M3 34h46v6H3zM8 40h5v9H8zM39 40h5v9h-5z"/><path fill="#f0aa3e" d="M9 14h13v20H9z"/><path fill="none" stroke="#f0cfa4" stroke-width="3" d="M22 18h5v10h-5"/><path fill="#fff3df" d="M7 14q1-6 7-5 7-1 9 5z"/><path fill="#c5485e" d="M31 25h16q-1 9-8 9t-8-9z"/><path fill="#f0cfa4" d="M29 23h20v3H29z"/>'),
+  collection:()=>svg('<path fill="#a8643f" d="M5 18q21-18 42 0v27H5z"/><path fill="#7a4433" d="M5 24h42v5H5z"/><path fill="#ffd27a" d="M21 20h10v13H21zM5 18h4v27H5zM43 18h4v27h-4z"/><circle cx="26" cy="26" r="2.500" fill="#38202f"/>'),
   chopping:()=>icon('birchLogs'),
   foraging:()=>icon('grapes'),
   mining:()=>icon('ironOre'),
@@ -119,6 +151,14 @@ const EXTRA_ART = {
   flowers:repeat(2,i=>`<g transform="translate(${330+i*144} 279)"><path fill="#7a4433" d="M-2 3h48v7H-2z"/>${repeat(6,n=>`<circle cx="${3+n*7.600}" cy="${n%2?0:2}" r="4" fill="${['#f58a5c','#ffd27a','#e08fa5'][n%3]}"/>`)}</g>`),
   flags:`<path fill="none" stroke="#38202f" stroke-width="1.500" d="M288 197q67 12 134 0q67 12 134 0"/>`+repeat(16,i=>{const t = i%8/8+.06; return `<path fill="${['#f58a5c','#ffd27a','#93c265','#93b4d0'][i%4]}" d="M${288+(i<8?0:134)+t*134-4.5} ${197+24*t*(1-t)}h9l-4.500 11z"/>`}),
   vane:'<path stroke="#38202f" stroke-width="3" d="M422 126V98M410 108h24"/><path fill="#ffd27a" d="M408 98q2-12 12-10 6 1 8-9 8 1 6 7l5 1-5 3q-2 11-12 11-7 0-14-3z"/>'
+};
+// What some big plans and treasures add to the drawing
+const PLAN_ART = {
+  board:'<g transform="translate(-27 -2)"><path fill="#55303a" d="M284 262h4v38h-4zM306 262h4v38h-4z"/><path fill="#b5714a" d="M280 254h34v24h-34z"/><path fill="#fff3df" d="M284 258h9v10h-9zM296 257h7v8h-7zM305 260h6v9h-6zM295 268h8v7h-8z"/></g>',
+  bed:'<path fill="#f0cfa4" d="M466 164v-20l15-13 15 13v20z"/><path fill="none" stroke="#55303a" stroke-width="5" stroke-linejoin="round" d="M460 148l21-19 21 19"/><path fill="#ffdf8c" d="M473 146h16v15h-16z"/><path stroke="#55303a" stroke-width="2.500" d="M481 146v15M473 153h16"/>',
+  stage:'<g fill="#ffd27a" stroke="#38202f" stroke-width="1"><path class="puff" d="M528 236v-16l10-3v15a4 3 0 1 1-2-3v-7l-6 2v13a4 3 0 1 1-2-1z"/><path class="puff b" d="M470 236v-16l10-3v15a4 3 0 1 1-2-3v-7l-6 2v13a4 3 0 1 1-2-1z"/></g>',
+  crown:'<circle cx="353" cy="222" r="30" fill="url(#glow)"/><path fill="#ffd27a" stroke="#d3913d" stroke-width="2" d="M333 207h40v33h-40z"/><path fill="#7a3b2e" d="M343 233l-3-15 7 5 6-10 6 10 7-5-3 15z"/>',
+  cat:`<g transform="translate(442 84) scale(.52)">${catArt}</g>`
 };
 const TREE_ART = '<path fill="#38202f" d="M-6-30H6V4H-6z"/><path fill="#2f5a4a" d="M0-150l36 66H22l24 40H-46l24-40h-14z"/><path fill="#47806058" d="M0-150l36 66H22l24 40H8z"/>';
 const guestArt = color=>`<path fill="#2b1a28" d="M-7-12h6V2h-6zM2-12h6V2H2z"/><path fill="${color}" d="M-12-40q12-9 24 0l3 30h-30z"/><circle cy="-50" r="10" fill="#e5a37f"/><path fill="#38202f" d="M-16-55h32l-6-4-2-9H-8l-2 9z"/>`;
