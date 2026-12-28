@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5 (not online yet)
+## 1.5 (28 December 2026)
 
 - **Slow pot:** from cooking level 8 you have a second pot. Pick a dish on the Cooking screen and it simmers by itself while you do something else, also when you are away. It is five times as slow as cooking it yourself and gives half the xp. When something runs out, it waits and goes on by itself later.
 
