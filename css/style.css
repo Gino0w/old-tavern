@@ -170,6 +170,14 @@ main{padding-block:16px 48px}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:0 32px;align-items:stretch}
 #list>h2,#list>p,#list>.qty,#list>.slot{grid-column:1/-1}
 
+.part{display:contents}
+.part>p,.part>.qty,.part>.store,.shopTabs{grid-column:1/-1}
+.part>.store{margin-top:14px}
+.shopTabs{display:flex;gap:4px;margin-top:14px;border-bottom:2px solid var(--line)}
+.shopTabs button{background:none;border-radius:8px 8px 0 0;padding:8px 18px;font-size:18px;font-weight:700;color:var(--soft);border-bottom:3px solid transparent;margin-bottom:-2px}
+.shopTabs button:hover{color:var(--ink)}
+.shopTabs [aria-pressed=true]{color:var(--ink);border-color:var(--gold)}
+
 /* ---------- STOCK, REPUTATION, SKILLS AND EQUIPMENT ---------- */
 .stock{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
 .stock div{background:var(--panel);border-radius:8px;padding:8px 4px;text-align:center;font-size:14px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}

@@ -177,6 +177,7 @@ function switchGame(s){                    // replace the current game
   message = '';
   away = null;
   newsQueue.length = 0;
+  shopTab = null;
   announced.clear();
   buildList(); render(); save();
 }
@@ -210,6 +211,7 @@ $('list').onclick = e=>{                   // each button says what it does in a
   if(d.go)startAction(d.go);
   else if(d.buy)buy(d.buy);
   else if(d.sell)sell(d.sell);
+  else if(d.shoptab){shopTab = d.shoptab; render()}
   else if(d.buyqty){buyQty = +d.buyqty; render()}
   else if(d.sellqty){sellQty = +d.sellqty; render()}
   else if(d.plan)buyPlan(d.plan);
