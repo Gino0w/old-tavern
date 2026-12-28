@@ -151,7 +151,7 @@ function restore(d){                       // turns any save into a valid one
   for(const k in HEROES){
     s.waiting[k] = Math.min(whole(d.waiting?.[k]),Math.max(...PLANS.map(p=>p.waiting||0))+PARTY_SIZE+1);
     if(d.met?.[k]===true||s.waiting[k])s.met[k] = true;
-    s.toward[k] = Math.min(whole(d.toward?.[k]),HERO_EVERY);
+    s.toward[k] = Math.min(num(d.toward?.[k]),HERO_EVERY);
   }
   s.party = checkParty(d.party);
   s.bestFloor = whole(d.bestFloor);

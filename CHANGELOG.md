@@ -3,6 +3,7 @@
 ## 1.6 (not online yet)
 
 - **Furniture:** your taproom has five spots for furniture, and you choose what stands there from fifteen pieces. Each piece helps you in its own way. What you buy stays yours, so you can swap for free. Opens together with the smith.
+- **Adventurers count exactly:** every bonus that brings more adventurers now works in full. Before, part of it could get lost in rounding.
 - New quest: Home sweet home.
 - **Shop with tabs:** Buy, Sell and Big plans each have their own tab, so you no longer scroll through one long list.
 

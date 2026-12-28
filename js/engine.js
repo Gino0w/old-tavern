@@ -375,15 +375,15 @@ function guest(ev){                        // picks something at random; a drink
   adventurerStays(k,ev);
   look(w=>w.guest,1,ev);
 }
-const heroEvery = ()=>Math.max(1,Math.round(HERO_EVERY/(1+power('heroes'))));
-const drinksToGo = k=>S.met[k]?Math.max(1,heroEvery()-(S.toward[k]||0)):1;        // how many more you have to sell
+const heroEvery = ()=>Math.max(1,HERO_EVERY/(1+power('heroes')));                // may be 2.7: what is left over counts for the next one
+const drinksToGo = k=>S.met[k]?Math.max(1,Math.ceil(heroEvery()-(S.toward[k]||0)-1e-9)):1;        // how many more you have to sell
 function adventurerStays(drink,ev){         // whoever bought this drink may be an adventurer looking for work
   const k = Object.keys(HEROES).find(h=>HEROES[h].drink===drink);
   if(!k||!open('expedition')||!heroKnown(k)||(S.waiting[k]||0)>=maxWaiting())return;
   S.toward[k] = (S.toward[k]||0)+1;
-  if(S.met[k]&&S.toward[k]<heroEvery())return;
+  if(S.met[k]&&S.toward[k]<heroEvery()-1e-9)return;
+  S.toward[k] = S.met[k]?Math.max(0,S.toward[k]-heroEvery()):0;
   S.met[k] = true;
-  S.toward[k] = 0;
   S.waiting[k] = (S.waiting[k]||0)+1;
   ev.arrived[k] = (ev.arrived[k]||0)+1;
 }

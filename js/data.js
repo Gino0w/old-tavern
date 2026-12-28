@@ -260,21 +260,21 @@ const FESTIVAL = {name:'Village festival',cost:1000000,grow:1.5,text:'The whole 
 // FURNITURE: every spot in the taproom has room for one piece, and only the piece that stands there helps you. What you buy stays yours, and swapping is free.
 const SPOTS = {wall:'On the wall',fire:'By the fire',middle:'In the middle',window:'By the window',corner:'In the corner'};
 const FURNITURE = {
-  painting:    {spot:'wall',  name:'Painting of the village',cost:400,  text:'The church is a bit crooked. So is the real one.',power:{price:.05}},
+  painting:    {spot:'wall',  name:'Painting of the village',cost:600,  text:'The church is a bit crooked. So is the real one.',power:{price:.05}},
   antlers:     {spot:'wall',  name:'Mossy antlers',          cost:2500, text:'Found, not hunted. The moss is still growing.',power:{speed:{chopping:.08,foraging:.08}}},
-  shield:      {spot:'wall',  name:'Dented shield',          cost:8000, text:'Every dent has a story, and every story gets longer.',power:{partyPower:.1}},
+  shield:      {spot:'wall',  name:'Dented shield',          cost:10000, text:'Every dent has a story, and every story gets longer.',power:{partyPower:.12}},
   rockingChair:{spot:'fire',  name:'Rocking chair',          cost:500,  text:'It creaks at exactly the right moments.',power:{xp:.04}},
-  copperPans:  {spot:'fire',  name:'Rack of copper pans',    cost:3000, text:'You can see your face in them, seven times.',power:{speed:{cooking:.1}}},
-  bellows:     {spot:'fire',  name:'Big bellows',            cost:3000, text:'One push and the whole room is warm.',power:{speed:{smithing:.1,brewing:.05}}},
-  longTable:   {spot:'middle',name:'Long table',             cost:600,  text:'You always end up next to somebody new.',power:{guests:.08}},
-  roundTables: {spot:'middle',name:'Round tables',           cost:4000, text:'With a cloth and a candle. Very chic.',power:{price:.08}},
-  cardTable:   {spot:'middle',name:'Card table',             cost:9000, text:'Adventurers never leave while they are losing.',power:{heroes:.25}},
-  herbBoxes:   {spot:'window',name:'Boxes of herbs',         cost:800,  text:'Fresh thyme, all year round.',power:{save:{cooking:.08,brewing:.08}}},
-  telescope:   {spot:'window',name:'Brass telescope',        cost:5000, text:'You never know what is lying out there.',power:{finds:.2}},
-  desk:        {spot:'window',name:'Writing desk',           cost:12000,text:'You write everything down now. It helps.',power:{xp:.07}},
-  cupboard:    {spot:'corner',name:'Tool cupboard',          cost:1000, text:'Everything has its own hook.',power:{yield:{chopping:.1,foraging:.1,mining:.1}}},
-  chest:       {spot:'corner',name:'Iron chest',             cost:6000, text:'Parties like to come home to a big, empty chest.',power:{caveGold:.2}},
-  clock:       {spot:'corner',name:'Grandfather clock',      cost:15000,text:'It runs a little fast. So do you.',power:{speed:{all:.05}}}
+  copperPans:  {spot:'fire',  name:'Rack of copper pans',    cost:3000, text:'You can see your face in them, seven times.',power:{speed:{cooking:.15}}},
+  bellows:     {spot:'fire',  name:'Big bellows',            cost:6000, text:'One push and the whole room is warm.',power:{speed:{smithing:.1,brewing:.05}}},
+  longTable:   {spot:'middle',name:'Long table',             cost:600,  text:'You always end up next to somebody new.',power:{guests:.12}},
+  roundTables: {spot:'middle',name:'Round tables',           cost:8000, text:'With a cloth and a candle. Very chic.',power:{price:.08}},
+  cardTable:   {spot:'middle',name:'Card table',             cost:10000, text:'Adventurers never leave while they are losing.',power:{heroes:.25}},
+  herbBoxes:   {spot:'window',name:'Boxes of herbs',         cost:1000,  text:'Fresh thyme, all year round.',power:{save:{cooking:.05,brewing:.05}}},
+  telescope:   {spot:'window',name:'Brass telescope',        cost:5000, text:'You never know what is lying out there.',power:{finds:.25}},
+  desk:        {spot:'window',name:'Writing desk',           cost:20000,text:'You write everything down now. It helps.',power:{xp:.07}},
+  cupboard:    {spot:'corner',name:'Tool cupboard',          cost:1000, text:'Everything has its own hook.',power:{yield:{chopping:.15,foraging:.15,mining:.15}}},
+  chest:       {spot:'corner',name:'Iron chest',             cost:10000, text:'Parties like to come home to a big, empty chest.',power:{caveGold:.2}},
+  clock:       {spot:'corner',name:'Grandfather clock',      cost:30000,text:'It runs a little fast. So do you.',power:{speed:{all:.05}}}
 };
 // GARDEN: grows by itself, whatever you are doing. sec = how long it grows, n = how much one plot gives, cost = seeds
 const GARDEN_LEVEL = 8;                   // foraging level at which it opens
