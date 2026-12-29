@@ -39,7 +39,11 @@ function firstGame(){                      // a new game, or a filled tavern in 
 const num = (x,d=0)=>Number.isFinite(x)&&x>=0?x:d;           // a valid number, or the default
 const whole = x=>Math.floor(num(x));
 const checkLoot = x=>({gold:whole(x?.gold),coal:whole(x?.coal),ironOre:whole(x?.ironOre)});
-const checkParty = x=>Array.isArray(x)?x.filter(k=>Object.hasOwn(HEROES,k)).slice(0,PARTY_SIZE+1):[];
+const checkMember = x=>{                    // null when it is nobody. Up to 1.7 a party was a list of names, like 'knight'
+  const id = typeof x==='string'?x:x?.kind==='hero'?x.id:null;
+  return typeof id==='string'&&Object.hasOwn(HEROES,id)?hired(id):null;
+};
+const checkParty = x=>Array.isArray(x)?x.map(checkMember).filter(Boolean).slice(0,PARTY_SIZE+1):[];
 
 const CELLAR_WAS = [0,2,4,5,7];             // the old cellar, turned into a level for every store
 const beforeTheGarden = d=>d?.unlocked?.shop===true&&!d.garden;                       // a save from before update 1.3

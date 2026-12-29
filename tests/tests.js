@@ -226,9 +226,10 @@ test('It waits when something runs out, and goes on by itself',()=>{
 
 /* ---------- EXPEDITION ---------- */
 about('Expedition');
+const team = (...ids)=>ids.map(hired);       // a party of adventurers
 const walkIn = party=>{S.run = {party,paid:partyWage(party),floor:1,health:partyStat(party,'health'),rest:FLOOR_SEC,loot:{gold:0,coal:0,ironOre:0}}};
 test('A party comes back with gold',()=>{
-  everythingOpen(20); walkIn(['drifter','drifter','drifter']);
+  everythingOpen(20); walkIn(team('drifter','drifter','drifter'));
   const ev = simulate(1800);
   same(S.run,null,'The party in the cave');
   check(ev.run&&S.lastRun.floors>0,'They did not clear a floor');
@@ -241,7 +242,7 @@ test('A stronger party comes further',()=>{
     for(let i=0;i<100;i++){everythingOpen(40); walkIn([...party]); simulate(7200); n += S.lastRun.floors}
     return n/100;
   };
-  const weak = average(['drifter','drifter','drifter']), strong = average(['knight','knight','knight']);
+  const weak = average(team('drifter','drifter','drifter')), strong = average(team('knight','knight','knight'));
   check(strong>weak*1.5,`Knights came to floor ${strong}, drifters to floor ${weak}`);
 });
 test('The favourite drink brings an adventurer to the bar',()=>{
@@ -253,6 +254,33 @@ test('The favourite drink brings an adventurer to the bar',()=>{
   adventurerStays('berryBeer',newEvents());
   same(S.waiting.drifter,2,'Drifters after four more drinks');
 });
+test('Every adventurer brings what the list says',()=>{
+  everythingOpen(1);                       // reputation too low for anybody to be stronger than the list
+  for(const k in HEROES){
+    const h = HEROES[k], m = member(hired(k));
+    same([m.name,m.art,m.color,m.wage,m.power,m.health,m.ore,m.gold,m.heal],[h.name,k,h.color,h.wage,h.power,h.health,h.ore||0,h.gold||0,h.heal||0],h.name);
+  }
+  everythingOpen(99);
+  same([member(hired('knight')).power,member(hired('knight')).health],[Math.round(HEROES.knight.power*HERO_MAX),Math.round(HEROES.knight.health*HERO_MAX)],'A knight at the highest reputation');
+});
+function withMadeUp(run){                  // somebody who is not an adventurer, like your own character later
+  MEMBER_KINDS.madeUp = m=>({name:m.name,art:'knight',color:'#fff',power:m.power,health:50,heal:2});
+  try{run({kind:'madeUp',name:'Somebody new',power:10})}finally{delete MEMBER_KINDS.madeUp}
+}
+test('Somebody who is not an adventurer can join, and gets no wage',()=>withMadeUp(who=>{
+  everythingOpen(1); S.party = [...team('drifter'),who];
+  same(['power','health','heal','gold','ore'].map(x=>partyStat(S.party,x)),[HEROES.drifter.power+10,Math.round((HEROES.drifter.health+50)*(1+power('partyHealth'))),2,0,0],'What the party can do');
+  same(partyWage(S.party),HEROES.drifter.wage,'Wages');
+  startRun(); same(S.run.paid,HEROES.drifter.wage,'Paid');
+  const ev = simulate(1800);
+  check(ev.run&&S.lastRun.floors>0,'They did not clear a floor');
+  healthy('After the expedition');
+}));
+test('Somebody who is not an adventurer does not go to the bar when you send them away',()=>withMadeUp(who=>{
+  everythingOpen(); S.party = [who]; const bar = JSON.stringify(S.waiting);
+  same(sendBack(0),who,'Sent back');
+  same([S.party,S.gold,JSON.stringify(S.waiting)],[[],0,bar],'Party, gold and bar');
+}));
 
 /* ---------- WHAT YOU CHOOSE ---------- */
 function refused(run,what){                // nothing may change when something is not allowed
@@ -415,10 +443,10 @@ test('Your table has one drink, and the same one again takes it away',()=>{
 about('Your party');
 test('You pay the wage, and get it back when you send somebody away',()=>{
   everythingOpen(); S.waiting = {knight:1};
-  same(costs(HEROES.knight.wage,()=>hire('knight'),'hiring a knight'),['knight'],'The party');
+  same(costs(HEROES.knight.wage,()=>hire('knight'),'hiring a knight'),team('knight'),'The party');
   same(S.waiting.knight,0,'Knights at the bar');
   S.gold = 1e6; refused(()=>hire('knight'),'A knight who is not there');
-  S.gold = 0; same(sendBack(0),'knight','Sent back');
+  S.gold = 0; same(sendBack(0),hired('knight'),'Sent back');
   same([S.party,S.waiting.knight,S.gold],[[],1,HEROES.knight.wage],'Party, bar and gold');
   refused(()=>sendBack(0),'Sending nobody back');
 });
@@ -431,9 +459,9 @@ test('A party goes into the cave once, and nobody can join or leave on the way',
   everythingOpen(); refused(startRun,'An empty party');
   S.gold = 1e6; S.waiting = {drifter:3}; hire('drifter'); hire('drifter');
   startRun();
-  same([S.run.party,S.run.paid,S.run.floor,S.run.health,S.run.rest],[['drifter','drifter'],2*HEROES.drifter.wage,1,partyStat(['drifter','drifter'],'health'),FLOOR_SEC],'The party in the cave');
+  same([S.run.party,S.run.paid,S.run.floor,S.run.health,S.run.rest],[team('drifter','drifter'),2*HEROES.drifter.wage,1,partyStat(team('drifter','drifter'),'health'),FLOOR_SEC],'The party in the cave');
   same([S.party,S.stats.parties],[[],1],'The next party, and parties sent');
-  refused(()=>hire('drifter'),'Joining on the way'); refused(()=>sendBack(0),'Leaving on the way'); S.party = ['drifter']; refused(startRun,'A second party');
+  refused(()=>hire('drifter'),'Joining on the way'); refused(()=>sendBack(0),'Leaving on the way'); S.party = team('drifter'); refused(startRun,'A second party');
 });
 
 /* ---------- BEING AWAY ---------- */
@@ -447,7 +475,7 @@ test('12 hours away gives the same as staying',()=>{
   near(S.gold,away[1],.1,'Gold in small steps');
 });
 test('A finished expedition and a grown garden wait for you',()=>{
-  everythingOpen(20); S.gold = 5; plant(S.garden[0],'berries'); walkIn(['drifter']);
+  everythingOpen(20); S.gold = 5; plant(S.garden[0],'berries'); walkIn(team('drifter'));
   const ev = simulate(12*3600);
   check(ev.run&&!S.run,'The party is still in the cave');
   check(ev.grown===1&&plotReady(S.garden[0]),'The garden did not grow');
@@ -467,7 +495,7 @@ for(const v in OLD_SAVES)test(`A save from ${v} keeps everything`,()=>{
   for(const k in old.done)if(getsStars(ACT[k]))check(S.done[k]>=old.done[k],`The stars of ${k} went back`);
   for(const s in old.store)same(S.store[s],old.store[s],`The size of ${s}`);
   if(old.garden)same(S.garden.map(p=>p.crop),old.garden.map(p=>p.crop),'What grows in the garden');
-  if(old.run)same([S.run?.party,S.run?.floor,S.run?.loot],[old.run.party,old.run.floor,old.run.loot],'The party in the cave');
+  if(old.run)same([S.run?.party,S.run?.floor,S.run?.loot],[team(...old.run.party),old.run.floor,old.run.loot],'The party in the cave');
   healthy('After loading');
   simulate(3600);
   healthy('One hour later');
@@ -477,13 +505,24 @@ test('Saving and loading changes nothing',()=>{
   const once = copy(S);
   same(fromCode(toCode(S)),once,'The game after a save code');
 });
+test('A party from an older save is still there, at the table and in the cave',()=>{
+  const loot = {gold:120,coal:3,ironOre:2};
+  const d = {...copy(OLD_SAVES['1.7']),party:['knight','ghost','miner'],run:{party:['thief','healer','thief'],paid:290,floor:6,health:41,rest:4,loot}};
+  S = restore(copy(d));
+  same(S.party,team('knight','miner'),'The party you were putting together');
+  same(S.run,{party:team('thief','healer','thief'),paid:290,floor:6,health:41,rest:4,loot},'The party in the cave');
+  const once = copy(S);
+  same(fromCode(toCode(S)),once,'Saving and loading again');
+  S.guest = S.adventurerIn = 1e9; S.active = null; const gold = S.gold; simulate(3600);
+  check(!S.run&&S.gold>=gold+120,'The loot did not come home');
+});
 test('A broken save code is refused',()=>{
   for(const code of ['','hello','e30=',btoa('{"v":1}'),btoa('null'),btoa('[]')])same(fromCode(code),null,`Code "${code}"`);
 });
 test('A save with nonsense in it still gives a working game',()=>{
-  S = restore({v:2,gold:-5,items:{firewood:'many',berries:NaN,water:1e99},xp:{chopping:-1},active:'nothing',garden:'no',orders:[7],party:[1,'ghost'],run:{party:['ghost']},pot:{dish:'firewood'}});
+  S = restore({v:2,gold:-5,items:{firewood:'many',berries:NaN,water:1e99},xp:{chopping:-1},active:'nothing',garden:'no',orders:[7],party:[1,'ghost',null,{},{kind:'hero',id:'ghost'},{kind:'hero',id:['knight']},{kind:'ghost',id:'knight'}],run:{party:['ghost',{kind:'hero'}]},pot:{dish:'firewood'}});
   healthy('After loading'); simulate(600); healthy('Ten minutes later');
-  same([S.gold>=0,S.active,S.run],[true,null,null],'Gold, what you are doing, and the party');
+  same([S.gold>=0,S.active,S.party,S.run],[true,null,[],null],'Gold, what you are doing, and the party');
 });
 
 /* ---------- ONE LONG GAME ---------- */
@@ -506,7 +545,7 @@ function robot(hours){                     // plays by itself and writes down wh
     for(const o of S.orders)if(orderDone(o))finishOrder(o,newEvents());
     if(potOpen()&&!S.pot.dish)S.pot = {dish:'mushroomSoup',rest:potTime(ACT.mushroomSoup)};
     if(open('expedition')&&!S.run){
-      while(S.party.length<partySize()&&(k = Object.keys(S.waiting).find(h=>S.waiting[h]&&S.gold>=HEROES[h].wage))){S.waiting[k]--; pay(HEROES[k].wage); S.party.push(k)}
+      while(S.party.length<partySize()&&(k = Object.keys(S.waiting).find(h=>S.waiting[h]&&S.gold>=HEROES[h].wage))){S.waiting[k]--; pay(HEROES[k].wage); S.party.push(hired(k))}
       if(S.party.length){walkIn(S.party); S.party = []}
     }
     if(m%5===0){

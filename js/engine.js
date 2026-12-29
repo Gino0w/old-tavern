@@ -416,12 +416,21 @@ function rinseGlasses(ev){                 // happens by itself, as long as ther
 /* ---------- EXPEDITION ---------- */
 const waitingTotal = ()=>Object.values(S.waiting).reduce((n,x)=>n+x,0);
 const partySize = ()=>PARTY_SIZE+power('seat');
-const partyWage = party=>party.reduce((n,k)=>n+HEROES[k].wage,0);
 const heroKnown = k=>characterLevel()>=HEROES[k].reputation;
 const heroGrowth = k=>Math.min(HERO_MAX,Math.max(1,1+(characterLevel()-HEROES[k].reputation)*HERO_GROWTH));
-const heroStat = (k,stat)=>['power','health'].includes(stat)?Math.round(HEROES[k][stat]*heroGrowth(k)):HEROES[k][stat]||0;
+// Somebody in a party is {kind, ...what that kind needs}. For now there is one kind: a hired adventurer, {kind:'hero',id:'knight'}
+const hired = id=>({kind:'hero',id});
+const MEMBER_KINDS = {
+  hero:({id})=>{
+    const h = HEROES[id], growth = heroGrowth(id);
+    return {...h,art:id,power:Math.round(h.power*growth),health:Math.round(h.health*growth)};
+  }
+};
+// The only place that knows what somebody in a party looks like and can do. art and color are for the drawing. Only who asks a wage gets one
+const member = m=>({wage:0,power:0,health:0,ore:0,gold:0,heal:0,...MEMBER_KINDS[m.kind](m)});
+const partyWage = party=>party.reduce((n,m)=>n+member(m).wage,0);
 const partyStat = (party,stat)=>{
-  const sum = party.reduce((n,k)=>n+heroStat(k,stat),0);
+  const sum = party.reduce((n,m)=>n+member(m)[stat],0);
   return stat==='power'?Math.round(sum*(1+power('partyPower'))):stat==='health'?Math.round(sum*(1+power('partyHealth'))):sum;
 };
 const isBoss = floor=>floor%5===0;
@@ -581,15 +590,15 @@ function refuseOrder(i){                   // what you already set aside comes b
 function hire(k){                          // gives your party
   if(!HEROES[k]||S.run||!heroKnown(k)||!S.waiting[k]||S.party.length>=partySize()||!pay(HEROES[k].wage))return null;
   S.waiting[k]--;
-  S.party.push(k);
+  S.party.push(hired(k));
   return S.party;
 }
-function sendBack(i){                      // back to the bar, and you get the gold back. Gives who it was
+function sendBack(i){                      // an adventurer goes back to the bar, and you get the gold back. Gives who it was
   if(S.run||!S.party[i])return null;
-  const k = S.party.splice(i,1)[0];
-  S.waiting[k] = (S.waiting[k]||0)+1;
-  S.gold += HEROES[k].wage;
-  return k;
+  const m = S.party.splice(i,1)[0];
+  if(m.kind==='hero')S.waiting[m.id] = (S.waiting[m.id]||0)+1;
+  S.gold += member(m).wage;
+  return m;
 }
 function startRun(){                       // into the cave
   if(S.run||!S.party.length)return null;

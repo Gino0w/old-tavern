@@ -89,7 +89,8 @@ const HERO_ART = {                         // what each one wears
   champion:'<path fill="#7a3b2e" d="M15 16q0-12 11-12t11 12l-4-4H19z"/><path fill="#ffd27a" d="M15 9l1-9 5 5 5-5 5 5 5-5 1 9z"/>',
   knight:'<path fill="#8b849a" d="M15 22V11Q17 1 26 1t11 10v11h-7v-8h-8v8z"/><path fill="#c5485e" d="M24 0h4v6h-4z"/>'
 };
-const heroIcon = k=>svg(`<path fill="#1c0e19" d="M18 38h7v11h-7zM28 38h7v11h-7z"/><path fill="${HEROES[k].color}" d="M13 24q13-9 26 0l3 18H10z"/><circle cx="26" cy="15" r="9" fill="#e5a37f"/>${HERO_ART[k]}`);
+const personIcon = ({art,color})=>svg(`<path fill="#1c0e19" d="M18 38h7v11h-7zM28 38h7v11h-7z"/><path fill="${color}" d="M13 24q13-9 26 0l3 18H10z"/><circle cx="26" cy="15" r="9" fill="#e5a37f"/>${HERO_ART[art]}`);
+const heroIcon = k=>personIcon({art:k,color:HEROES[k].color});
 
 /* ---------- FURNITURE ---------- */
 const ROOM_ART = {                         // every piece stands on the floor at y 47
