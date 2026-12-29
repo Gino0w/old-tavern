@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.1 (29 December 2026)
+
+- **Under the hood:** the code is tidied up to make room for your own character in the next update. You play the same game with the same numbers, and your save comes along by itself, also when a party is in the cave.
+
 ## 1.7 (29 December 2026)
 
 - **Fishing:** a new skill at a pond next to the tavern, from foraging level 5. Seven kinds of fish, an old rod from the shop and better ones from the smith. Sometimes you pull up rubbish instead: driftwood, scrap iron or an old boot.
