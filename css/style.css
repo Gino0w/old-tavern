@@ -183,7 +183,7 @@ main{padding-block:16px 48px}
 .stock div{background:var(--panel);border-radius:8px;padding:8px 4px;text-align:center;font-size:14px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
 .stock svg{width:36px;height:36px;display:block;margin:auto}
 .stock b{display:block;font-size:18px}
-.stock .empty{opacity:.45}
+.stock .empty{opacity:.6}
 .charLevel{background:var(--panel);border-radius:12px;padding:14px 16px;margin-top:10px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline}
 .charLevel b{font-size:26px;line-height:1.1}
 .charLevel span{text-align:end;color:var(--soft);font-size:15px}
@@ -218,7 +218,7 @@ summary{min-height:44px;padding-top:10px;cursor:pointer;font-weight:700}
 
 /* ---------- STARS, PERKS, TREASURES AND YOUR TABLE ---------- */
 .stars{color:var(--gold);letter-spacing:1px;white-space:nowrap}
-.stars i{font-style:normal;color:#6b554a}
+.stars i{font-style:normal;color:#836b5e}
 .perks{background:var(--panel);border-radius:10px;padding:2px 14px;margin-top:14px;font-size:16px}
 .perks summary{font-weight:500;color:var(--soft);line-height:1.3;padding:11px 0}
 .perks summary b{color:var(--ink)}
@@ -250,13 +250,13 @@ summary{min-height:44px;padding-top:10px;cursor:pointer;font-weight:700}
 #newsA svg{width:92px;height:92px;display:block;margin:0 auto 12px}
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .pair .plain{font-size:15px;line-height:1.15;padding:6px 8px}
-.pair .plain:disabled{color:#8d7a6e;background:#30251f}
+.pair .plain:disabled{color:#a39082;background:#30251f}
 #room{margin-top:10px}
 #room svg{display:block;width:100%;max-width:760px;border-radius:12px}
 #list>.pair,#list>.wood,#plots,#orders,#room{grid-column:1/-1}
 .pair.wide{margin-top:12px}
 .seeds{grid-template-columns:repeat(auto-fit,minmax(132px,1fr))}
-.seeds button:disabled{opacity:.5}
+.seeds button:disabled{opacity:.75}
 #plots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px}
 .plot{background:var(--panel);border-radius:12px;padding:12px 10px;min-height:148px;display:grid;justify-items:center;align-content:center;gap:6px;text-align:center;line-height:1.2}
 .plot svg{width:52px;height:52px}

@@ -157,13 +157,18 @@ const helpPage = ()=>`<h3>Is my game saved?</h3><p>Yes, by itself, in the browse
   <h3>My store is full and I cannot gather anything</h3><p>Sell something in the shop, use it in a recipe or make the store bigger. The grocer's boy, the first big plan in the shop, solves it for good.</p>
   <h3>My beer is sold before I can start an expedition</h3><p>That is fine. You do not have to keep it. Adventurers buy the beer themselves and then wait at the bar. On the Expedition screen you see how many you still have to sell, and you only pay their wage.</p>
   <h3>Can I try things without risk?</h3><p>Yes. You find <b>Open the test version</b> on the Tavern screen, under Save your progress. It has everything unlocked and its own save.</p>`;
+const privacyPage = ()=>`<p>The old tavern is a free hobby game. There are no accounts, no ads, no purchases and no trackers, and the game never asks for your name or email address.</p>
+  <h3>What is saved</h3><p>Only your game, in the browser you play in. It is not sent to us, and nobody else can see it. The game uses no cookies.</p>
+  <h3>Who sees that you visit</h3><p>Every website you open gets your IP address. For this game that is GitHub, which hosts the pages and keeps it in its logs for security, and Google, which sends the two fonts. We do not get to see those addresses.</p>
+  <h3>Deleting your data</h3><p>Clear the data of this website in the settings of your browser, and your game is gone for good. <b>Start over</b> on the Tavern screen replaces your game with a new one.</p>
+  <h3>Questions</h3><p>Ask them on <a href="https://github.com/Gino0w/old-tavern/issues" target="_blank" rel="noopener">GitHub</a>. Everybody can read what you write there, so leave out personal details.</p>`;
 
 const PAGES = [
   ['start','Getting started',startPage],
   ...['chopping','foraging','fishing','brewing','cooking','mining','smithing'].map(id=>{const s = skillOf(id); return [id,s.name,()=>skillPage(s)]}),
   ['stars','Stars',starsPage],['treasures','Treasures',treasuresPage],['table','Your table',tablePage],['plans','Big plans',plansPage],['furniture','Furniture',furniturePage],
   ['garden','Garden',gardenPage],['orders','Orders',ordersPage],['items','Items',itemsPage],['tools','Tools',toolsPage],['stores','Stores',storesPage],['guests','Guests',guestsPage],
-  ['quests','Quests',questsPage],['expeditions','Expeditions',expeditionPage],['help','Questions',helpPage]
+  ['quests','Quests',questsPage],['expeditions','Expeditions',expeditionPage],['help','Questions',helpPage],['privacy','Privacy',privacyPage]
 ];
 byId('nav').innerHTML = PAGES.map(([id,name])=>`<a href="#${id}">${name}</a>`).join('');
 byId('pages').innerHTML = PAGES.map(([id,name,page])=>`<section id="${id}"><h2>${name}</h2>${page()}</section>`).join('');

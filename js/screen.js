@@ -5,7 +5,12 @@ const $ = i=>document.getElementById(i);
 const all = q=>document.querySelectorAll(q);
 const fmt = n=>n.toLocaleString('en-GB');
 const setText = (el,t)=>{if(el.textContent!==t)el.textContent = t};          // only touch the page when something changed
-const setHtml = (el,h)=>{if(el.dataset.h!==h){el.innerHTML = h; el.dataset.h = h}};
+function setHtml(el,h){                    // a button you reached with the keyboard keeps its place when it is drawn again
+  if(el.dataset.h===h)return;
+  const f = document.activeElement, was = f!==el&&el.contains(f)&&[...f.attributes].find(a=>a.name.startsWith('data-')), ring = was&&f.matches(':focus-visible');
+  el.innerHTML = h; el.dataset.h = h;
+  if(was)el.querySelector(`[${was.name}="${CSS.escape(was.value)}"]`)?.focus({preventScroll:true,focusVisible:ring});
+}
 const percent = (n,max)=>Math.min(100,n/max*100)+'%';
 const levelWidth = (x,l,factor=1)=>{       // how full an xp bar is
   if(l>=MAX_LEVEL)return '100%';

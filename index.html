@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<!-- What this page may load: only its own files and the fonts. Anything else is blocked by the browser, so code that sneaks in cannot run or send anything away -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>The old tavern</title>
 <meta name="claude:search" content="An idle game in the style of Melvor Idle. You chop wood, forage, fish, mine iron, smith tools, brew beer and cook food, and guests buy your stock in an old village tavern. Places unlock step by step, tools and stores can be upgraded, the tavern grows with every upgrade, and progress continues offline. Has skill levels with perks for other skills, stars for every recipe, treasures to collect, quests with power-ups, a reputation that brings more guests, expeditions and automatic saving. Shows a drawn tavern at sunset above a dark brown screen, with a colour for each skill.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -95,7 +98,7 @@
 <section id="characterLevel"><h2>Your reputation</h2><div class="charLevel"><b id="kL"></b><span id="kX"></span><div class="bar"><i id="kB"></i></div><p id="kG"></p><p id="kN"></p></div></section>
 <section><div class="title"><h2>Your skills</h2><span id="skT"></span></div><div class="skl" id="skl"></div></section>
 <div class="two"><section><h2>In the tavern</h2><ul id="log"></ul></section>
-<section><h2>Help and saving</h2><a class="wiki" href="wiki.html" target="_blank" rel="noopener">Open the wiki</a>
+<section><h2>Help and saving</h2><a class="wiki" href="wiki.html" target="_blank" rel="noopener">Open the wiki</a> <a class="wiki" href="wiki.html#privacy" target="_blank" rel="noopener">Privacy</a>
 <details><summary>Save your progress</summary><div class="save">
 <p>Your game saves automatically in this browser. Use a save code to move it to another device.</p>
 <textarea id="code" aria-label="Save code" placeholder="Paste a save code here"></textarea>
@@ -123,16 +126,16 @@
 </div>
 </div>
 
-<dialog id="intro"><div class="top" id="introP"></div><div class="txt"><h2>Welcome to the old tavern</h2>
+<dialog id="intro" aria-labelledby="introT"><div class="top" id="introP"></div><div class="txt"><h2 id="introT">Welcome to the old tavern</h2>
 <p>The door sticks, but finally gives way. Inside, it smells of dust and stale beer. Nobody has raised a glass here in years.</p>
 <p>The bar is still standing, but everything else is gone. No kettle, no barrel, not even a glass.</p>
 <p>The forest starts right behind the tavern. A pile of wood would at least get the hearth burning again.</p>
 <p>The rest will follow. One step at a time.</p>
 <button class="go" id="introOk">Head into the forest</button></div></dialog>
-<dialog id="news"><div id="newsA"></div><h2 id="newsT"></h2><p id="newsP" style="margin:12px 0 18px"></p><button class="go" id="newsOk">Nice</button></dialog>
+<dialog id="news" aria-labelledby="newsT"><div id="newsA"></div><h2 id="newsT"></h2><p id="newsP" style="margin:12px 0 18px"></p><button class="go" id="newsOk">Nice</button></dialog>
 <div id="toast" role="status"></div>
 <div id="update" role="status" hidden><span>There is a new version of the game. Your progress stays.</span><button class="go" id="updateBtn">Load it</button></div>
-<dialog id="back"><h2>Welcome back</h2><ul id="backL"></ul><button class="go" id="backOk">Keep playing</button></dialog>
+<dialog id="back" aria-labelledby="backT"><h2 id="backT">Welcome back</h2><ul id="backL"></ul><button class="go" id="backOk">Keep playing</button></dialog>
 
 <!-- The order matters: each file uses things from the files above it. Raise ?v= with every update, also in wiki.html, so browsers never mix old and new files -->
 <script src="js/data.js?v=1.6"></script>
