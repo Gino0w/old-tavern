@@ -11,7 +11,7 @@ function newGame(){
     guest:guestSec(1), adventurerIn:ADVENTURER_SEC,          // seconds until the next one
     store:Object.fromEntries(Object.keys(STORES).map(k=>[k,0])), hearth:1,
     kettle:0, ironKettle:0, barrel:0, glasses:0, oldPan:0, pan:0, axe:0, ironAxe:0, pickaxe:0, ironPickaxe:0,
-    smallBucket:0, bigBucket:0, ironBucket:0, steelAxe:0, steelPickaxe:0, steelPan:0, steelKettle:0,
+    smallBucket:0, bigBucket:0, ironBucket:0, steelAxe:0, steelPickaxe:0, steelPan:0, steelKettle:0, rod:0, ironRod:0, steelRod:0,
     glassesInUse:[], dirty:0, gardenFound:false,
     unlocked:{}, claimed:{},
     stats:{tools:0,parties:0,earned:0,treats:0,crumbs:0,orders:0,harvests:0},

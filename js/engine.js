@@ -163,6 +163,8 @@ const doubleChance = a=>{                  // each level above the action's requ
   const extra = power('double',a.skill.id)+(s>=STAR_DOUBLE.from?STAR_DOUBLE.chance:0)+(gathers(a)&&s>=STAR_SAVE.from?STAR_SAVE.chance:0);
   return Math.round(base+extra*100);
 };
+const rubbishChance = ()=>Math.max(RUBBISH_CHANCE.min,RUBBISH_CHANCE.start-(level('fishing')-1)*RUBBISH_CHANCE.perLevel);
+const pullUpRubbish = a=>a.skill.id==='fishing'&&Math.random()<rubbishChance()?pick(RUBBISH):null;        // null = a real fish
 const soldAsExtra = a=>gathers(a)&&planOf('extra')&&ITEMS[outOf(a)]?.sellPrice;       // the grocer's boy takes what does not fit
 const isFull = a=>{                       // what a recipe uses up from the same store makes room first
   if(soldAsExtra(a)||orderFor(outOf(a)))return false;
@@ -198,12 +200,14 @@ function gainXp(skill,n,ev){               // every bit of xp comes in here, so 
 }
 function makeOnce(a,ev,learned=1){         // uses the ingredients and gives what it makes. learned = part of the xp you get. Gives true when it was double
   const skill = a.skill.id;
-  const times = Math.random()*100<doubleChance(a)?2:1;
+  const rubbish = pullUpRubbish(a), out = rubbish?rubbish.out:a.out;
+  const times = !rubbish&&Math.random()*100<doubleChance(a)?2:1;
   const cost = ingredients(a), kept = Math.random()<saveChance(a);
   if(kept)ev.kept++;
   else for(const k in cost)take(k,cost[k],skill);
-  for(const k in a.out){
-    let n = withChance(amountOf(a,k)*times*(1+power('yield',skill)));
+  if(rubbish)ev.rubbish = rubbish;
+  for(const k in out){
+    let n = rubbish?out[k]:withChance(amountOf(a,k)*times*(1+power('yield',skill)));
     const s = storeOf(k);
     if(s&&gathers(a)){                     // you leave behind what does not fit, or sell it
       const room = Math.max(0,storeMax(s)-storeUsed(s)), extra = Math.max(0,n-room);
@@ -213,7 +217,7 @@ function makeOnce(a,ev,learned=1){         // uses the ingredients and gives wha
         S.stats.crumbs -= gold;
         earn(gold);
         ev.extra += extra; ev.extraGold += gold;
-        if(!room)learned *= FULL_XP;
+        if(!room&&!rubbish)learned *= FULL_XP;
       }
       n -= extra;
     }
@@ -443,7 +447,7 @@ function endRun(ev){                       // they flee home, you keep everythin
 }
 
 /* ---------- TIME ---------- */
-const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},perks:[],finds:[],charLevel:0,floor:false,run:null});
+const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null});
 // Jumps from one event to the next, so it works for 0.1 seconds and for 12 hours offline.
 // Returns everything that happened.
 function simulate(sec){

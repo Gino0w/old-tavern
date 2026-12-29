@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7 (not online yet)
+
+- **Fishing:** a new skill at a pond next to the tavern, from foraging level 5. Seven kinds of fish, an old rod from the shop and better ones from the smith. Sometimes you pull up rubbish instead: driftwood, scrap iron or an old boot.
+- **Fish on the menu:** six new dishes, from grilled perch to a sturgeon feast. Each one also works at Your table.
+- Fish have their own store, the fish crate. Fishing has perks, two treasures and the new quest Fresh catch.
+- Jack of all trades and Master of the house ask for 6 skills, just like before, so you can choose which one to skip.
+- Built to last now says what it really counts: any 5 iron or steel tools.
+
 ## 1.6 (28 December 2026)
 
 - **Furniture:** your taproom has five spots for furniture, and you choose what stands there from fifteen pieces. Each piece helps you in its own way. What you buy stays yours, so you can swap for free. Opens together with the smith.

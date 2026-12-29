@@ -15,7 +15,7 @@ function table(heads,rows){
     +rows.map(r=>`<tr${r.id?` id="${r.id}"`:''}>${r.cells.map((c,i)=>`<td${heads[i][0]==='*'?' class="wide"':''} data-l="${clean[i]}">${c}</td>`).join('')}</tr>`).join('')+'</tbody></table>';
 }
 const needs = a=>Object.entries(a.in).map(([k,n])=>`${n} ${k==='wood'?'<a href="#stores">wood</a>':link(k)}`).join(', ');
-const PLACE_NAMES = {foraging:'Foraging',shop:'The shop',brewing:'Brewing',cooking:'Cooking',mining:'Mining',smithing:'Smithing',expedition:'Expeditions'};
+const PLACE_NAMES = {foraging:'Foraging',shop:'The shop',brewing:'Brewing',cooking:'Cooking',fishing:'Fishing',mining:'Mining',smithing:'Smithing',expedition:'Expeditions'};
 const allActions = ACTIONS.filter(a=>!a.later);
 const makers = k=>allActions.filter(a=>a.out[k]);
 const users = k=>allActions.filter(a=>a.in[k]);
@@ -24,7 +24,7 @@ const users = k=>allActions.filter(a=>a.in[k]);
 const firstStep = STORE_SIZE[1], bucket = SHOP.smallBucket, group = g=>[...TOOL_GROUPS[g]].reverse();
 
 function startPage(){
-  return `<p>You take over an empty tavern. You gather things in the forest and the cave, turn them into drinks and food, and guests buy them. You do one thing at a time, and it goes on while you are away, for at most ${MAX_OFFLINE/3600} hours.</p>
+  return `<p>You take over an empty tavern. You gather things in the forest, the pond and the cave, turn them into drinks and food, and guests buy them. You do one thing at a time, and it goes on while you are away, for at most ${MAX_OFFLINE/3600} hours.</p>
   <p>Every skill helps the others, so it pays to train them all.</p>
   <h3>Your first half hour</h3><ol class="steps">
   <li>Chop firewood until foraging opens, then pick berries until the shop opens.</li>
@@ -39,6 +39,7 @@ function startPage(){
 const SKILL_TEXT = {
   chopping:()=>'Firewood needs no tool. For real trees you need an axe. Better logs sell for more, but burn just like firewood.',
   foraging:()=>'You need no tools. What you find goes into drinks and food.',
+  fishing:()=>`You need a fishing rod. The fish go into dishes. Now and then you pull up rubbish instead of a fish: driftwood that you can burn, scrap iron for the smith or an old boot to sell. You start with a ${pct(RUBBISH_CHANCE.start)} chance of rubbish, and it gets smaller with every level, down to ${pct(RUBBISH_CHANCE.min)}.`,
   mining:()=>'You need a pickaxe. Coal and iron ore are for the smith.',
   brewing:()=>`You need a kettle for beer and cider, and a barrel for wine and port. A bigger hearth makes 1 more drink per brew. It costs ${HEARTH_COST.map(num).join(' gold, and then ')} gold. How much water you fetch depends on your bucket.`,
   smithing:()=>'Smelt iron bars first. With those you make better tools and swords. Later you work with steel, silver and gold.',
@@ -105,6 +106,7 @@ function itemsPage(){
     if(k==='water')use.push('rinsing glasses');
     const heroes = Object.values(HEROES).filter(h=>h.drink===k).map(h=>`attracting the ${lower(h.name)}`);
     if(['coal','ironOre'].includes(k))from.push('expeditions');
+    if(RUBBISH.some(r=>r.out[k]))from.push('rubbish while fishing');
     const price = it.price?`${it.price} gold, from guests`:it.adventurerPrice?`${it.adventurerPrice} gold, from adventurers`:it.sellPrice?`${it.sellPrice} gold, in the shop`:'Cannot be sold';
     if(TREATS[k])use.push('your own table');
     return {id:'item-'+k,cells:[named(icon(k),it.name),from.join(', '),STORES[storeOf(k)].name,price,andList([...use,...heroes])]};
@@ -112,7 +114,7 @@ function itemsPage(){
   return '<p>Everything you can have in stock.</p>'+table(['Item','*Comes from','Store','Sells for','*Used for'],rows);
 }
 function toolsPage(){
-  const rows = ['kettle','bucket','pan','axe','pickaxe','barrel'].flatMap(group).map(k=>{
+  const rows = ['kettle','bucket','pan','axe','pickaxe','rod','barrel'].flatMap(group).map(k=>{
     const a = ACT[k];
     return {id:'tool-'+k,cells:[named(icon(k),nameOf(k)),SHOP[k]?`Shop, ${SHOP[k].price} gold`:`Smithing level ${a.lvl}: ${needs(a)}`,GEAR[k].text]};
   });
@@ -158,7 +160,7 @@ const helpPage = ()=>`<h3>Is my game saved?</h3><p>Yes, by itself, in the browse
 
 const PAGES = [
   ['start','Getting started',startPage],
-  ...['chopping','foraging','brewing','cooking','mining','smithing'].map(id=>{const s = skillOf(id); return [id,s.name,()=>skillPage(s)]}),
+  ...['chopping','foraging','fishing','brewing','cooking','mining','smithing'].map(id=>{const s = skillOf(id); return [id,s.name,()=>skillPage(s)]}),
   ['stars','Stars',starsPage],['treasures','Treasures',treasuresPage],['table','Your table',tablePage],['plans','Big plans',plansPage],['furniture','Furniture',furniturePage],
   ['garden','Garden',gardenPage],['orders','Orders',ordersPage],['items','Items',itemsPage],['tools','Tools',toolsPage],['stores','Stores',storesPage],['guests','Guests',guestsPage],
   ['quests','Quests',questsPage],['expeditions','Expeditions',expeditionPage],['help','Questions',helpPage]
