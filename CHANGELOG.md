@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.7 (not online yet)
+## 1.7 (29 December 2026)
 
 - **Fishing:** a new skill at a pond next to the tavern, from foraging level 5. Seven kinds of fish, an old rod from the shop and better ones from the smith. Sometimes you pull up rubbish instead: driftwood, scrap iron or an old boot.
 - **Fish on the menu:** six new dishes, from grilled perch to a sturgeon feast. Each one also works at Your table.
