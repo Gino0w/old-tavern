@@ -254,6 +254,188 @@ test('The favourite drink brings an adventurer to the bar',()=>{
   same(S.waiting.drifter,2,'Drifters after four more drinks');
 });
 
+/* ---------- WHAT YOU CHOOSE ---------- */
+function refused(run,what){                // nothing may change when something is not allowed
+  const before = JSON.stringify(S), got = run();
+  check(!got,`${what}: it was allowed`);
+  same(JSON.stringify(S),before,`${what}, your game`);
+}
+function costs(gold,run,what){             // one gold too little is refused, exactly enough works and leaves nothing
+  S.gold = gold-1; refused(run,`${what} with 1 gold too little`);
+  S.gold = gold; const got = run();
+  check(got,`${what} did not work with exactly enough gold`);
+  same(S.gold,0,`Gold after ${what}`);
+  return got;
+}
+about('Buying and selling');
+test('A tool costs gold, and you buy it only once',()=>{
+  fresh();
+  same(costs(SHOP.kettle.price,()=>buyItem('kettle'),'buying a kettle'),{n:1,cost:SHOP.kettle.price},'The answer');
+  same(S.kettle,1,'Kettles');
+  S.gold = 1e6; refused(()=>buyItem('kettle'),'A second kettle');
+  refused(()=>buyItem('nothing'),'Something that does not exist');
+});
+test('You never buy more glasses than fit in the rack',()=>{
+  fresh(); const room = roomForGlasses();
+  check(room>0,'There is no room in a new rack');
+  same(costs(SHOP.glass.price*room,()=>buyItem('glass',room+10),'filling the rack').n,room,'Glasses bought');
+  same([S.glasses,roomForGlasses()],[room,0],'Glasses, and room left');
+  S.gold = 1e6; refused(()=>buyItem('glass'),'A glass in a full rack');
+  S.glasses = 0; for(const n of [0,-1,NaN])refused(()=>buyItem('glass',n),`Buying ${n} glasses`);
+});
+test('Selling gives gold, and never more than you have',()=>{
+  fresh(); S.items.firewood = 10;
+  refused(()=>sellItem('firewood',11),'Selling more than you have');
+  for(const n of [0,-1,NaN])refused(()=>sellItem('firewood',n),`Selling ${n}`);
+  refused(()=>sellItem('water',1),'Selling water');
+  same(sellItem('firewood',4),4*ITEMS.firewood.sellPrice,'The answer');
+  same([S.items.firewood,S.gold,S.stats.earned],[6,4*ITEMS.firewood.sellPrice,4*ITEMS.firewood.sellPrice],'Firewood, gold and earned');
+});
+test('Every store grows step by step, until the biggest size',()=>{
+  for(const s in STORES){
+    fresh();
+    for(let next;next = nextSize(s);){
+      same(costs(next.cost,()=>growStore(s),`a bigger ${s}`),next,'The new size');
+      same(storeMax(s),next.max,`Room in ${s}`);
+    }
+    S.gold = 1e9; refused(()=>growStore(s),`A ${s} bigger than the biggest`);
+  }
+  refused(()=>growStore('attic'),'A store that does not exist');
+});
+test('The hearth grows until the biggest size',()=>{
+  fresh();
+  HEARTH_COST.forEach((cost,i)=>same(costs(cost,growHearth,'a bigger hearth'),i+2,'The new size'));
+  S.gold = 1e9; refused(growHearth,'A hearth bigger than the biggest');
+});
+
+about('Quests, plans and furniture');
+test('You claim a quest once, and only when it is done',()=>{
+  fresh(); const q = openQuests()[0];
+  refused(()=>claimReward(q.id),'A quest that is not done');
+  S = restore(JSON.parse(JSON.stringify(OLD_SAVES['1.7']))); S.claimed = {};
+  const done = openQuests().find(questDone);
+  check(done,'No quest is done in the old save');
+  same(claimReward(done.id)?.id,done.id,'The answer');
+  check(S.claimed[done.id],'It is not claimed');
+  refused(()=>claimReward(done.id),'The same quest again');
+});
+test('Big plans cost gold, and the festival comes last',()=>{
+  fresh(); S.gold = 1e9; refused(()=>payForPlan('festival'),'A festival before the plans');
+  refused(()=>payForPlan(PLANS.at(-1).id),'A plan that is not for sale yet');
+  for(const p of PLANS){
+    same(costs(p.cost,()=>payForPlan(p.id),p.name).id,p.id,'The answer');
+    S.gold = 1e9; refused(()=>payForPlan(p.id),`${p.name} again`);
+  }
+  costs(festivalCost(),()=>payForPlan('festival'),'the festival');
+  same(S.festivals,1,'Festivals');
+  check(festivalCost()>FESTIVAL.cost,'The next festival does not cost more');
+});
+test('Furniture costs gold once, and swapping is free',()=>{
+  everythingOpen(); const [a,b] = Object.keys(FURNITURE).filter(f=>FURNITURE[f].spot==='wall');
+  same(costs(FURNITURE[a].cost,()=>placeFurniture(a),'the first piece'),{bought:true},'The answer');
+  refused(()=>placeFurniture(a),'The piece that already stands there');
+  costs(FURNITURE[b].cost,()=>placeFurniture(b),'the second piece');
+  same(placeFurniture(a),{bought:false},'Putting the first one back without gold');
+  same([S.room.wall,S.furniture[a],S.furniture[b],S.gold],[a,true,true,0],'On the wall, both yours, and gold');
+  fresh({gold:1e6}); refused(()=>placeFurniture(a),'Furniture before the smithy');
+});
+
+about('Your garden and orders, by hand');
+test('New plots cost gold, until the garden is full',()=>{
+  everythingOpen();
+  for(const cost of PLOT_COST.slice(3))costs(cost,digPlot,'a new plot');
+  same(S.garden.length,PLOT_COST.length,'Plots');
+  S.gold = 1e6; refused(digPlot,'One plot too many');
+});
+test('Plant all stops when your gold is gone, and harvest all takes everything',()=>{
+  everythingOpen(20); S.gold = CROPS.berries.cost*2;
+  same(plantGarden('berries'),2,'Plots planted');
+  same(S.gold,0,'Gold');
+  refused(()=>plantGarden('berries'),'Planting without gold');
+  simulate(CROPS.berries.sec);
+  same(harvestGarden(newEvents()),CROPS.berries.n*2,'Harvested');
+});
+test('You set your stock aside, and get it back when you send somebody away',()=>{
+  everythingOpen(1);
+  refused(()=>setAside(0),'Giving without an order');
+  refused(()=>refuseOrder(0),'Sending nobody away');
+  Object.assign(S.orders[0],{item:'berryBeer',n:10,have:0,who:0,wait:0});
+  refused(()=>setAside(0),'Giving without stock');
+  S.items.berryBeer = 4;
+  refused(()=>finishOrder(S.orders[0],newEvents()),'Payment for an order that is not ready');
+  same(setAside(0),4,'Set aside');
+  same([S.items.berryBeer,S.orders[0].have,S.sold.berryBeer],[0,4,4],'Stock, for the order, and sold');
+  same(refuseOrder(0),4,'Given back');
+  same([S.items.berryBeer,S.sold.berryBeer,S.orders[0].item,S.orders[0].wait],[4,0,null,ORDER_SKIP],'Stock, sold and the next order');
+});
+test('A finished order can not be sent away, and keeps what is too much',()=>{
+  everythingOpen(1);
+  Object.assign(S.orders[0],{item:'berryBeer',n:3,have:0,who:0,wait:0}); S.items.berryBeer = 5;
+  same(setAside(0),3,'Set aside'); same(S.items.berryBeer,2,'Left in stock');
+  refused(()=>refuseOrder(0),'Sending a finished order away');
+});
+
+about('Your work, slow pot and Your table');
+test('You only start what you can make',()=>{
+  fresh();
+  same(beginAction('firewood')?.id,'firewood','The answer');
+  same([S.active,S.rest],['firewood',duration(ACT.firewood)],'What you are doing');
+  refused(()=>beginAction('berryBeer'),'Brewing before it is open');
+  refused(()=>beginAction('nothing'),'Work that does not exist');
+  endAction(); same(S.active,null,'After stopping');
+  everythingOpen(1); refused(()=>beginAction('pine'),'Work above your level');
+  refused(()=>beginAction('berryBeer'),'Brewing without ingredients');
+});
+test('The next place opens only when you are ready for it',()=>{
+  fresh(); refused(openNextPlace,'A place in a new game');
+  const k = nextUnlock(), {progress} = UNLOCKS[k];
+  try{UNLOCKS[k].progress = ()=>UNLOCKS[k].max; same(openNextPlace(),k,'The place')}finally{UNLOCKS[k].progress = progress}
+  check(S.unlocked[k],'It did not open');
+});
+test('You choose the wood you burn',()=>{
+  fresh(); const skill = WOOD_SKILLS[0];
+  for(const k of [...WOODS,'any']){chooseWood(skill,k); same(S.wood[skill],k,'Wood')}
+  refused(()=>chooseWood(skill,'berries'),'Burning berries');
+  refused(()=>chooseWood('fishing','any'),'Wood for fishing');
+});
+test('The slow pot takes only dishes you know, and the same one again empties it',()=>{
+  everythingOpen(POT_LEVEL);
+  putInPot('roastedMushrooms'); same(S.pot,{dish:'roastedMushrooms',rest:potTime(ACT.roastedMushrooms)},'In the pot');
+  refused(()=>putInPot('berryBeer'),'Beer in the pot');
+  putInPot('roastedMushrooms'); same(S.pot.dish,null,'After tapping it again');
+  everythingOpen(POT_LEVEL-1); refused(()=>putInPot('roastedMushrooms'),'The pot below its level');
+});
+test('Your table has one drink, and the same one again takes it away',()=>{
+  fresh(); refused(()=>putOnTable('firewood'),'Drinking firewood');
+  putOnTable('berryBeer'); S.treatLeft.drink = 100;
+  putOnTable('wine'); same([S.treat.drink,S.treatLeft.drink],['wine',0],'The drink, and time left of the old one');
+  putOnTable('wine'); same(S.treat,{},'After tapping it again');
+});
+
+about('Your party');
+test('You pay the wage, and get it back when you send somebody away',()=>{
+  everythingOpen(); S.waiting = {knight:1};
+  same(costs(HEROES.knight.wage,()=>hire('knight'),'hiring a knight'),['knight'],'The party');
+  same(S.waiting.knight,0,'Knights at the bar');
+  S.gold = 1e6; refused(()=>hire('knight'),'A knight who is not there');
+  S.gold = 0; same(sendBack(0),'knight','Sent back');
+  same([S.party,S.waiting.knight,S.gold],[[],1,HEROES.knight.wage],'Party, bar and gold');
+  refused(()=>sendBack(0),'Sending nobody back');
+});
+test('A party has a limited number of seats',()=>{
+  everythingOpen(); S.gold = 1e6; S.waiting = {drifter:20};
+  for(let i=0;i<partySize();i++)check(hire('drifter'),'There is no seat left');
+  refused(()=>hire('drifter'),'One too many');
+});
+test('A party goes into the cave once, and nobody can join or leave on the way',()=>{
+  everythingOpen(); refused(startRun,'An empty party');
+  S.gold = 1e6; S.waiting = {drifter:3}; hire('drifter'); hire('drifter');
+  startRun();
+  same([S.run.party,S.run.paid,S.run.floor,S.run.health,S.run.rest],[['drifter','drifter'],2*HEROES.drifter.wage,1,partyStat(['drifter','drifter'],'health'),FLOOR_SEC],'The party in the cave');
+  same([S.party,S.stats.parties],[[],1],'The next party, and parties sent');
+  refused(()=>hire('drifter'),'Joining on the way'); refused(()=>sendBack(0),'Leaving on the way'); S.party = ['drifter']; refused(startRun,'A second party');
+});
+
 /* ---------- BEING AWAY ---------- */
 about('Being away');
 test('12 hours away gives the same as staying',()=>{

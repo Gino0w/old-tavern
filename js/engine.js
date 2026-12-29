@@ -135,6 +135,8 @@ function take(k,n,skill){
 const storeOf = k=>Object.keys(STORES).find(s=>STORES[s].items.includes(k));      // undefined for tools
 const sizesOf = s=>STORES[s].sizes||STORE_SIZE;
 const storeMax = s=>sizesOf(s)[S.store[s]].max;
+const nextSize = s=>sizesOf(s)[S.store[s]+1];                // undefined when it can not grow any more
+const roomForGlasses = ()=>Math.max(0,storeMax('rack')-S.glasses);
 const storeUsed = s=>s==='rack'?S.glasses:STORES[s].items.reduce((n,k)=>n+(S.items[k]||0),0);
 const storeFull = s=>storeUsed(s)>=storeMax(s);
 const storeUpgrades = ()=>Object.keys(STORES).reduce((n,s)=>n+S.store[s],0);
@@ -327,7 +329,8 @@ function giveToOrder(k,n,ev){              // gives how many went to an order
   if(orderDone(o)&&ev)ev.orders.push(k);
   return give;
 }
-function finishOrder(o,ev){                 // pays, and gives {gold,xp}
+function finishOrder(o,ev){                 // pays, and gives {gold,xp}. Gives null when it is not ready
+  if(!orderDone(o))return null;
   const gold = orderGold(o), xp = orderXp(o), skill = orderAction(o).skill.id;
   earn(gold);
   gainXp(skill,xp,ev);
@@ -444,6 +447,156 @@ function endRun(ev){                       // they flee home, you keep everythin
   S.bestFloor = Math.max(S.bestFloor,floors);
   S.run = null;
   ev.run = S.lastRun;
+}
+
+/* ---------- WHAT YOU CHOOSE ---------- */
+// Everything you can do yourself. Each rule checks if it is allowed, and only then changes your game.
+// It gives back what happened, or null (or 0) when it is not allowed. Then nothing has changed.
+function pay(cost){                        // true when you had enough
+  if(!(S.gold>=cost))return false;
+  S.gold -= cost;
+  return true;
+}
+function openNextPlace(){                  // gives the id of the place that opens
+  const k = nextUnlock(), u = UNLOCKS[k];
+  if(!u||u.progress()<u.max)return null;
+  S.unlocked[k] = true;
+  return k;
+}
+
+// your work
+function beginAction(id){
+  const a = ACT[id];
+  if(!a||a.later||!open(a.skill.id)||level(a.skill.id)<a.lvl||!canMake(a))return null;
+  S.active = id;
+  S.rest = duration(a);
+  return a;
+}
+function endAction(){S.active = null}
+function chooseWood(skill,k){              // which wood you burn there
+  if(!WOOD_SKILLS.includes(skill)||k!=='any'&&!WOODS.includes(k))return null;
+  S.wood[skill] = k;
+  return k;
+}
+function putInPot(id){                     // the same dish again takes it out
+  const a = ACT[id], on = S.pot.dish===id;
+  if(!a||!on&&(!potOpen()||a.later||a.skill.id!=='cooking'||level('cooking')<a.lvl))return null;
+  S.pot = on?{dish:null,rest:0}:{dish:id,rest:potTime(a)};
+  return S.pot;
+}
+function putOnTable(k){                    // your own drink or dish. The same one again takes it away
+  if(!TREATS[k])return null;
+  const t = TREATS[k].kind, on = S.treat[t]===k;
+  S.treatLeft[t] = 0;
+  if(on)delete S.treat[t];
+  else S.treat[t] = k;
+  return S.treat;
+}
+
+// the shop, the stores and the tavern
+function buyItem(k,n=1){                   // gives {n,cost}. You need a tool only once, and never get more glasses than fit
+  if(!SHOP[k]||!(n>0)||(isTool(k)?hasTool(k):!roomForGlasses()))return null;
+  const qty = isTool(k)?1:Math.min(n,roomForGlasses()), cost = SHOP[k].price*qty;
+  if(!pay(cost))return null;
+  S[ownedKey(k)] += qty;
+  return {n:qty,cost};
+}
+function sellItem(k,n){                    // gives how much gold you got
+  if(!ITEMS[k]?.sellPrice||!(n>0)||(S.items[k]||0)<n)return 0;
+  const gold = n*ITEMS[k].sellPrice;
+  S.items[k] -= n;
+  earn(gold);
+  return gold;
+}
+function growStore(s){                     // gives the new size
+  const next = STORES[s]&&nextSize(s);
+  if(!next||!pay(next.cost))return null;
+  S.store[s]++;
+  return next;
+}
+function growHearth(){                     // gives the new size
+  const cost = HEARTH_COST[S.hearth-1];
+  if(!cost||!pay(cost))return null;
+  return ++S.hearth;
+}
+function claimReward(id){                  // gives the quest
+  const q = openQuests().find(q=>q.id===id);
+  if(!q||!questDone(q))return null;
+  S.claimed[id] = true;
+  return q;
+}
+function payForPlan(id){                   // gives the plan. The festival only comes when you have them all
+  const plan = plansOnSale().find(p=>p.id===id);
+  if(plan){
+    if(!pay(plan.cost))return null;
+    S.plans[id] = true;
+    return plan;
+  }
+  if(id!=='festival'||plansOnSale().length||!pay(festivalCost()))return null;
+  S.festivals++;
+  return FESTIVAL;
+}
+function placeFurniture(f){                // gives {bought}. You pay only the first time
+  const x = FURNITURE[f];
+  if(!roomOpen()||!x||S.room[x.spot]===f)return null;
+  const bought = !S.furniture[f];
+  if(bought&&!pay(x.cost))return null;
+  S.furniture[f] = true;
+  S.room[x.spot] = f;
+  return {bought};
+}
+
+// the garden and the orders
+function harvestGarden(ev){                // gives how much you took
+  return S.garden.reduce((n,p)=>n+harvest(p,ev),0);
+}
+function plantGarden(k){                   // gives how many plots you planted
+  return S.garden.filter(p=>plant(p,k)).length;
+}
+function digPlot(){                        // gives the new plot
+  const cost = PLOT_COST[S.garden.length];
+  if(!cost||!pay(cost))return null;
+  const p = {crop:null,left:0,n:0};
+  S.garden.push(p);
+  return p;
+}
+function setAside(i){                      // what you already have goes to an order. Gives how many
+  const k = S.orders[i]?.item, have = S.items[k]||0;
+  if(!k||!have)return 0;
+  const n = giveToOrder(k,have);
+  S.items[k] = have-n;
+  return n;
+}
+function refuseOrder(i){                   // what you already set aside comes back. Gives how many
+  const o = S.orders[i];
+  if(!o?.item||orderDone(o))return null;
+  const back = o.have;
+  S.items[o.item] = (S.items[o.item]||0)+back;
+  S.sold[o.item] = (S.sold[o.item]||0)-back;
+  o.item = null; o.wait = ORDER_SKIP;
+  return back;
+}
+
+// your party
+function hire(k){                          // gives your party
+  if(!HEROES[k]||S.run||!heroKnown(k)||!S.waiting[k]||S.party.length>=partySize()||!pay(HEROES[k].wage))return null;
+  S.waiting[k]--;
+  S.party.push(k);
+  return S.party;
+}
+function sendBack(i){                      // back to the bar, and you get the gold back. Gives who it was
+  if(S.run||!S.party[i])return null;
+  const k = S.party.splice(i,1)[0];
+  S.waiting[k] = (S.waiting[k]||0)+1;
+  S.gold += HEROES[k].wage;
+  return k;
+}
+function startRun(){                       // into the cave
+  if(S.run||!S.party.length)return null;
+  S.stats.parties++;
+  S.run = {party:S.party,paid:partyWage(S.party),floor:1,health:partyStat(S.party,'health'),rest:FLOOR_SEC,loot:{gold:0,coal:0,ironOre:0}};
+  S.party = [];
+  return S.run;
 }
 
 /* ---------- TIME ---------- */

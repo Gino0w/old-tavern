@@ -4,9 +4,8 @@
 function checkUnlocks(){                   // opens the next place, one pop-up at a time
   showNews();
   if(document.querySelector('dialog[open]'))return;
-  const k = nextUnlock(), u = UNLOCKS[k];
-  if(!u||u.progress()<u.max)return;
-  S.unlocked[k] = true;
+  const u = UNLOCKS[openNextPlace()];
+  if(!u)return;
   news(u.open,u.story);
   log(u.open+'!');
   showNews();
@@ -46,50 +45,38 @@ function tick(){                           // runs ten times per second
 }
 
 /* ---------- WHAT THE BUTTONS DO ---------- */
-function startAction(id){
-  const a = ACT[id];
-  if(a.later||!open(a.skill.id)||level(a.skill.id)<a.lvl||!canMake(a))return;
-  S.active = id;
-  S.rest = duration(a);
-  render(); save();
-}
+// The rules are in engine.js. Here you only get the message, and the screen and your save are updated.
+const update = ()=>{render(); save()};
+function startAction(id){if(beginAction(id))update()}
 function buy(k){
-  const qty = buyAmount(k), price = SHOP[k].price*qty;
-  if(S.gold<price||(isTool(k)?hasTool(k):!roomForGlasses()))return;
-  S.gold -= price;
-  S[ownedKey(k)] += qty;
-  log(`${qty}× ${SHOP[k].name.toLowerCase()} bought for ${fmt(price)} gold.`);
-  render(); save();
+  const got = buyItem(k,buyAmount(k));
+  if(!got)return;
+  log(`${got.n}× ${SHOP[k].name.toLowerCase()} bought for ${fmt(got.cost)} gold.`);
+  update();
 }
 function sell(k){
-  const have = S.items[k]||0, n = sellQty||have, price = n*ITEMS[k].sellPrice;
-  if(!n||have<n)return;
-  S.items[k] -= n;
-  earn(price);
-  log(`${fmt(n)}× ${ITEMS[k].name.toLowerCase()} sold for ${fmt(price)} gold.`);
-  render(); save();
+  const n = sellQty||S.items[k]||0, gold = sellItem(k,n);
+  if(!gold)return;
+  log(`${fmt(n)}× ${ITEMS[k].name.toLowerCase()} sold for ${fmt(gold)} gold.`);
+  update();
 }
 function claimQuest(id){
-  const q = openQuests().find(q=>q.id===id);
-  if(!q||!questDone(q))return;
-  S.claimed[id] = true;
+  const q = claimReward(id);
+  if(!q)return;
   log(`Power-up: ${rewardText(q)}.`);
-  render(); save();
+  update();
 }
 function buyPlan(id){                      // a big plan, or the festival when you have them all
-  const plan = plansOnSale().find(p=>p.id===id), cost = plan?plan.cost:festivalCost();
-  if(S.gold<cost||(!plan&&(id!=='festival'||plansOnSale().length)))return;
-  S.gold -= cost;
-  if(plan){
-    S.plans[id] = true;
-    news(plan.name,`${plan.text} ${planText(plan)}.`,svg(PLAN_ICON));
-    log(`Big plan done: ${plan.name.toLowerCase()}.`);
-  }else{
-    S.festivals++;
+  const plan = payForPlan(id);
+  if(!plan)return;
+  if(plan===FESTIVAL){
     log(`${FESTIVAL.text} Festival number ${S.festivals}!`);
     toast(`Festival number ${S.festivals}! ${powerText(FESTIVAL.power)}`);
+  }else{
+    news(plan.name,`${plan.text} ${planText(plan)}.`,svg(PLAN_ICON));
+    log(`Big plan done: ${plan.name.toLowerCase()}.`);
   }
-  render(); save();
+  update();
 }
 function tapPlot(i){                       // harvest it, or plant something
   const p = S.garden[i];
@@ -99,93 +86,47 @@ function tapPlot(i){                       // harvest it, or plant something
     else log(`${fmt(n)}× ${ITEMS[k].name.toLowerCase()} from your garden.`);
     handleEvents(ev);                      // tells about a new level or perk
   }else plant(p,seed);
-  render(); save();
+  update();
 }
 function harvestAll(){
-  const ev = newEvents();
-  let n = 0;
-  for(const p of S.garden)n += harvest(p,ev);
+  const ev = newEvents(), n = harvestGarden(ev);
   if(n)log(`${fmt(n)} things harvested from your garden.`);
   handleEvents(ev);
-  render(); save();
-}
-function digPlot(){
-  const cost = PLOT_COST[S.garden.length];
-  if(!cost||S.gold<cost)return;
-  S.gold -= cost;
-  S.garden.push({crop:null,left:0,n:0});
-  render(); save();
-}
-function giveFromStock(i){                 // put what you already have aside for an order
-  const o = S.orders[i];
-  if(!o?.item)return;
-  S.items[o.item] -= giveToOrder(o.item,S.items[o.item]||0);
-  render(); save();
+  update();
 }
 function handOver(i){
   const o = S.orders[i];
-  if(!o||!orderDone(o))return;
+  if(!o)return;
   const [who] = VILLAGERS[o.who], ev = newEvents(), got = finishOrder(o,ev);
+  if(!got)return;
   log(`${who} pays you ${fmt(got.gold)} gold.`);
   toast(`${who} pays you ${fmt(got.gold)} gold`);
   handleEvents(ev);
-  render(); save();
-}
-function sendOrderAway(i){                 // what you already set aside comes back
-  const o = S.orders[i];
-  if(!o?.item||orderDone(o))return;
-  S.items[o.item] = (S.items[o.item]||0)+o.have;
-  S.sold[o.item] -= o.have;
-  o.item = null; o.wait = ORDER_SKIP;
-  render(); save();
+  update();
 }
 function choosePiece(f){                   // buy it when it is not yours yet, and put it in its spot
-  const x = FURNITURE[f];
-  if(!roomOpen()||!x||S.room[x.spot]===f)return;
-  if(!S.furniture[f]){
-    if(S.gold<x.cost)return;
-    S.gold -= x.cost;
-    S.furniture[f] = true;
-    log(`${x.name} bought for ${fmt(x.cost)} gold.`);
-  }
-  S.room[x.spot] = f;
-  render(); save();
-}
-function choosePot(id){                    // tap again to stop
-  const a = ACT[id], on = S.pot.dish===id;
-  if(!on&&(!potOpen()||a.later||a.skill.id!=='cooking'||level('cooking')<a.lvl))return;
-  S.pot = on?{dish:null,rest:0}:{dish:id,rest:potTime(a)};
-  render(); save();
-}
-function chooseTreat(k){                   // tap again to stop
-  const t = TREATS[k].kind, on = S.treat[t]===k;
-  S.treatLeft[t] = 0;
-  if(on)delete S.treat[t];
-  else S.treat[t] = k;
-  render(); save();
-}
-function invite(k){
-  const {wage} = HEROES[k];
-  if(S.run||!heroKnown(k)||!S.waiting[k]||S.gold<wage||S.party.length>=partySize())return;
-  S.waiting[k]--;
-  S.gold -= wage;
-  S.party.push(k);
-  render(); save();
-}
-function sendAway(i){                      // back to the bar, and you get the gold back
-  if(S.run||!S.party[i])return;
-  const k = S.party.splice(i,1)[0];
-  S.waiting[k] = (S.waiting[k]||0)+1;
-  S.gold += HEROES[k].wage;
-  render(); save();
+  const done = placeFurniture(f), x = FURNITURE[f];
+  if(!done)return;
+  if(done.bought)log(`${x.name} bought for ${fmt(x.cost)} gold.`);
+  update();
 }
 function sendParty(){
-  if(S.run||!S.party.length)return;
-  S.stats.parties++;
-  S.run = {party:S.party,paid:partyWage(S.party),floor:1,health:partyStat(S.party,'health'),rest:FLOOR_SEC,loot:{gold:0,coal:0,ironOre:0}};
-  S.party = [];
+  if(!startRun())return;
   log('Your party walks into the cave.');
-  render(); save();
+  update();
+}
+function biggerStore(s){                   // from the screen of a skill or from the stock
+  const size = growStore(s);
+  if(!size)return;
+  log(`Your ${STORES[s].name.toLowerCase()} now has room for ${fmt(size.max)}.`);
+  const extra = TAVERN_EXTRAS.find(x=>x.from===storeUpgrades());
+  if(extra)log(extra.text);
+  update();
+}
+function biggerHearth(){
+  if(!growHearth())return;
+  log('Your hearth is bigger: every brew now makes more drinks.');
+  update();
 }
 function switchGame(s){                    // replace the current game
   S = s;
@@ -232,47 +173,34 @@ $('list').onclick = e=>{                   // each button says what it does in a
   else if(d.sellqty){sellQty = +d.sellqty; render()}
   else if(d.plan)buyPlan(d.plan);
   else if(d.piece)choosePiece(d.piece);
-  else if(d.treat)chooseTreat(d.treat);
+  else if(d.treat){putOnTable(d.treat); update()}
   else if(d.seed){seed = d.seed; render()}
   else if(d.plot)tapPlot(+d.plot);
   else if('harvest' in d)harvestAll();
-  else if('plantall' in d){S.garden.forEach(p=>plant(p,seed)); render(); save()}
-  else if('newplot' in d)digPlot();
-  else if(d.give)giveFromStock(+d.give);
+  else if('plantall' in d){plantGarden(seed); update()}
+  else if('newplot' in d){digPlot(); update()}
+  else if(d.give){setAside(+d.give); update()}
   else if(d.paid)handOver(+d.paid);
-  else if(d.skip)sendOrderAway(+d.skip);
+  else if(d.skip){refuseOrder(+d.skip); update()}
   else if(d.claim)claimQuest(d.claim);
-  else if(d.invite)invite(d.invite);
-  else if(d.remove)sendAway(+d.remove);
+  else if(d.invite){hire(d.invite); update()}
+  else if(d.remove){sendBack(+d.remove); update()}
   else if('send' in d)sendParty();
 };
 $('wood').onclick = e=>{
   const k = e.target.closest('[data-wood]')?.dataset.wood;
-  if(k){S.wood[tab] = k; render(); save()}
+  if(k){chooseWood(tab,k); update()}
 };
 $('potD').onclick = e=>{
   const id = e.target.closest('[data-pot]')?.dataset.pot;
-  if(id)choosePot(id);
+  if(id){putInPot(id); update()}
 };
-$('stop').onclick = ()=>{S.active = null; message = ''; render(); save()};
-document.addEventListener('click',e=>{      // a bigger store, from the screen of a skill or from the stock
-  const s = e.target.closest('[data-bigger]')?.dataset.bigger, next = s&&nextSize(s);
-  if(!next||S.gold<next.cost)return;
-  S.gold -= next.cost;
-  S.store[s]++;
-  log(`Your ${STORES[s].name.toLowerCase()} now has room for ${fmt(next.max)}.`);
-  const extra = TAVERN_EXTRAS.find(x=>x.from===storeUpgrades());
-  if(extra)log(extra.text);
-  render(); save();
+$('stop').onclick = ()=>{endAction(); message = ''; update()};
+document.addEventListener('click',e=>{      // these buttons are on more than one screen
+  const s = e.target.closest('[data-bigger]')?.dataset.bigger;
+  if(s)biggerStore(s);
 });
-$('hearthBtn').onclick = ()=>{
-  const cost = HEARTH_COST[S.hearth-1];
-  if(!cost||S.gold<cost)return;
-  S.gold -= cost;
-  S.hearth++;
-  log('Your hearth is bigger: every brew now makes more drinks.');
-  render(); save();
-};
+$('hearthBtn').onclick = biggerHearth;
 $('lvl').onclick = ()=>openTab('home');
 
 // pop-ups

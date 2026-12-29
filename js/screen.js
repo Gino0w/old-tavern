@@ -160,7 +160,6 @@ function showPerks(){                      // what this skill gives to the other
   setHtml($('perkL'),PERKS[tab].map(([at,name,p])=>`<li class="${l>=at?'got':''}"><span class="lv">${l>=at?'✓ ':''}Level ${at}</span><span><b>${name}</b>${powerText(p)}</span></li>`).join('')
     +`<li><span>Stars</span><span>Make a recipe ${andList(STARS.map(fmt))} times to earn its stars. Each star makes it ${pct(STAR_SPEED)} faster. ${STAR_SAVE.from} stars give ${pct(STAR_SAVE.chance)} chance ${gathers(skillOf(tab).actions[0])&&tab!=='brewing'?'of double':'to keep the ingredients'}, ${STAR_DOUBLE.from} stars ${pct(STAR_DOUBLE.chance)} chance of double.</span></li>`);
 }
-const nextSize = s=>sizesOf(s)[S.store[s]+1];
 function storeNote(s,used){                // the small line in the card of a store
   if(s==='rack')return '';
   if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?"Full. The grocer's boy buys what you gather extra.":'Full. Use or sell something, or make it bigger.';
@@ -339,7 +338,6 @@ function shopList(){
     +shopPart('plans','<div id="plans"></div>');
 }
 
-const roomForGlasses = ()=>Math.max(0,storeMax('rack')-S.glasses);
 const buyAmount = k=>isTool(k)?1:Math.min(buyQty,roomForGlasses()||1);       // never more than fits in the rack
 function showShop(){
   all('[data-shoptab]').forEach(b=>{
