@@ -159,7 +159,7 @@ const helpPage = ()=>`<h3>Is my game saved?</h3><p>Yes, by itself, in the browse
   <h3>Can I try things without risk?</h3><p>Yes. You find <b>Open the test version</b> on the Tavern screen, under Save your progress. It has everything unlocked and its own save.</p>`;
 const privacyPage = ()=>`<p>The old tavern is a free hobby game. There are no accounts, no ads, no purchases and no trackers, and the game never asks for your name or email address.</p>
   <h3>What is saved</h3><p>Only your game, in the browser you play in. It is not sent to us, and nobody else can see it. The game uses no cookies.</p>
-  <h3>Who sees that you visit</h3><p>Every website you open gets your IP address. For this game that is GitHub, which hosts the pages and keeps it in its logs for security, and Google, which sends the two fonts. We do not get to see those addresses.</p>
+  <h3>Who sees that you visit</h3><p>Every website you open gets your IP address. For this game that is only GitHub, which hosts the pages and keeps it in its logs for security. We do not get to see those addresses.</p>
   <h3>Deleting your data</h3><p>Clear the data of this website in the settings of your browser, and your game is gone for good. <b>Start over</b> on the Tavern screen replaces your game with a new one.</p>
   <h3>Questions</h3><p>Ask them on <a href="https://github.com/Gino0w/old-tavern/issues" target="_blank" rel="noopener">GitHub</a>. Everybody can read what you write there, so leave out personal details.</p>`;
 

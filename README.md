@@ -1,11 +1,12 @@
 # The old tavern
 
-Open `index.html` in a browser to play. Keep the folder together: the page needs the files in `css` and `js`.
+Open `index.html` in a browser to play. Keep the folder together: the page needs the files in `css`, `fonts` and `js`.
 
 | File | What is in it |
 | --- | --- |
 | `index.html` | The page and the drawing of the tavern |
 | `css/style.css` | Colours and layout |
+| `css/fonts.css`, `fonts` | The two fonts and their licenses |
 | `js/data.js` | Items, recipes, prices, quests and unlocks |
 | `js/engine.js` | The rules: xp, guests, water, stores and expeditions |
 | `js/save.js` | Starting, checking, saving and loading a game |

@@ -8,7 +8,7 @@
 - Jack of all trades and Master of the house ask for 6 skills, just like before, so you can choose which one to skip.
 - Built to last now says what it really counts: any 5 iron or steel tools.
 - **Safer:** the browser now only runs the game's own files, and blocks everything else.
-- **Privacy:** the wiki has a page about what is saved and who can see it. You also find it on the Tavern screen.
+- **Privacy:** the wiki has a page about what is saved and who can see it. You also find it on the Tavern screen. The fonts now come with the game instead of from Google.
 
 ## 1.6 (28 December 2026)
 
