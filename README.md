@@ -11,7 +11,11 @@ Open `index.html` in a browser to play. Keep the folder together: the page needs
 | `js/engine.js` | All the rules: xp, guests, water, stores and expeditions, and everything you can buy, sell or choose |
 | `js/save.js` | Starting, checking, saving and loading a game |
 | `js/art.js` | Drawings of items, gear and adventurers |
-| `js/screen.js` | Everything you see on the screen |
+| `js/screens/base.js` | What every screen uses: helpers, the menu, the next goal, messages and pop-ups |
+| `js/screens/skills.js` | The screen of a skill, the stores and the slow pot |
+| `js/screens/tavern.js` | The home screen, the drawing, stock, equipment, your table and furniture |
+| `js/screens/village.js` | The shop, big plans, quests, orders, the garden and the collection |
+| `js/screens/expedition.js` | Expeditions and your party |
 | `wiki.html`, `css/wiki.css`, `js/wiki.js` | The wiki. It reads the same data as the game, so numbers update by themselves |
 | `js/main.js` | The clock, the buttons with their messages, and starting the game. It never changes gold, items or your party itself |
 | `tests.html`, `tests` | Open `tests.html` to check the rules and old saves. Green is good, and your own save stays as it is |

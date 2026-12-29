@@ -1,0 +1,251 @@
+/* SCREENS, BASE: what every screen uses. The menu, the messages and pop-ups, and drawing the screen you are on. Reads the game (S) and shows it. */
+
+/* ---------- HELPERS ---------- */
+const $ = i=>document.getElementById(i);
+const all = q=>document.querySelectorAll(q);
+const fmt = n=>n.toLocaleString('en-GB');
+const setText = (el,t)=>{if(el.textContent!==t)el.textContent = t};          // only touch the page when something changed
+function setHtml(el,h){                    // a button you reached with the keyboard keeps its place when it is drawn again
+  if(el.dataset.h===h)return;
+  const f = document.activeElement, was = f!==el&&el.contains(f)&&[...f.attributes].find(a=>a.name.startsWith('data-')), ring = was&&f.matches(':focus-visible');
+  el.innerHTML = h; el.dataset.h = h;
+  if(was)el.querySelector(`[${was.name}="${CSS.escape(was.value)}"]`)?.focus({preventScroll:true,focusVisible:ring});
+}
+const percent = (n,max)=>Math.min(100,n/max*100)+'%';
+const levelWidth = (x,l,factor=1)=>{       // how full an xp bar is
+  if(l>=MAX_LEVEL)return '100%';
+  const from = xpFor(l)*factor, to = xpFor(l+1)*factor;
+  return percent(x-from,to-from);
+};
+const timeText = m=>m>=60?`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`:`${m} min`;
+const lowerFirst = t=>t[0].toLowerCase()+t.slice(1);
+
+/* ---------- MENU ---------- */
+let tab = 'home';                    // the screen you are looking at
+const TAB_NAMES = {home:'Tavern',stock:'Stock',quests:'Quests',shop:'Shop',table:'Your table',room:'Furniture',garden:'Garden',collection:'Collection',expedition:'Expedition'};     // screens that are not a skill
+const TAB_COLORS = {
+  home:'#f0cfa4', stock:'#d9a877',
+  chopping:'#d2965f', foraging:'#93c265', fishing:'#5fb4dc', mining:'#93b4d0',
+  brewing:'#f0aa3e', smithing:'#ee7a55', cooking:'#e08fa5',
+  quests:'#e3c9a2', shop:'#ffd27a', table:'#e8b07a', room:'#d98f6a', garden:'#a9cf6a', collection:'#8fc7c0', expedition:'#b79ad6'
+};
+const MENU = [
+  ['Tavern',['home','shop','quests','garden','table','room','collection','stock']],
+  ['Skills',['chopping','foraging','fishing','mining','brewing','cooking','smithing']],
+  ['Cave',['expedition']]
+];
+const TAB_NEEDS = {table:()=>open('brewing'),collection:()=>open('foraging'),garden:()=>gardenOpen(),room:()=>roomOpen()};     // these only show up in the menu when this is true
+const tabName = id=>TAB_NAMES[id]||skillOf(id).name;
+const skillName = id=>skillOf(id).name.toLowerCase();
+
+const menuButton = id=>`<button data-t="${id}" style="--c:${TAB_COLORS[id]}">${MENU_ICON[id]()}<span>${tabName(id)}</span><small></small>`
+  +(TAB_NAMES[id]?'':'<div class="bar"><i></i></div>')+'</button>';
+
+function menuStatus(id){
+  if(!open(id))return 'locked';
+  if(id==='quests')return questStatus();
+  if(id==='home')return '';
+  if(id==='stock'){
+    const n = Object.keys(STORES).filter(s=>s!=='basin'&&s!=='rack'&&storeFull(s)).length;
+    return n?n+' full':'';
+  }
+  if(id==='shop')return '';
+  if(id==='table'){
+    const n = Object.keys(S.treat).filter(t=>S.treatLeft[t]>0).length;
+    return n?n+' active':'';
+  }
+  if(id==='room')return `${Object.keys(S.room).length} of ${Object.keys(SPOTS).length}`;
+  if(id==='garden')return plotsReady()?plotsReady()+' ready':S.garden.some(p=>p.crop)?'growing':'empty';
+  if(id==='collection')return `${Object.keys(S.finds).length} of ${Object.keys(FINDS).length}`;
+  if(id==='expedition')return S.run?'floor '+S.run.floor:waitingTotal()?waitingTotal()+' waiting':'';
+  return ''+level(id);
+}
+function showMenu(){
+  all('#tabs button').forEach(b=>{
+    const id = b.dataset.t, bar = b.querySelector('i');
+    b.hidden = !!TAB_NEEDS[id]&&!TAB_NEEDS[id]();
+    if(id===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+    b.classList.toggle('locked',!open(id));
+    b.classList.toggle('busy',id==='expedition'?!!S.run:!!S.active&&ACT[S.active].skill.id===id);
+    b.classList.toggle('ready',id==='quests'&&(openQuests().some(questDone)||S.orders.some(orderDone))||id==='garden'&&plotsReady()>0);
+    setText(b.querySelector('small'),menuStatus(id));
+    if(bar)bar.style.width = levelWidth(S.xp[id]||0,level(id));
+  });
+  $('burger').classList.toggle('dot',!!document.querySelector('#tabs .ready:not([hidden])'));
+}
+
+/* ---------- THINGS THAT ARE DRAWN ONCE ---------- */
+$('tabs').innerHTML = MENU.map(([title,ids])=>`<h2>${title}</h2>`+ids.map(menuButton).join('')).join('');
+$('introP').innerHTML = icon('firewood')+icon('berries')+icon('kettle');
+
+/* ---------- NEXT GOAL, ABOVE THE SCREEN ---------- */
+function goalText(){
+  const next = nextUnlock(), {kettle,glass,axe,barrel,oldPan} = SHOP;
+  if(open('brewing')&&!currentTool('kettle'))return `You have no kettle. Buy one in the shop for ${kettle.price} gold.`;
+  if(open('brewing')&&!currentTool('bucket'))return `Buy a small bucket in the shop for ${SHOP.smallBucket.price} gold, so you can fetch water for your beer.`;
+  if(open('brewing')&&S.dirty&&!S.items.water)return 'Your glasses are dirty and the basin is empty. Fetch water under Brewing.';
+  if(open('brewing')&&!S.glasses)return `Buy glasses in the shop for ${glass.price} gold each, or nobody can drink.`;
+  const order = S.orders.find(orderDone);
+  if(order)return `The order of ${ITEMS[order.item].name.toLowerCase()} is ready. Hand it over under Quests.`;
+  const done = openQuests().find(questDone);
+  if(done)return `Quest finished: ${done.name}. Collect your power-up under Quests.`;
+  if(next==='brewing')return S.gold<kettle.price
+    ?`Next goal: sell wood and berries in the shop and save ${kettle.price} gold for an old kettle.`
+    :'You have enough gold! Buy the old kettle in the shop.';
+  if(next==='cooking')return S.gold<oldPan.price
+    ?`Next goal: save ${oldPan.price} gold for an old pan, so you can cook.`
+    :'You have enough gold! Buy the old pan in the shop and start cooking.';
+  const full = Object.keys(STORES).find(s=>s!=='basin'&&s!=='rack'&&storeFull(s)&&nextSize(s)&&S.gold>=nextSize(s).cost);
+  if(full&&open('brewing'))return `Your ${STORES[full].name.toLowerCase()} is full. You have enough gold for a bigger one.`;
+  if(open('smithing')&&!S.stats.tools&&(S.items.ironBar||0)<2)return currentTool('pickaxe')
+    ?'Next goal: mine coal and iron ore in the cave and smelt 2 iron bars for a better pan.'
+    :'Buy an old pickaxe in the shop so you can mine.';
+  if(next==='mining'&&level('chopping')>=5&&!currentTool('axe'))return `Next goal: buy an old axe in the shop for ${axe.price} gold, so you can chop real trees.`;
+  if(open('fishing')&&!currentTool('rod')&&S.gold>=SHOP.rod.price)return `You can fish in the pond. Buy an old fishing rod in the shop for ${SHOP.rod.price} gold.`;
+  if(next)return 'Next goal: '+lowerFirst(UNLOCKS[next].text);
+  if(open('expedition')&&!S.stats.parties&&!S.run&&heroKnown('drifter'))return waitingTotal()||S.party.length
+    ?'An adventurer is waiting at the bar. Pay the wage under Expedition and send out your first party.'
+    :'Next goal: sell berry beer. Adventurers like it, and one of them will stay for your expedition.';
+  if(!S.barrel&&level('brewing')>=12)return `Next goal: an old barrel for ${barrel.price} gold, to make wine.`;
+  const plan = plansOpen()&&plansOnSale()[0];
+  if(plan&&S.gold>=plan.cost)return `You have enough gold for a big plan: ${lowerFirst(plan.name)}. Look in the shop, under Big plans.`;
+  const hero = nextHero();
+  if(hero)return `Next goal: reputation ${hero.reputation}, so a ${hero.name.toLowerCase()} comes by. All your xp counts.`;
+  const store = Object.keys(STORES).filter(nextSize).sort((a,b)=>S.store[a]-S.store[b])[0];
+  if(plan)return `Next goal: save ${fmt(plan.cost)} gold for ${lowerFirst(plan.name)}, one of your big plans.`;
+  return store?`Next goal: save ${fmt(nextSize(store).cost)} gold for a bigger ${STORES[store].name.toLowerCase()}.`:'';
+}
+
+/* ---------- LOG AND POP-UPS ---------- */
+function toast(t){                         // a short message that goes away by itself
+  if(document.hidden)return;
+  const p = document.createElement('p');
+  p.textContent = t;
+  $('toast').append(p);
+  if($('toast').childElementCount>3)$('toast').firstChild.remove();
+  setTimeout(()=>p.remove(),5000);
+}
+const newsQueue = [];                      // pop-ups wait for each other
+const news = (title,text,art='')=>newsQueue.push([title,text,art]);
+function showNews(){
+  if(document.querySelector('dialog[open]')||!newsQueue.length)return;
+  const [title,text,art] = newsQueue.shift();
+  $('newsA').innerHTML = art;
+  setText($('newsT'),title);
+  setText($('newsP'),text);
+  $('news').showModal();
+}
+const perkText = ([skill,p])=>`${p[1]}: ${lowerFirst(powerText(p[2]))}`;
+const starName = id=>ITEMS[outOf(ACT[id])].name;
+const findText = f=>powerText(FINDS[f].power)||(SETS.filter(s=>s.needs.includes(f)&&s.needs.every(k=>S.finds[k])).map(s=>`${s.name}! ${powerText(s.power)}`)[0]||'');
+const lines = [];
+function log(t){
+  lines.unshift(t);
+  lines.length = Math.min(lines.length,6);
+  $('log').innerHTML = lines.map(r=>`<li>${r}</li>`).join('');
+}
+function handleEvents(ev){                 // tell what just happened
+  for(const id in ev.levels)log(`Level ${ev.levels[id]} in ${skillName(id)}!`);
+  if(ev.lastSold){
+    const k = ev.lastSold, name = ITEMS[k].name.toLowerCase();
+    log(`${ITEMS[k].adventurerPrice?`An adventurer buys a ${name}`:`A guest buys ${name}`} for ${paidFor(k)} gold.`);
+    if(!document.hidden)guestWalks(k);
+  }
+  for(const k in ev.arrived)log(`A ${HEROES[k].name.toLowerCase()} stays at the bar and wants to join an expedition.`);
+  for(const x of ev.perks){log(`Perk from ${skillName(x[0])}. ${perkText(x)}.`); toast(`New perk! ${perkText(x)}`)}
+  for(const id in ev.stars){
+    const t = `${starName(id)} now has ${ev.stars[id]} star${ev.stars[id]>1?'s':''}`;
+    log(t+'.'); toast('★ '+t);
+  }
+  if(ev.grown){const t = `${ev.grown===1?'A plot is':ev.grown+' plots are'} ready in your garden`; log(t+'.'); toast(t)}
+  for(const k of ev.orders){const t = `The order of ${ITEMS[k].name.toLowerCase()} is ready`; log(t+'.'); toast(t)}
+  for(const f of ev.finds)log(`Treasure found: ${FINDS[f].name.toLowerCase()}!`);
+  if(ev.charLevel)log(`Your reputation is now ${ev.charLevel}!`);
+  if(ev.rubbish)log(ev.rubbish.text);
+  if(ev.doubled&&S.active&&!document.hidden)showDouble();
+  if(ev.run)log(`Your party ${runText(ev.run)}.`);
+  if(ev.stopped)message = `Stopped: ${ev.stopped}.`;
+}
+
+// A hidden browser tab only runs about once a minute: add those pieces up, so you get one report when you return
+let away = null;
+function addAway(ev,sec){
+  const capped = sec>=maxOffline();
+  if(!away){away = {ev,sec,capped}; return}
+  const t = away.ev;
+  away.sec += sec;
+  away.capped = away.capped||capped;
+  for(const part of ['made','arrived'])for(const k in ev[part])t[part][k] = (t[part][k]||0)+ev[part][k];
+  for(const k of ['sold','gold','doubled','kept','treats','grown','pot','extra','extraGold'])t[k] += ev[k];
+  for(const k of ['perks','finds','orders'])t[k].push(...ev[k]);
+  Object.assign(t.levels,ev.levels);
+  Object.assign(t.stars,ev.stars);
+  for(const k of ['charLevel','run','stopped'])t[k] = ev[k]||t[k];
+}
+function welcomeBack({ev,sec,capped}){
+  const r = [];
+  for(const k in ev.made)r.push(`${fmt(ev.made[k])}× ${(ITEMS[k]||GEAR[k]).name.toLowerCase()} gained`);
+  if(ev.sold)r.push(`${fmt(ev.sold)} guests served: ${fmt(ev.gold)} gold earned`);
+  for(const k in ev.arrived)r.push(`${ev.arrived[k]}× ${HEROES[k].name.toLowerCase()} came to the bar`);
+  for(const id in ev.levels)r.push(`Level ${ev.levels[id]} in ${skillName(id)}`);
+  for(const x of ev.perks)r.push(`New perk. ${perkText(x)}`);
+  for(const id in ev.stars)r.push(`${starName(id)}: ${ev.stars[id]} of ${STARS.length} stars`);
+  if(ev.charLevel)r.push(`Your reputation is now ${ev.charLevel}`);
+  if(ev.doubled)r.push(`${fmt(ev.doubled)}× double yield`);
+  if(ev.kept)r.push(`${fmt(ev.kept)}× kept your ingredients`);
+  if(ev.extra)r.push(`The grocer's boy bought ${fmt(ev.extra)} extra for ${fmt(ev.extraGold)} gold`);
+  if(ev.grown)r.push(`${ev.grown} ${ev.grown===1?'plot':'plots'} ready in your garden`);
+  for(const k of ev.orders)r.push(`The order of ${ITEMS[k].name.toLowerCase()} is ready`);
+  if(ev.pot)r.push(`Your slow pot was ready ${fmt(ev.pot)}×`);
+  if(ev.treats)r.push(`You had ${ev.treats} of your own drinks and dishes`);
+  if(ev.run)r.push(`Your party ${runText(ev.run)}`);
+  if(ev.stopped)r.push(`Stopped: ${ev.stopped}`);
+  if(!r.length)r.push('Nothing happened. Start an action before you leave.');
+  r.unshift(`You were away for ${timeText(Math.floor(sec/60))}${capped?` (${maxOffline()/3600} hours is the maximum)`:''}.`);
+  $('backL').innerHTML = r.map(x=>`<li>${x}</li>`).join('');
+  if(!$('back').open)$('back').showModal();
+}
+function showIntro(){
+  if(!S.intro&&!$('intro').open)$('intro').showModal();
+}
+
+/* ---------- EVERYTHING TOGETHER ---------- */
+function buildList(){                      // the rows of the screen you just opened; render fills in the numbers
+  $('stores').innerHTML = (TAB_STORES[tab]||[]).map(storeCard).join('');
+  const special = {home:()=>'',stock:()=>'',shop:shopList,expedition:expeditionList,table:tableList,room:roomList,collection:()=>'<div id="finds"></div>',garden:gardenList,quests:()=>'<div id="orders"></div><div id="quests"></div>'}[tab];
+  $('list').innerHTML = special?special():skillOf(tab).actions.map(actionRow).join('');
+}
+function render(){
+  const locked = !open(tab);
+  document.body.dataset.tab = tab;
+  $('home').hidden = tab!=='home';
+  $('stockPage').hidden = tab!=='stock';
+  $('screen').hidden = tab==='home'||tab==='stock';
+  showCharacter();
+  showGold();
+  showMenu();
+  setText($('pageT'),tabName(tab));
+  setText($('goal'),goalText());
+  $('slot').hidden = !locked;
+  $('stores').hidden = locked;
+  $('list').hidden = locked;
+  $('xpV').hidden = locked||!!TAB_NAMES[tab];
+  if(locked)showLocked();
+  else if(tab==='shop')showShop();
+  else if(tab==='quests'){showOrders(); showQuests()}
+  else if(tab==='expedition')showExpedition();
+  else if(tab==='table')showTable();
+  else if(tab==='room')showRoom();
+  else if(tab==='garden')showGarden();
+  else if(tab==='collection')showCollection();
+  $('perks').hidden = locked||!!TAB_NAMES[tab];
+  if(!TAB_NAMES[tab]){showSkillLevel(); showPerks(); showActions()}
+  showWood();
+  showPot();
+  announceQuests();
+  showStock();
+  showStores();
+  showEquipment();
+  showDrawing();
+  showCurrent();
+}
