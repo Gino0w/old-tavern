@@ -23,7 +23,7 @@ function newGame(){
     furniture:{}, room:{}, roomFound:false,                  // the pieces you own, and which one stands on each spot
     garden:[1,2,3].map(()=>({crop:null,left:0,n:0})), orders:Array.from({length:ORDERS},()=>({item:null,n:0,have:0,who:0,wait:0})),
     wear:{weapon:null,armour:null,jewel:null}, along:false,   // what you wear, and if you go along on expeditions
-    waiting:{}, met:{}, toward:{}, party:[], run:null, lastRun:null, bestFloor:0
+    waiting:{}, met:{}, toward:{}, party:[], pack:{}, run:null, lastRun:null, bestFloor:0
   };
 }
 function firstGame(){                      // a new game, or a filled tavern in the test version
@@ -43,7 +43,9 @@ function firstGame(){                      // a new game, or a filled tavern in 
 /* ---------- CHECKING ---------- */
 const num = (x,d=0)=>Number.isFinite(x)&&x>=0?x:d;           // a valid number, or the default
 const whole = x=>Math.floor(num(x));
-const checkLoot = x=>({gold:whole(x?.gold),coal:whole(x?.coal),ironOre:whole(x?.ironOre)});
+const checkLoot = x=>({gold:whole(x?.gold),...Object.fromEntries(Object.keys(x||{}).filter(k=>Object.hasOwn(ITEMS,k)).map(k=>[k,whole(x[k])]))});
+const checkPack = x=>Object.fromEntries(['drink','dish'].filter(t=>Object.hasOwn(PACK,x?.[t])&&TREATS[x[t]].kind===t).map(t=>[t,x[t]]));
+const checkMet = x=>Array.isArray(x)?x.filter(m=>typeof m?.id==='string'&&Object.hasOwn(MEETINGS,m.id)).map(m=>({id:m.id,floor:whole(m.floor),ok:m.ok===true})).slice(0,99):[];
 const checkMember = x=>{                    // null when it is nobody. Up to 1.7 a party was a list of names, like 'knight'
   if(x?.kind==='me')return {kind:'me'};
   const id = typeof x==='string'?x:x?.kind==='hero'?x.id:null;
@@ -170,6 +172,7 @@ function restore(d){                       // turns any save into a valid one
     s.toward[k] = Math.min(num(d.toward?.[k]),HERO_EVERY);
   }
   s.party = checkParty(d.party);
+  s.pack = checkPack(d.pack);
   s.bestFloor = whole(d.bestFloor);
   const party = checkParty(d.run?.party);
   if(party.length)s.run = {
@@ -177,14 +180,14 @@ function restore(d){                       // turns any save into a valid one
     paid:whole(d.run.paid),
     floor:Math.max(1,whole(d.run.floor)),
     health:Math.min(num(d.run.health,1),9999),
-    rest:Math.min(num(d.run.rest,FLOOR_SEC),FLOOR_SEC),
-    loot:checkLoot(d.run.loot)
+    rest:Math.min(num(d.run.rest,FLOOR_SEC),floorSec(Math.max(1,whole(d.run.floor)))),
+    loot:checkLoot(d.run.loot), pack:checkPack(d.run.pack), met:checkMet(d.run.met)
   };
   if(d.lastRun)s.lastRun = {
     paid:whole(d.lastRun.paid),
     floors:whole(d.lastRun.floors),
     record:d.lastRun.record===true,
-    loot:checkLoot(d.lastRun.loot)
+    loot:checkLoot(d.lastRun.loot), met:checkMet(d.lastRun.met)
   };
 
   // what you were doing

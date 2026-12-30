@@ -37,7 +37,7 @@ function startPage(){
   +table(['Place','*What you need'],UNLOCK_ORDER.map(k=>({cells:[PLACE_NAMES[k],UNLOCKS[k].text]})));
 }
 const SKILL_TEXT = {
-  chopping:()=>'Firewood needs no tool. For real trees you need an axe. Better logs sell for more, and also burn longer: one log of ancient oak lasts as long as "+BURN.ancientLogs+" pieces of firewood.',
+  chopping:()=>'Firewood needs no tool. For real trees you need an axe. Better logs sell for more, and also burn longer: one log of ancient oak lasts as long as '+BURN.ancientLogs+' pieces of firewood.',
   foraging:()=>'You need no tools. What you find goes into drinks and food.',
   fishing:()=>`You need a fishing rod. The fish go into dishes. Now and then you pull up rubbish instead of a fish: driftwood that you can burn, scrap iron for the smith or an old boot to sell. You start with a ${pct(RUBBISH_CHANCE.start)} chance of rubbish, and it gets smaller with every level, down to ${pct(RUBBISH_CHANCE.min)}.`,
   mining:()=>'You need a pickaxe. Coal and iron ore are for the smith.',
@@ -114,10 +114,11 @@ function itemsPage(){
     if(k==='water')use.push('rinsing glasses');
     const heroes = Object.values(HEROES).filter(h=>h.drink===k).map(h=>`attracting the ${lower(h.name)}`);
     if(WEAR[k]?.cost)from.push(`the shop, for ${num(WEAR[k].cost)} gold`);
-    if(['coal','ironOre'].includes(k))from.push('expeditions');
+    if(CAVE_LOOT[k])from.push(`expeditions, from floor ${CAVE_LOOT[k]}`);
     if(RUBBISH.some(r=>r.out[k]))from.push('rubbish while fishing');
     const price = it.price?`${it.price} gold, from guests`:it.adventurerPrice?`${it.adventurerPrice} gold, from adventurers`:it.sellPrice?`${it.sellPrice} gold, in the shop`:'Cannot be sold';
     if(TREATS[k])use.push('your own table');
+    if(PACK[k])use.push('taking along on an expedition');
     if(WEAR[k])use.push('wearing it yourself');
     return {id:'item-'+k,cells:[named(icon(k),it.name),from.join(', '),STORES[storeOf(k)].name,price,andList([...use,...heroes])]};
   });
@@ -156,10 +157,16 @@ const questsPage = ()=>`<p>There are always ${QUESTS_OPEN} quests open, in this 
 function expeditionPage(){
   const extra = h=>h.ore?`${h.ore*100}% more coal and ore`:h.gold?`${h.gold*100}% more gold`:h.heal?`Heals ${h.heal} after every floor`:'';
   return `<p>Every adventurer has a favourite drink. You only have to sell it: an adventurer stays at the bar after every ${HERO_EVERY} you sell. The first one of each kind stays right away. You do not have to keep any drinks for them. At most ${MAX_WAITING} of each kind wait for you, and your reputation has to be high enough.</p>
-  <p>You can go along yourself, for free, and take ${PARTY_SIZE-1} adventurers with you. Your power is 2 plus a fifth of your level. A fighter has 20 health plus the combat level. A mage has 20 plus half the magic level, but heals the party after every floor: 1 health, and 1 more for every 12 levels. What you <a href="#character">wear</a> comes on top. You earn combat or magic xp for every floor, ${floorXp(1)} for the first and 3 more for each next one, and you can do other work in the meantime. You may also stay home and send ${PARTY_SIZE} adventurers.</p>
-  <p>Pay the adventurers their wage and send the party into the cave. They clear a floor every ${FLOOR_SEC} seconds, until their health runs out. Then they flee home. Nobody dies, and you keep everything they found.</p>
+  <p>You can go along yourself, for free, and take ${PARTY_SIZE-1} adventurers with you. Your power is 2 plus a fifth of your level. A fighter has 20 health plus the combat level. A mage has 20 plus half the magic level, but heals the party after every floor: 1 health, and 1 more for every 12 levels. What you <a href="#character">wear</a> comes on top. You earn combat or magic xp for every floor, ${floorXp(1)} for the first and more for each next one, and you can do other work in the meantime. You may also stay home and send ${PARTY_SIZE} adventurers.</p>
+  <p>Pay the adventurers their wage and send the party into the cave. The first floor takes ${floorSec(1)} seconds and every next one ${floorSec(2)-floorSec(1)} seconds longer, so floor 20 takes ${round(floorSec(20)/60)} minutes. They go on until their health runs out. Then they flee home. Nobody dies, and you keep everything they found. You can also call them back at any moment.</p>
   <ul class="steps"><li>Every floor is harder than the one before. More power means less damage.</li><li>Every fifth floor has a boss with a chest of gold.</li><li>Adventurers get ${HERO_GROWTH*100}% stronger for every reputation above what they ask, up to ${Math.round((HERO_MAX-1)*100)}%.</li></ul>`
-  +table(['Adventurer','Reputation','Wage','*Favourite drink','Power','Health','*Extra'],Object.entries(HEROES).map(([k,h])=>({cells:[named(heroIcon(k),h.name),h.reputation,h.wage+' gold',link(h.drink),h.power,h.health,extra(h)]})));
+  +table(['Adventurer','Reputation','Wage','*Favourite drink','Power','Health','*Extra'],Object.entries(HEROES).map(([k,h])=>({cells:[named(heroIcon(k),h.name),h.reputation,h.wage+' gold',link(h.drink),h.power,h.health,extra(h)]})))
+  +`<h3>What lies in the cave</h3><p>Every floor gives gold and one kind of ore, and one more for every 8 floors. The deeper you come, the more there is. Rare ore starts with small amounts.</p>`
+  +table(['Ore','From floor'],Object.entries(CAVE_LOOT).map(([k,f])=>({cells:[named(icon(k),link(k)),f]})))
+  +`<h3>On the way</h3><p>After every ${MEET_EVERY} floors the party comes across something that asks for a skill. You need a level of 2 for every floor, up to ${meetLevel(99)}, and you have to go along yourself. You also earn some xp in that skill. A miner can always do the ore. Is there nobody who can do it? Then you walk past it, and nothing bad happens.</p>`
+  +table(['On the way','Skill','*What it gives'],Object.entries(MEETINGS).map(([id,m])=>({cells:[m.name,`<a href="#${m.skill}">${skillOf(m.skill).name}</a>`,{ore:'A lot of the best ore of that floor',runes:'A chest with as much gold as the floor itself',tree:'Logs, better ones when you are deeper',camp:`The party gets ${pct(MEETINGS.camp.heal)} of its health back`}[id]]})))
+  +`<h3>Food and drink for the party</h3><p>You can give the party one kind of drink and one kind of dish. It takes one for everybody, and they work until they are home again. Your choice stays for the next party, and guests leave enough for them. Is there not enough for everybody? Then they go without.</p>`
+  +table(['Drink or dish','*What it does'],Object.keys(PACK).map(k=>({cells:[named(icon(k),link(k)),packText(k)]})));
 }
 const helpPage = ()=>`<h3>Is my game saved?</h3><p>Yes, by itself, in the browser you play in. Your phone and your computer each have their own game. If you clear the data of your browser, your game is gone.</p>
   <h3>How do I move my game to another device?</h3><p>On the Tavern screen, open <b>Save your progress</b> and tap <b>Create save code</b>. Paste that code on the other device and tap <b>Load save code</b>. This replaces the game that is there. The name of your character is in the code too.</p>

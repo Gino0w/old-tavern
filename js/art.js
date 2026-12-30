@@ -107,6 +107,8 @@ const FIND_ART = {
   goldenTap:'<path fill="#ffd27a" d="M4 20h28q10 0 10 11v5H32v-5H4z"/><path fill="#d3913d" d="M4 27h28v4H4zM32 33h10v3H32z"/><path fill="#ffd27a" d="M17 10h5v11h-5zM10 5h19v6H10z"/><path fill="#c79a3c" d="M37 40q4 5 0 7-4-2 0-7z"/><path fill="#fff7" d="M7 22h20v2H7z"/>',
   pepperMill:'<path fill="#c9cfd9" d="M17 20h18l-3 9 5 17H15l5-17z"/><path fill="#fff8" d="M20 22h3l-1 7-2 14h-3l3-14z"/><path fill="#8b849a" d="M16 17h20v4H16zM15 43h22v4H15z"/><circle cx="26" cy="11" r="6" fill="#c9cfd9"/><circle cx="26" cy="4" r="2.500" fill="#ffd27a"/>',
   trollTooth:'<path fill="#f3e6d3" d="M13 7q13-6 26 0 5 21-15 40Q9 29 13 7z"/><path fill="#d3bfa0" d="M39 7q5 21-15 40 9-20 7-42z"/><path fill="#a14643" d="M13 7q13-6 26 0l1 6q-14-5-28 0z"/>',
+  lantern:'<path fill="none" stroke="#8b849a" stroke-width="3" d="M17 14Q18 2 26 2t9 12"/><path fill="#8b849a" d="M15 12h22l3 6H12zM11 40h30v6H11z"/><path fill="#5b4a3a" d="M14 18h24v22H14z"/><path fill="#ffd27a" d="M18 20h16v18H18z"/><path fill="#ff8a66" d="M26 22q7 8 0 14-7-6 0-14z"/><path fill="#fff3df" d="M26 28q3 4 0 8-3-4 0-8z"/>',
+  deepCrown:'<path fill="#6a5a8a" d="M5 41L3 12l11 12L26 5l12 19 11-12-2 29z"/><path fill="#8f8af0" d="M5 41L3 12l11 12L26 5v36z"/><path fill="#3d3150" d="M5 38h42v8H5z"/><circle cx="26" cy="6" r="4" fill="#a9d3e6"/><circle cx="4" cy="12" r="3" fill="#a9d3e6"/><circle cx="48" cy="12" r="3" fill="#a9d3e6"/><path fill="#c5485e" d="M26 24l5 6-5 6-5-6z"/>',
   dragonScale:'<path fill="#8e2f3f" d="M26 3q20 9 20 23-2 14-20 22Q8 40 6 26 6 12 26 3z"/><path fill="#c5485e" d="M26 3q12 12 0 45Q8 40 6 26 6 12 26 3z"/><path fill="none" stroke="#ffb183" stroke-width="2" d="M26 8v36M14 18q6 6 12 6t12-6M13 29q6 6 13 6t13-6"/>'
 };
 const findIcon = f=>svg(FIND_ART[f]);

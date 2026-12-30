@@ -137,6 +137,9 @@ main{padding-block:16px 48px}
 .crew button,.crew div{background:var(--line);border-radius:8px;min-height:112px;padding:8px 4px;display:grid;justify-items:center;align-content:center;text-align:center;font-weight:700;line-height:1.2}
 .crew svg{width:52px;height:52px}
 .crew small{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+.met{list-style:none;margin:8px 0;padding:0;font-size:16px;color:var(--soft)}
+.met .got{color:var(--ink)}
+#crew .pack svg{width:30px;height:30px}
 .crew .free{background:none;border:2px dashed var(--line);color:var(--soft);font-weight:500}
 .qty{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:10px 0 4px}
 .qty button{background:var(--panel);font-weight:700;padding:0}

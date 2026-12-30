@@ -375,7 +375,7 @@ function waitForOrders(sec){
 }
 
 /* ---------- YOUR TABLE ---------- */
-const treatStock = k=>Object.values(S.treat).includes(k)?treatKeep():0;       // guests leave this many for you
+const treatStock = k=>(Object.values(S.treat).includes(k)?treatKeep():0)+(Object.values(S.pack).includes(k)?partySize():0);       // guests leave this many for you and your party
 function takeTreats(ev){                   // the next one, when the last one is finished
   for(const t in S.treat){
     const k = S.treat[t];
@@ -461,31 +461,50 @@ const MEMBER_KINDS = {
 // The only place that knows what somebody in a party looks like and can do. art and color are for the drawing. Only who asks a wage gets one
 const member = m=>({wage:0,power:0,health:0,ore:0,gold:0,heal:0,...MEMBER_KINDS[m.kind](m)});
 const partyWage = party=>party.reduce((n,m)=>n+member(m).wage,0);
-const partyStat = (party,stat)=>{
-  const sum = party.reduce((n,m)=>n+member(m)[stat],0);
-  return stat==='power'?Math.round(sum*(1+power('partyPower'))):stat==='health'?Math.round(sum*(1+power('partyHealth'))):sum;
+const partyStat = (party,stat,pack={})=>{  // pack = what they eat and drink on the way
+  const sum = party.reduce((n,m)=>n+member(m)[stat],0), extra = Object.values(pack).reduce((n,k)=>n+(PACK[k][stat]||0),0);
+  return stat==='power'?Math.round(sum*(1+power('partyPower')+extra)):stat==='health'?Math.round(sum*(1+power('partyHealth')+extra)):sum+extra;
 };
+const runStat = stat=>partyStat(S.run.party,stat,S.run.pack);
+const packFor = party=>Object.fromEntries(Object.entries(S.pack).filter(([,k])=>party.length&&S.items[k]>=party.length));       // one for everybody, or they go without
+const packText = k=>Object.entries(PACK[k]).map(([stat,x])=>stat==='heal'?`+${x} health after every floor`:`+${pct(x)} ${stat}`).join(', ');
 const isBoss = floor=>floor%5===0;
+const monsterOn = floor=>{const list = deepOf(MONSTERS,floor); return isBoss(floor)?deepOf(BOSSES,floor):list[floor%list.length]};
+const addLoot = (k,n)=>{S.run.loot[k] = (S.run.loot[k]||0)+n};
+const bringsGold = ()=>(1+runStat('gold'))*(1+power('caveGold'));
 function finishFloor(ev){                  // one floor of the expedition is over
   const r = S.run, f = r.floor, luck = ()=>.8+Math.random()*.4;
   ev.floor = true;
-  r.health -= Math.round(floorDamage(f,partyStat(r.party,'power'))*luck());
+  r.health -= Math.round(floorDamage(f,runStat('power'))*luck());
   if(r.health<=0){endRun(ev);return}
   const chest = isBoss(f)?f*10*Math.random():0;
-  r.loot.gold += Math.round((floorGold(f)+chest)*luck()*(1+partyStat(r.party,'gold'))*(1+power('caveGold')));
-  const found = Math.random()<.5?'coal':'ironOre';
-  r.loot[found] += Math.floor(floorOre(f)*(1+partyStat(r.party,'ore'))+Math.random());
-  r.health = Math.min(partyStat(r.party,'health'),r.health+partyStat(r.party,'heal'));
+  addLoot('gold',Math.round((floorGold(f)+chest)*luck()*bringsGold()));
+  for(let i=0;i<lootTimes(f);i++){          // what lies deeper is there in small amounts at first
+    const k = pick(lootOn(f));
+    addLoot(k,Math.floor(floorOre(f-CAVE_LOOT[k])*(1+runStat('ore'))+Math.random()));
+  }
+  r.health = Math.min(runStat('health'),r.health+runStat('heal'));
+  if(f%MEET_EVERY===0)meet(ev);
   look(w=>w.floor&&f>=w.floor,1,ev);
   if(r.party.some(isMe))gainXp(myStyle(),floorXp(f)*(1+power('xp')),ev);
   r.floor++;
-  r.rest = FLOOR_SEC;
+  r.rest = floorSec(r.floor);
 }
-function endRun(ev){                       // they flee home, you keep everything they found
+function meet(ev){                         // something on the way that asks for a skill
+  const r = S.run, f = r.floor, id = pick(Object.keys(MEETINGS)), m = MEETINGS[id];
+  const you = r.party.some(isMe)&&open(m.skill)&&level(m.skill)>=meetLevel(f), ok = you||r.party.some(x=>HEROES[x.id]?.can===id);
+  r.met.push({id,floor:f,ok});
+  if(!ok)return;
+  const loot = m.loot?.(f)||{};
+  for(const k in loot)addLoot(k,k==='gold'?Math.round(loot[k]*bringsGold()):loot[k]);
+  if(m.heal)r.health = Math.min(runStat('health'),r.health+Math.round(runStat('health')*m.heal));
+  if(you)gainXp(m.skill,meetLevel(f)*MEET_XP*(1+power('xp')),ev);
+}
+function endRun(ev){                       // they flee home, or you call them back. You keep everything they found
   const r = S.run, floors = r.floor-1;
   earn(r.loot.gold);
-  for(const k of ['coal','ironOre'])S.items[k] = (S.items[k]||0)+r.loot[k];
-  S.lastRun = {floors,paid:r.paid,loot:r.loot,record:floors>S.bestFloor};
+  for(const k in r.loot)if(k!=='gold')S.items[k] = (S.items[k]||0)+r.loot[k];
+  S.lastRun = {floors,paid:r.paid,loot:r.loot,met:r.met,record:floors>S.bestFloor};
   S.bestFloor = Math.max(S.bestFloor,floors);
   S.run = null;
   ev.run = S.lastRun;
@@ -681,10 +700,24 @@ function sendBack(i){                      // an adventurer goes back to the bar
 }
 function startRun(){                       // into the cave
   if(S.run||!S.party.length)return null;
+  const party = S.party, pack = packFor(party);
+  for(const t in pack)S.items[pack[t]] -= party.length;
   S.stats.parties++;
-  S.run = {party:S.party,paid:partyWage(S.party),floor:1,health:partyStat(S.party,'health'),rest:FLOOR_SEC,loot:{gold:0,coal:0,ironOre:0}};
+  S.run = {party,paid:partyWage(party),floor:1,health:partyStat(party,'health',pack),rest:floorSec(1),loot:{gold:0},pack,met:[]};
   S.party = S.along?[{kind:'me'}]:[];
   return S.run;
+}
+function choosePack(k){                    // a drink or a dish for the party. The same one again takes it out
+  if(!Object.hasOwn(PACK,k)||!open('expedition'))return null;
+  const t = TREATS[k].kind;
+  if(S.pack[t]===k)delete S.pack[t];
+  else S.pack[t] = k;
+  return S.pack;
+}
+function callBack(ev){                     // they come home now, with what they have. Gives the expedition
+  if(!S.run)return null;
+  endRun(ev);
+  return S.lastRun;
 }
 
 /* ---------- TIME ---------- */

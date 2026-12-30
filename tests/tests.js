@@ -227,7 +227,7 @@ test('It waits when something runs out, and goes on by itself',()=>{
 /* ---------- EXPEDITION ---------- */
 about('Expedition');
 const team = (...ids)=>ids.map(hired);       // a party of adventurers
-const walkIn = party=>{S.run = {party,paid:partyWage(party),floor:1,health:partyStat(party,'health'),rest:FLOOR_SEC,loot:{gold:0,coal:0,ironOre:0}}};
+const walkIn = party=>{S.run = {party,paid:partyWage(party),floor:1,health:partyStat(party,'health'),rest:FLOOR_SEC,loot:{gold:0},pack:{},met:[]}};
 test('A party comes back with gold',()=>{
   everythingOpen(20); walkIn(team('drifter','drifter','drifter'));
   const ev = simulate(1800);
@@ -550,7 +550,7 @@ test('A party from an older save is still there, at the table and in the cave',(
   const d = {...copy(OLD_SAVES['1.7']),party:['knight','ghost','miner'],run:{party:['thief','healer','thief'],paid:290,floor:6,health:41,rest:4,loot}};
   S = restore(copy(d));
   same(S.party,team('knight','miner'),'The party you were putting together');
-  same(S.run,{party:team('thief','healer','thief'),paid:290,floor:6,health:41,rest:4,loot},'The party in the cave');
+  same(S.run,{party:team('thief','healer','thief'),paid:290,floor:6,health:41,rest:4,loot,pack:{},met:[]},'The party in the cave');
   const once = copy(S);
   same(fromCode(toCode(S)),once,'Saving and loading again');
   S.guest = S.adventurerIn = 1e9; S.active = null; const gold = S.gold; simulate(3600);
@@ -676,7 +676,7 @@ test('With you the party comes as far as the design says',()=>{
     let n = 0;
     for(let i=0;i<200;i++){
       everythingOpen(l); const none = {...S.xp}; for(const k in none)if(k!=='combat')S.xp[k] = 0;
-      S.wear = {weapon:null,armour:null,jewel:null,...wear}; S.run = {party,paid:0,floor:1,health:partyStat(party,'health'),rest:FLOOR_SEC,loot:{gold:0,coal:0,ironOre:0}};
+      S.wear = {weapon:null,armour:null,jewel:null,...wear}; walkIn(party);
       while(S.run)finishFloor(newEvents());
       n += S.lastRun.floors;
     }
@@ -745,6 +745,48 @@ test('A mage heals the party and earns magic xp',()=>{
 test('What does not go together or make sense in a save is put right',()=>{
   const s = restore({v:2,wear:{weapon:'oakStaff',armour:'ironArmour'},heat:{cooking:1e9,brewing:'hot',fishing:2}});
   same([s.wear,s.items.ironArmour,s.heat],[{weapon:'oakStaff',armour:null,jewel:null},1,{cooking:4}],'After loading');
+});
+
+/* ---------- LONGER EXPEDITIONS ---------- */
+about('Longer expeditions');
+const onFloor = (floor,party,pack={})=>{walkIn(party); Object.assign(S.run,{floor,pack,health:9999,rest:floorSec(floor)})};
+test('Every floor takes longer than the one before',()=>{
+  everythingOpen(1); same([1,2,3,21].map(f=>floorSec(f)/FLOOR_SEC),[1,1.5,2,11],'Times the first floor');
+  onFloor(4,team('champion')); simulate(floorSec(4)-.01); same(S.run.floor,4,'Just before the end'); simulate(.02); same([S.run.floor,Math.round(S.run.rest)],[5,floorSec(5)],'The next floor');
+});
+test('Rare ore only lies deep in the cave, and all of it comes home',()=>{
+  const seen = f=>{const all = {}; for(let i=0;i<300;i++){everythingOpen(1); onFloor(f,team('champion','champion','champion')); finishFloor(newEvents()); for(const k in S.run.loot)all[k] = true} return Object.keys(all).sort().join()};
+  same([seen(7),seen(8),seen(20)],['coal,gold,ironOre','coal,gold,ironOre,silverOre','coal,gold,goldOre,ironOre,moonstone,silverOre'],'Found');
+  everythingOpen(1); onFloor(20,team('drifter')); S.run.loot = {gold:50,moonstone:3,oakLogs:4}; same(callBack(newEvents()).floors,19,'Floors');
+  same([S.run,S.gold,S.items.moonstone,S.items.oakLogs],[null,50,3,4],'At home'); refused(()=>callBack(newEvents()),'Calling nobody back');
+});
+test('On the way you need the level, and have to be there yourself',()=>{
+  const go = (l,party)=>{const met = {}; for(let i=0;i<80;i++){everythingOpen(l); onFloor(6,party); const xp = {...S.xp}; finishFloor(newEvents()); const m = S.run.met[0]; met[m.id] = [m.ok,SKILLS.some(s=>s.id===MEETINGS[m.id].skill&&S.xp[s.id]>xp[s.id])]} return Object.keys(MEETINGS).map(id=>met[id])};
+  same(go(12,[ME]),[[true,true],[true,true],[true,true],[true,true]],'With the level');
+  same(go(11,[ME]),[[false,false],[false,false],[false,false],[false,false]],'One level too low');
+  same(go(99,team('miner')),[[true,false],[false,false],[false,false],[false,false]],'A miner without you');
+});
+test('Something lies on the way after every third floor only, and always gives something',()=>{
+  for(const f of [1,2,4,5]){everythingOpen(99); onFloor(f,[ME]); finishFloor(newEvents()); same(S.run.met,[],`After floor ${f}`)}
+  for(let f=3;f<=99;f+=3)for(const id in MEETINGS){const m = MEETINGS[id], loot = m.loot?.(f); check(m.heal||Object.entries(loot).every(([k,n])=>(k==='gold'||ITEMS[k])&&Number.isInteger(n)&&n>0),`Floor ${f}, ${id}: ${show(loot)}`)}
+});
+test('The party takes one for everybody, or goes without',()=>{
+  everythingOpen(1); refused(()=>choosePack('firewood'),'Firewood for dinner'); choosePack('cider'); choosePack('applePie'); same(S.pack,{drink:'cider',dish:'applePie'},'Your choice');
+  Object.assign(S.items,{cider:3,applePie:1}); S.party = team('knight','knight'); const plain = [partyStat(S.party,'power'),partyStat(S.party,'health')];
+  startRun(); same([S.run.pack,S.items.cider,S.items.applePie],[{drink:'cider'},1,1],'What they took'); same([runStat('power'),runStat('health')],[Math.round(plain[0]*(1+PACK.cider.power)),plain[1]],'What it does');
+  same(fromCode(toCode(S)).run.pack,{drink:'cider'},'After saving'); choosePack('cider'); same(S.pack,{dish:'applePie'},'After choosing it again');
+  S.unlocked.expedition = false; refused(()=>choosePack('cider'),'Before the expeditions');
+});
+test('Everything you can serve can also go along, and helps',()=>{
+  same(Object.keys(PACK).sort(),Object.keys(TREATS).sort(),'The list');
+  for(const k in PACK)check(Object.values(PACK[k]).every(x=>x>0)&&packText(k),k+' does nothing');
+});
+test('Guests leave enough for the party',()=>{
+  everythingOpen(1); S.claimed = {}; S.glasses = 9; S.items = {cider:5,water:99}; choosePack('cider'); simulate(3600); same(S.items.cider,PARTY_SIZE,'Cider left');
+});
+test('An expedition with nonsense in it is put right',()=>{
+  const s = restore({v:2,pack:{drink:'applePie',dish:'__proto__'},run:{party:['knight'],floor:3,rest:1e9,health:9,loot:{gold:5,moonstone:'x',ghost:3},pack:{drink:7,dish:'applePie'},met:[{id:'ghost'},{id:'ore',floor:3,ok:1},4,null]}});
+  same([s.pack,s.run.rest,s.run.loot,s.run.pack,s.run.met],[{},floorSec(3),{gold:5,moonstone:0},{dish:'applePie'},[{id:'ore',floor:3,ok:false}]],'After loading');
 });
 
 /* ---------- LEVEL LABELS ---------- */

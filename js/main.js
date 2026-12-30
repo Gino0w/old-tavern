@@ -50,7 +50,7 @@ function tick(){                           // runs ten times per second
     S.potFound = true;
     news('A pot for the back of the stove','At the bottom of a cupboard you find a heavy old pot. Put a dish in it, and it simmers by itself while you do something else, also when you are away. It is slow, but it never gets tired. You find it at the top of the Cooking screen.',svg(slowPotArt(true)));
   }
-  if($('floorB')&&S.run)$('floorB').style.width = Math.max(0,1-S.run.rest/FLOOR_SEC)*100+'%';
+  if($('floorB')&&S.run)$('floorB').style.width = Math.max(0,1-S.run.rest/floorSec(S.run.floor))*100+'%';
   checkUnlocks();
 }
 
@@ -123,6 +123,12 @@ function choosePiece(f){                   // buy it when it is not yours yet, a
 function sendParty(){
   if(!startRun())return;
   log('Your party walks into the cave.');
+  update();
+}
+function callHome(){
+  const ev = newEvents();
+  if(!callBack(ev))return;
+  handleEvents(ev);
   update();
 }
 function biggerStore(s){                   // from the screen of a skill or from the stock
@@ -198,6 +204,8 @@ $('list').onclick = e=>{                   // each button says what it does in a
   else if(d.invite){hire(d.invite); update()}
   else if(d.remove){sendBack(+d.remove); update()}
   else if('send' in d)sendParty();
+  else if('callback' in d)callHome();
+  else if(d.pack){choosePack(d.pack); update()}
   else if('join' in d){joinParty(); update()}
   else if(d.robe){const cost = buyRobe(d.robe); if(cost){log(`A ${ITEMS[d.robe].name.toLowerCase()} bought for ${fmt(cost)} gold. Put it on under Character.`); update()}}
   else if(d.puton){if(S.wear[WEAR[d.puton].slot]===d.puton)takeOff(WEAR[d.puton].slot);else wearItem(d.puton); update()}
