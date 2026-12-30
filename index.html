@@ -139,6 +139,8 @@
 <dialog id="changes" aria-labelledby="changesT"><h2 id="changesT" tabindex="-1" autofocus>What's new</h2><p id="changesV"></p><div id="changesL"></div><button class="go" id="changesOk">Close</button></dialog>
 <div id="toast" role="status"></div>
 <div id="update" role="status" hidden><span>There is a new version of the game. Your progress stays.</span><button class="go" id="updateBtn">Load it</button></div>
+<div id="saveFail" role="status" hidden><span>This browser does not let the game save. Make a save code before you leave, or you lose your progress.</span><button class="go" id="saveFailBtn">Make a save code</button></div>
+<dialog id="twice" aria-labelledby="twiceT"><h2 id="twiceT">You are playing in another tab</h2><p style="margin:12px 0 18px">The game can only be open once, or the tabs save over each other. This one has stopped, and nothing is lost.</p><button class="go" id="twiceBtn">Play here instead</button></dialog>
 <dialog id="back" aria-labelledby="backT"><h2 id="backT">Welcome back</h2><ul id="backL"></ul><button class="go" id="backOk">Keep playing</button></dialog>
 
 <!-- The order matters: each file uses things from the files above it. Raise ?v= with every update, also in wiki.html, so browsers never mix old and new files -->

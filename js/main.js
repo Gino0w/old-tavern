@@ -12,7 +12,16 @@ function checkUnlocks(){                   // opens the next place, one pop-up a
   showNews();
   render(); save();
 }
+let failSeen = false;                      // you made a save code after the warning that saving does not work
+function checkSaving(){                    // false when another tab is playing, then this one stops
+  $('saveFail').hidden = saveProblem!=='failed'||failSeen;
+  if(saveProblem!=='failed')failSeen = false;
+  if(!playedElsewhere())return true;
+  if(!$('twice').open){all('dialog[open]').forEach(d=>d.close()); $('twice').showModal()}
+  return false;
+}
 function tick(){                           // runs ten times per second
+  if(!checkSaving())return;
   const now = Date.now(), sec = Math.min(Math.max(0,(now-S.savedAt)/1000),maxOffline());
   S.savedAt = now;
   const ev = simulate(sec);
@@ -189,6 +198,8 @@ $('list').onclick = e=>{                   // each button says what it does in a
   else if(d.invite){hire(d.invite); update()}
   else if(d.remove){sendBack(+d.remove); update()}
   else if('send' in d)sendParty();
+  else if('join' in d){joinParty(); update()}
+  else if(d.puton){if(S.wear[WEAR[d.puton].slot]===d.puton)takeOff(WEAR[d.puton].slot);else wearItem(d.puton); update()}
   else if('look' in d)openMe();
 };
 $('wood').onclick = e=>{
@@ -214,6 +225,16 @@ $('newsOk').onclick = ()=>$('news').close();
 $('backOk').onclick = ()=>$('back').close();
 $('changesBtn').onclick = ()=>{showChanges(); $('changes').showModal()};
 $('changesOk').onclick = ()=>$('changes').close();
+
+$('twice').oncancel = e=>e.preventDefault();
+$('twiceBtn').onclick = ()=>location.reload();
+$('saveFailBtn').onclick = ()=>{
+  failSeen = true;
+  openTab('home');
+  $('code').closest('details').open = true;
+  $('exp').click();
+  $('code').scrollIntoView({block:'center'});
+};
 
 // save code, start over and the test version
 const saveMessage = t=>setText($('saveMsg'),t);
@@ -263,6 +284,7 @@ document.addEventListener('visibilitychange',lookForUpdate);
 
 /* ---------- START ---------- */
 function start(d){
+  claimSave();                             // from now on this tab is the one that plays
   const saved = d&&d.v===2?d:load()||firstGame();
   S = restore(saved);
   buildList();

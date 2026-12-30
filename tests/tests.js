@@ -577,7 +577,7 @@ function robot(hours){                     // plays by itself and writes down wh
     if(open('shop')){
       for(const t in SHOP)if((!SHOP[t].unlock||open(SHOP[t].unlock))&&(t==='glass'?S.glasses<storeMax('rack'):!hasTool(t))&&pay(SHOP[t].price))S[ownedKey(t)]++;
       for(const t in ITEMS)if(ITEMS[t].sellPrice&&!t.endsWith('Bar')&&S.items[t]>=(S.gold<60?20:40)){const n = Math.floor(S.items[t]/2); S.items[t] -= n; earn(n*ITEMS[t].sellPrice)}
-      for(const s in STORES){const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
+      for(const s in STORES){if(s==='hides'&&!open('combat'))continue; const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
       const plan = plansOnSale()[0];
       if(plan&&S.gold>plan.cost+500&&pay(plan.cost))S.plans[plan.id] = true;
     }
@@ -606,6 +606,97 @@ let newReport = null;
 test('A robot plays 10 hours and ends up exactly where it did before',()=>{
   newReport = robot(10);
   newReport.forEach((now,i)=>{for(const k in now)same(now[k],LONG_GAME[i]?.[k],`Hour ${i+1}, ${k}`)});
+});
+
+/* ---------- COMBAT AND WHAT YOU WEAR ---------- */
+about('Combat and what you wear');
+const ME = {kind:'me'};
+test('A fight gives xp, gold and a hide',()=>{
+  everythingOpen(1); same(beginAction('caveRats')?.id,'caveRats','The fight');
+  const ev = simulate(60);
+  same([S.xp.combat,S.gold,S.items.smallHide,ev.fightGold],[200,20,10,20],'After ten fights');
+  same(fightsWon(),10,'Fights won');
+});
+test('You keep fighting and learning when the hide rack is full',()=>{
+  for(const boy of [false,true]){
+    everythingOpen(1); S.items.smallHide = 50; S.plans.boy = boy; beginAction('caveRats'); simulate(60);
+    same([S.active,S.items.smallHide,S.xp.combat],['caveRats',50,200],`With a full rack${boy?" and the grocer's boy":''}`);
+  }
+});
+test('Combat to level 99 takes about 44 hours without bonuses',()=>{
+  let hours = 0;
+  for(let l=1;l<99;l++){
+    const best = Math.max(...skillOf('combat').actions.filter(a=>a.lvl<=l).map(a=>a.xp/a.sec));
+    hours += (xpFor(l+1)-xpFor(l))/best/3600;
+  }
+  near(hours,44,.1,'Hours');
+});
+test('You only wear what you have and are good enough for',()=>{
+  everythingOpen(1); refused(()=>wearItem('sword'),'A sword you do not have');
+  S.items.sword = S.items.goldRing = S.items.berries = 1;
+  refused(()=>wearItem('sword'),'A sword at combat level 1'); refused(()=>wearItem('berries'),'Berries'); refused(()=>takeOff('weapon'),'Taking off nothing');
+  same(wearItem('goldRing'),'goldRing','A ring');
+  S.xp.combat = xpFor(5); same(wearItem('sword'),'sword','A sword at combat level 5');
+  same([S.items.sword,S.items.goldRing,S.wear],[0,0,{weapon:'sword',armour:null,jewel:'goldRing'}],'What you wear is out of your stock');
+  S.unlocked.combat = false; S.items.silverRing = 1; refused(()=>wearItem('silverRing'),'Before you can fight');
+});
+test('Something new goes on, and the old one goes back to your stock',()=>{
+  everythingOpen(20); S.items.sword = S.items.steelSword = 1; wearItem('sword'); wearItem('steelSword');
+  same([S.wear.weapon,S.items.sword,S.items.steelSword],['steelSword',1,0],'After swapping');
+  same(takeOff('weapon'),'steelSword','Taken off'); same([S.wear.weapon,S.items.steelSword],[null,1],'After taking it off');
+});
+test('Adventurers never buy what you wear, or the last one that is better',()=>{
+  everythingOpen(99); S.items.sword = 2; S.items.steelSword = 1; adventurer(newEvents());
+  same([S.items.sword,S.items.steelSword],[1,1],'They buy only the spare sword'); adventurer(newEvents());
+  same([S.items.sword,S.items.steelSword],[1,1],'Nothing is left to buy');
+  wearItem('steelSword'); adventurer(newEvents());
+  same([S.items.sword,S.wear.weapon],[0,'steelSword'],'The old sword is for sale now');
+});
+test('A better weapon makes you fight faster, and nothing else',()=>{
+  everythingOpen(65); const fight = duration(ACT.goblins), chop = duration(ACT.firewood);
+  S.items.moonstoneBlade = 1; wearItem('moonstoneBlade');
+  check(duration(ACT.goblins)<fight,'You do not fight faster'); same(duration(ACT.firewood),chop,'Chopping');
+});
+test('You go along for free, keep your work and earn combat xp',()=>{
+  everythingOpen(1); same(joinParty(),[ME],'The party'); refused(joinParty,'Joining twice');
+  startRun(); beginAction('firewood'); simulate(600);
+  check(S.lastRun.floors>0&&S.lastRun.paid===0,'You did not clear a floor for free');
+  let xp = 0; for(let f=1;f<=S.lastRun.floors;f++)xp += floorXp(f);
+  same(S.xp.combat,xp,'Combat xp'); same(S.made.firewood,50,'You keep chopping until the shed is full');
+  same(S.party,[ME],'You are ready for the next one');
+  same(sendBack(0),ME,'Staying home'); same([S.along,S.party],[false,[]],'At home');
+});
+test('With you there is room for two adventurers, without you for three',()=>{
+  everythingOpen(99); S.claimed = {}; S.gold = 1e5; S.waiting = {drifter:3}; joinParty();
+  hire('drifter'); hire('drifter'); refused(()=>hire('drifter'),'A third adventurer');
+  sendBack(0); check(hire('drifter'),'No third adventurer without you'); refused(joinParty,'Joining a full party');
+});
+test('With you the party comes as far as the design says',()=>{
+  const average = (l,wear,party)=>{
+    let n = 0;
+    for(let i=0;i<200;i++){
+      everythingOpen(l); const none = {...S.xp}; for(const k in none)if(k!=='combat')S.xp[k] = 0;
+      S.wear = {weapon:null,armour:null,jewel:null,...wear}; S.run = {party,paid:0,floor:1,health:partyStat(party,'health'),rest:FLOOR_SEC,loot:{gold:0,coal:0,ironOre:0}};
+      while(S.run)finishFloor(newEvents());
+      n += S.lastRun.floors;
+    }
+    return n/200;
+  };
+  const alone = average(1,{},[ME]), later = average(65,{weapon:'moonstoneBlade',armour:'moonstoneArmour'},[ME]);
+  check(alone>=1&&alone<=3,`Alone at level 1: floor ${alone}`);
+  check(later>=11&&later<=16,`Alone at level 65: floor ${later}`);
+});
+test('What you wear and going along are saved, and nonsense is not',()=>{
+  everythingOpen(20); S.items.sword = S.items.amulet = 1; wearItem('sword'); wearItem('amulet'); joinParty(); startRun();
+  const kept = d=>[d.wear,d.along,d.party,d.run,d.items.sword]; same(kept(fromCode(toCode(S))),copy(kept(S)),'After a save code');
+  const s = restore({v:2,wear:{weapon:'ironArmour',armour:'__proto__',jewel:7},along:'yes',party:[ME,{kind:'me'},'knight']});
+  same([s.wear,s.along,s.party],[{weapon:null,armour:null,jewel:null},false,[ME,...team('knight')]],'After nonsense');
+});
+test('An old save can fight at the next moment, and loses nothing',()=>{
+  S = restore(copy(OLD_SAVES['1.7'])); const before = [S.gold,characterLevel(),S.party.length];
+  S.unlocked.expedition = true; while(nextUnlock()&&nextUnlock()!=='combat')S.unlocked[nextUnlock()] = true;
+  same(openNextPlace(),'combat','What opens'); same([S.gold,characterLevel(),level('combat')],[before[0],before[1],1],'Gold, reputation and combat level');
+  check(S.along===S.party.some(isMe),'You are in the party');
 });
 
 /* ---------- LEVEL LABELS ---------- */

@@ -40,12 +40,12 @@ const TAB_NAMES = {home:'Tavern',character:'Character',stock:'Stock',quests:'Que
 const TAB_COLORS = {
   home:'#f0cfa4', character:'#e9a58c', stock:'#d9a877',
   chopping:'#d2965f', foraging:'#93c265', fishing:'#5fb4dc', mining:'#93b4d0',
-  brewing:'#f0aa3e', smithing:'#ee7a55', cooking:'#e08fa5',
+  brewing:'#f0aa3e', smithing:'#ee7a55', cooking:'#e08fa5', combat:'#e2737a',
   quests:'#e3c9a2', shop:'#ffd27a', table:'#e8b07a', room:'#d98f6a', garden:'#a9cf6a', collection:'#8fc7c0', expedition:'#b79ad6'
 };
 const MENU = [
   ['Tavern',['home','character','shop','quests','garden','table','room','collection','stock']],
-  ['Skills',['chopping','foraging','fishing','mining','brewing','cooking','smithing']],
+  ['Skills',['chopping','foraging','fishing','mining','brewing','cooking','smithing','combat']],
   ['Cave',['expedition']]
 ];
 const TAB_NEEDS = {table:()=>open('brewing'),collection:()=>open('foraging'),garden:()=>gardenOpen(),room:()=>roomOpen()};     // these only show up in the menu when this is true
@@ -126,12 +126,13 @@ function goalText(){
   if(open('expedition')&&!S.stats.parties&&!S.run&&heroKnown('drifter'))return waitingTotal()||S.party.length
     ?'An adventurer is waiting at the bar. Pay the wage under Expedition and send out your first party.'
     :'Next goal: sell berry beer. Adventurers like it, and one of them will stay for your expedition.';
+  if(open('combat')&&!fightsWon()&&S.active!=='caveRats')return 'You can fight monsters yourself now. Pick one under Combat.';
   if(!S.barrel&&level('brewing')>=12)return `Next goal: an old barrel for ${barrel.price} gold, to make wine.`;
   const plan = plansOpen()&&plansOnSale()[0];
   if(plan&&S.gold>=plan.cost)return `You have enough gold for a big plan: ${lowerFirst(plan.name)}. Look in the shop, under Big plans.`;
   const hero = nextHero();
   if(hero)return `Next goal: reputation ${hero.reputation}, so a ${hero.name.toLowerCase()} comes by. All your xp counts.`;
-  const store = Object.keys(STORES).filter(nextSize).sort((a,b)=>S.store[a]-S.store[b])[0];
+  const store = Object.keys(STORES).filter(s=>s!=='hides'&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];
   if(plan)return `Next goal: save ${fmt(plan.cost)} gold for ${lowerFirst(plan.name)}, one of your big plans.`;
   return store?`Next goal: save ${fmt(nextSize(store).cost)} gold for a bigger ${STORES[store].name.toLowerCase()}.`:'';
 }
@@ -196,7 +197,7 @@ function addAway(ev,sec){
   away.sec += sec;
   away.capped = away.capped||capped;
   for(const part of ['made','arrived'])for(const k in ev[part])t[part][k] = (t[part][k]||0)+ev[part][k];
-  for(const k of ['sold','gold','doubled','kept','treats','grown','pot','extra','extraGold'])t[k] += ev[k];
+  for(const k of ['fightGold','sold','gold','doubled','kept','treats','grown','pot','extra','extraGold'])t[k] += ev[k];
   for(const k of ['perks','finds','orders'])t[k].push(...ev[k]);
   Object.assign(t.levels,ev.levels);
   Object.assign(t.stars,ev.stars);
@@ -206,6 +207,7 @@ function welcomeBack({ev,sec,capped}){
   const r = [];
   for(const k in ev.made)r.push(`${fmt(ev.made[k])}× ${(ITEMS[k]||GEAR[k]).name.toLowerCase()} gained`);
   if(ev.sold)r.push(`${fmt(ev.sold)} guests served: ${fmt(ev.gold)} gold earned`);
+  if(ev.fightGold)r.push(`You won ${fmt(ev.fightGold)} gold in fights`);
   for(const k in ev.arrived)r.push(`${ev.arrived[k]}× ${HEROES[k].name.toLowerCase()} came to the bar`);
   for(const id in ev.levels)r.push(`Level ${ev.levels[id]} in ${skillName(id)}`);
   for(const x of ev.perks)r.push(`New perk. ${perkText(x)}`);

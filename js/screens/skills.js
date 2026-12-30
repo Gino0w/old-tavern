@@ -2,7 +2,7 @@
 
 /* ---------- THINGS THAT ARE DRAWN ONCE ---------- */
 const WOOD_NAMES = {firewood:'Firewood',birchLogs:'Birch',pineLogs:'Pine',oakLogs:'Oak',walnutLogs:'Walnut',chestnutLogs:'Chestnut',yewLogs:'Yew',ancientLogs:'Ancient oak',any:'Any'};
-const TAB_STORES = {chopping:['wood'],foraging:['pantry'],fishing:['fish'],mining:['forge'],smithing:['forge'],brewing:['basin','cellar'],cooking:['kitchen']};
+const TAB_STORES = {chopping:['wood'],foraging:['pantry'],fishing:['fish'],mining:['forge'],smithing:['forge'],brewing:['basin','cellar'],cooking:['kitchen'],combat:['hides']};
 const storeCard = id=>`<div class="store" data-store="${id}"><b>${STORES[id].name}</b><span></span><div class="bar"><i></i></div><p></p><button class="go" data-bigger="${id}"></button></div>`;
 $('wood').innerHTML = '<b>Wood to use</b>'+Object.entries(WOOD_NAMES).map(([k,n])=>
   `<button data-wood="${k}">${icon(k==='any'?'firewood':k)}<span>${n}<small></small></span></button>`).join('');
@@ -10,7 +10,7 @@ $('potD').innerHTML = skillOf('cooking').actions.filter(a=>!a.later).map(a=>
   `<button data-pot="${a.id}">${icon(outOf(a))}<span>${a.name}<small></small></span></button>`).join('');
 
 /* ---------- SKILL SCREEN ---------- */
-const actionRow = a=>`<div class="rec" data-a="${a.id}">${a.later?svg(ITEM_ART.bowl('#8a4a35')):icon(outOf(a))}`
+const actionRow = a=>`<div class="rec" data-a="${a.id}">${a.later?svg(ITEM_ART.bowl('#8a4a35')):actionIcon(a)}`
   +`<div><b>${a.name}</b> <span class="lvBox"></span><p></p></div><button class="go" data-go="${a.id}"></button></div>`;
 
 function ingredientsText(a){               // 14/2 = you have 14 and need 2
@@ -30,10 +30,12 @@ function actionText(a,locked){             // the small lines below the name of 
   const out = outOf(a), n = amountOf(a,out), needs = ingredientsText(a);
   const price = ITEMS[out]&&paidFor(out), chance = doubleChance(a), extra = power('yield',a.skill.id);
   const facts = [`${fmt(+duration(a).toFixed(1))} sec`,`${xpOf(a)} xp`];
-  if(n>1||!needs)facts.unshift(n+'×');
+  if(a.gold)facts.push(a.gold+' gold');
+  else if(n>1||!needs)facts.unshift(n+'×');
   if(price)facts.push(price+' gold');
   const rows = [facts.join(' · ')];
   if(needs)rows.unshift(needs);
+  if(a.skill.fights)rows.push('Leaves behind: '+ITEMS[out].name.toLowerCase());
   if(GEAR[out])rows.push(GEAR[out].text);
   if(chance&&!locked)rows.push(`<span class="dbl">${chance}% chance of double</span>`);
   if(a.skill.id==='fishing'&&!locked)rows.push(`${pct(rubbishChance())} chance of rubbish instead`);
@@ -76,6 +78,7 @@ function showPerks(){                      // what this skill gives to the other
 }
 function storeNote(s,used){                // the small line in the card of a store
   if(s==='rack')return '';
+  if(s==='hides')return used<storeMax(s)||planOf('extra')?'':'Full. You leave hides behind, but you still learn.';
   if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?"Full. The grocer's boy buys what you gather extra.":'Full. Use or sell something, or make it bigger.';
   if(S.dirty&&!used)return `${S.dirty===1?'1 glass is':fmt(S.dirty)+' glasses are'} dirty. Fetch water, or nobody can drink.`;
   return '';

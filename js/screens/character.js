@@ -1,11 +1,29 @@
 /* SCREENS, CHARACTER: your own character, and the pop-up where you choose a name and a look. */
 
 /* ---------- THE SCREEN ---------- */
-const characterList = ()=>'<div class="slot me" id="meCard"></div>';
+const wearRow = k=>`<div class="rec" data-wear="${k}">${icon(k)}<div><b>${ITEMS[k].name}</b> <span class="lvBox"></span><p><span class="fx">${wearText(k)}</span><span class="st"></span></p></div><button class="go" data-puton="${k}"></button></div>`;
+const characterList = ()=>'<div class="slot me" id="meCard"></div><p class="hint" id="wearHint"></p><div class="part" id="wearList">'
+  +Object.entries(SLOTS).map(([slot,name])=>`<h2>${name}</h2>`+WEAR_ORDER.filter(k=>WEAR[k].slot===slot).map(wearRow).join('')).join('')+'</div>';
+function showWear(){
+  const fights = open('combat');
+  setText($('wearHint'),fights?'The smith makes everything you can wear. What you wear is not for sale, and adventurers leave the last one of anything better for you.':'You can wear a weapon, armour and a jewel when you can fight. That comes together with the expeditions.');
+  $('wearList').hidden = !fights;
+  if(fights)all('[data-wear]').forEach(row=>{
+    const k = row.dataset.wear, w = WEAR[k], on = S.wear[w.slot]===k, have = S.items[k]||0, ready = level('combat')>=w.lvl, b = row.querySelector('button'), a = makerOf(k);
+    row.classList.toggle('on',on);
+    row.classList.toggle('lock',!on&&!have);
+    setHtml(row.querySelector('.lvBox'),w.lvl>1?levelLabel('combat',w.lvl,'Combat level '+w.lvl):'');
+    setText(row.querySelector('.st'),on?'You wear this':have?`${fmt(have)} in stock`:`None yet. Made at smithing level ${a.lvl}`);
+    setText(b,on?'Take off':ready?'Wear':'Locked');
+    b.disabled = !on&&(!ready||!have);
+  });
+}
 function showMe(){
-  const x = totalXp(), l = characterLevel();
+  const x = totalXp(), l = characterLevel(), me = member({kind:'me'});
+  showWear();
   setHtml($('meCard'),`${meIcon(S.me)}<div><h2>${S.me.name||'No name yet'}</h2><p>Reputation ${l}</p><div class="bar"><i style="width:${levelWidth(x,l,CHARACTER_FACTOR)}"></i></div>`
     +`<p>${l>=MAX_LEVEL?'This is the highest reputation.':`${fmt(Math.max(0,xpFor(l+1)*CHARACTER_FACTOR-x))} xp to reputation ${l+1}. All your skills count.`}</p>`
+    +(open('combat')?`<p>On an expedition: power ${me.power} · health ${me.health}</p>`:'')
     +'<button class="go" data-look>Change name or look</button></div>');
 }
 

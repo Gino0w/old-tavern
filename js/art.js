@@ -30,6 +30,23 @@ wine:c=>`<path fill="${c}" d="M20 4h10v13q8 4 8 12v17H12V29q0-8 8-12z"/><path fi
 bowl:c=>`<path fill="none" stroke="#fff6" stroke-width="3" d="M19 14q-4-5 0-10M31 14q-4-5 0-10"/><path fill="#8a5240" d="M5 24h42q-2 20-21 20T5 24z"/><ellipse cx="26" cy="24" rx="21" ry="6" fill="${c}"/>`,
 };
 
+Object.assign(ITEM_ART,{                   // what you wear, and what monsters leave behind
+armour:c=>`<path fill="${c}" d="M15 6q11 8 22 0l10 7-5 11-4-2v22q-12 6-24 0V22l-4 2-5-11z"/><path fill="#0002" d="M26 10q6 0 11-4l10 7-5 11-4-2v22q-6 3-12 3z"/><path fill="none" stroke="#38202f" stroke-opacity=".4" stroke-width="2" d="M14 33q12 5 24 0M26 11v35"/><circle cx="26" cy="21" r="3" fill="#ffd27a"/>`,
+hide:c=>`<path fill="${c}" d="M17 5l9 5 9-5 1 10 11 3-6 10 6 12-12 1-9 6-9-6-12-1 6-12-6-10 11-3z"/><path fill="#fff2" d="M20 15q6-3 12 0l4 13-4 9q-6 3-12 0l-4-9z"/>`,
+silk:c=>`<path fill="#8a5240" d="M13 5h26v6H13zM13 40h26v6H13z"/><path fill="${c}" d="M17 11h18l4 14-4 15H17l-4-15z"/><path stroke="#8b849a" stroke-width="1.500" d="M15 18l22 5M13 25l25 5M15 32l21 4"/><path fill="none" stroke="${c}" stroke-width="2" d="M36 37q12-2 9 9"/>`
+});
+const MONSTER_ART = {
+caveRats:'<path fill="none" stroke="#c98a8a" stroke-width="3" stroke-linecap="round" d="M40 36q10 0 8-14"/><path fill="#8b7467" d="M4 34q6-14 18-14 20 0 21 14-1 8-12 8H16Q6 42 4 34z"/><circle cx="19" cy="20" r="6" fill="#8b7467"/><circle cx="19" cy="20" r="3" fill="#c98a8a"/><circle cx="13" cy="30" r="2.500" fill="#ff8a66"/><path stroke="#f3e6d3" stroke-width="1.500" d="M5 35l-4 2M6 37l-3 4"/>',
+bats:'<path fill="#5b4a6e" d="M26 24Q18 8 2 12q6 6 4 18 8-4 11 4 5-3 9 6 4-9 9-6 3-8 11-4-2-12 4-18-16-4-24 12z"/><path fill="#3d3150" d="M20 14l3 5h6l3-5 2 12q-1 11-8 12-7-1-8-12z"/><circle cx="23" cy="25" r="2" fill="#ffd27a"/><circle cx="29" cy="25" r="2" fill="#ffd27a"/><path fill="#fff" d="M23 31h2l-1 4zM27 31h2l-1 4z"/>',
+giantSpiders:'<path fill="none" stroke="#3a2a33" stroke-width="3" stroke-linecap="round" d="M20 24L8 14 3 24M19 29L6 27 2 37M20 33l-9 5-1 9M32 24l12-10 5 10M33 29l13-2 4 10M32 33l9 5 1 9"/><circle cx="26" cy="20" r="12" fill="#4d3a47"/><circle cx="26" cy="34" r="8" fill="#3a2a33"/><path fill="#c5485e" d="M26 12l4 6-4 6-4-6z"/><circle cx="23" cy="35" r="1.800" fill="#ff8a66"/><circle cx="29" cy="35" r="1.800" fill="#ff8a66"/>',
+goblins:'<path fill="#6f9a52" d="M14 20L1 13l9 16zM38 20l13-7-9 16z"/><path fill="#7fae62" d="M12 20q2-14 14-14t14 14q1 16-14 22Q11 36 12 20z"/><circle cx="20" cy="22" r="4" fill="#ffd27a"/><circle cx="32" cy="22" r="4" fill="#ffd27a"/><circle cx="21" cy="22" r="1.500" fill="#38202f"/><circle cx="31" cy="22" r="1.500" fill="#38202f"/><path fill="#5a7f42" d="M24 24h4l2 6h-8z"/><path fill="#38202f" d="M19 33h14q-7 6-14 0z"/><path fill="#fff" d="M21 33h3l-1.500 3zM28 33h3l-1.500 3z"/>',
+wolves:'<path fill="#7d7a86" d="M9 4l10 9h14L43 4l1 22-9 10-9 11-9-11-9-10z"/><path fill="#a9a6b3" d="M17 25h18l-3 11-6 9-6-9z"/><path fill="#5f5c68" d="M12 9l5 6-4 4zM40 9l-5 6 4 4z"/><path fill="#ffd27a" d="M15 21l7 3-5 2zM37 21l-7 3 5 2z"/><path fill="#38202f" d="M22 38h8l-4 5z"/>',
+caveTrolls:'<path fill="#6f8a6a" d="M7 22Q8 4 26 4t19 18l3 8-6 1q-2 15-16 16Q12 46 10 31l-6-1z"/><path fill="#55704f" d="M12 17q14-6 28 0v4q-14-4-28 0z"/><circle cx="19" cy="23" r="2.500" fill="#ffd27a"/><circle cx="33" cy="23" r="2.500" fill="#ffd27a"/><path fill="#8aa583" d="M21 24h10l2 8H19z"/><path fill="#38202f" d="M16 35h20v4H16z"/><path fill="#fff3df" d="M17 39l2-9 3 9zM30 39l3-9 2 9z"/>',
+wraiths:'<path fill="#6a5a8a" d="M26 3q17 3 16 26l4 18-8-4-5 5-7-5-7 5-5-5-8 4 4-18Q9 6 26 3z"/><path fill="#241b33" d="M26 11q10 2 9 14t-9 13q-9-1-9-13t9-14z"/><circle cx="22" cy="24" r="2.500" fill="#a9d3e6"/><circle cx="30" cy="24" r="2.500" fill="#a9d3e6"/>',
+dragonWhelps:'<path fill="#ffd27a" d="M14 14L8 1l12 9zM38 14l6-13-12 9z"/><path fill="#c5485e" d="M11 20q2-12 15-12t15 12l-5 12-3 11q-7 5-14 0l-3-11z"/><path fill="#8e2f3f" d="M19 31h14l-1 11q-6 4-12 0z"/><path fill="#ffd27a" d="M15 20l8 3-6 3zM37 20l-8 3 6 3z"/><circle cx="23" cy="37" r="1.500" fill="#38202f"/><circle cx="29" cy="37" r="1.500" fill="#38202f"/><path fill="#ffb183" d="M24 9h4l-2 9z"/>'
+};
+const actionIcon = a=>ACT[a.id].skill.fights?svg(MONSTER_ART[a.id]):icon(outOf(a));
+
 /* ---------- TOOLS AND GEAR ---------- */
 const pickaxeArt = metal=>`<path stroke="#8a5240" stroke-width="5" stroke-linecap="round" d="M13 45L33 15"/><path fill="${metal}" d="M12 14Q32 0 47 26q-9-10-16-11T12 14z"/>`;
 const axeArt = (blade,edge)=>`<path stroke="#8a5240" stroke-width="5" stroke-linecap="round" d="M14 45L34 9"/><path fill="${blade}" d="M27 10l12-6q11 8 9 21-9-3-17 1l-9-6z"/><path fill="${edge}" d="M39 4q11 8 9 21l-4-1Q46 13 39 4z"/>`;
@@ -89,7 +106,7 @@ const HERO_ART = {                         // what each one wears
   champion:'<path fill="#7a3b2e" d="M15 16q0-12 11-12t11 12l-4-4H19z"/><path fill="#ffd27a" d="M15 9l1-9 5 5 5-5 5 5 5-5 1 9z"/>',
   knight:'<path fill="#8b849a" d="M15 22V11Q17 1 26 1t11 10v11h-7v-8h-8v8z"/><path fill="#c5485e" d="M24 0h4v6h-4z"/>'
 };
-const personIcon = ({art,color})=>svg(`<path fill="#1c0e19" d="M18 38h7v11h-7zM28 38h7v11h-7z"/><path fill="${color}" d="M13 24q13-9 26 0l3 18H10z"/><circle cx="26" cy="15" r="9" fill="#e5a37f"/>${HERO_ART[art]}`);
+const personIcon = ({art,color,look})=>look?meIcon(look):svg(`<path fill="#1c0e19" d="M18 38h7v11h-7zM28 38h7v11h-7z"/><path fill="${color}" d="M13 24q13-9 26 0l3 18H10z"/><circle cx="26" cy="15" r="9" fill="#e5a37f"/>${HERO_ART[art]}`);
 const heroIcon = k=>personIcon({art:k,color:HEROES[k].color});
 
 /* ---------- FURNITURE ---------- */
@@ -160,6 +177,7 @@ const MENU_ICON = {
   brewing:()=>icon('berryBeer'),
   smithing:()=>icon('ironBar'),
   cooking:()=>icon('mushroomSoup'),
+  combat:()=>icon('sword'),
   expedition:()=>heroIcon('knight'),
   shop:()=>svg('<path fill="#a8643f" d="M17 14h18q12 14 9 26-3 8-18 8T8 40q-3-12 9-26z"/><path fill="#7a3b2e" d="M15 5q11 5 22 0l-3 9H18z"/><path fill="#ffd27a" d="M16 12h20v4H16z"/><circle cx="26" cy="31" r="8" fill="#ffd27a"/>')
 };
@@ -235,6 +253,7 @@ const PLAN_ART = {
 const TREE_ART = '<path fill="#38202f" d="M-6-30H6V4H-6z"/><path fill="#2f5a4a" d="M0-150l36 66H22l24 40H-46l24-40h-14z"/><path fill="#47806058" d="M0-150l36 66H22l24 40H8z"/>';
 const guestArt = color=>`<path fill="#2b1a28" d="M-7-12h6V2h-6zM2-12h6V2H2z"/><path fill="${color}" d="M-12-40q12-9 24 0l3 30h-30z"/><circle cy="-50" r="10" fill="#e5a37f"/><path fill="#38202f" d="M-16-55h32l-6-4-2-9H-8l-2 9z"/>`;
 const TOOL = {                             // what you hold while working
+  combat:'<path fill="#d9d4e2" d="M13-31l17-24 5-2-1 5-17 24z"/><path stroke="#ffd27a" stroke-width="4" stroke-linecap="round" d="M10-35l10 8"/><path stroke="#7d4a42" stroke-width="4" stroke-linecap="round" d="M14-30l-4 6"/>',
   firewood:'<path stroke="#8a5240" stroke-width="4" stroke-linecap="round" d="M4-30l26-6M4-24l27-3M5-35l24-7"/>',
   fetchWater:'<path fill="none" stroke="#cfc4d2" stroke-width="2" d="M11-24q8-14 16 0"/><path fill="#b5714a" d="M9-24h20l-3 16H12z"/><path fill="#6fb3d9" d="M9-24h20l-1 4H10z"/>',
   mining:'<path stroke="#7d4a42" stroke-width="4" d="M10-26l16-22"/><path fill="#d9d4e2" d="M12-50q18-8 26 14-10-12-26-14z"/>',
