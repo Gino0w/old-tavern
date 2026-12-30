@@ -1,6 +1,19 @@
 /* CHANGELOG: what players see under What's new. The text is an exact copy of CHANGELOG.md, because a page that you open from a folder cannot read that file. Change both. */
 const CHANGELOG = String.raw`# Changelog
 
+## 1.9 (30 December 2026)
+
+- **Magic:** a new skill that opens at reputation 10. Learn eight spells, from a spark to a starfall. Every spell leaves essence, which you can sell.
+- **Be a mage:** the smith makes four staffs, each from its own kind of wood, and the grocer sells four robes. With a staff you go along on expeditions as a mage: you have less health, but you heal the party after every floor. Switch back to your sword whenever you like.
+- **Longer expeditions:** every floor takes a bit longer than the one before, so a good party now stays away for half an hour or more. Deeper floors have much more gold, and also silver ore, gold ore and moonstone. You can call the party back at any moment.
+- **Your skills help on the way:** after every third floor there is a vein of ore, a door with runes, a fallen tree or a dry spot for a camp. Go along yourself with the right level, and you get something extra.
+- **Food and drink for the party:** give everybody a drink and a dish for more power, health, healing or gold.
+- **Fine and masterwork:** weapons, armour and jewels from the smith sometimes turn out better. A better smith makes them more often. They are stronger and sell for more.
+- **Selling faster:** weapons, armour and jewels have their own weapon rack. More reputation brings more buyers, up to one every 15 seconds. In the shop, the grocer takes all your spare ones at once for a lower price. Your best one of every kind always stays.
+- **Rare loot:** every monster has three rare things to find, up to 1 in 2,000 fights. Each one helps you forever. You see them on the Collection screen, together with two new treasures from deep in the cave.
+- **Better logs burn longer:** one log of ancient oak lasts as long as four pieces of firewood.
+- Steel, silversteel and moonstone swords and armour are worth more. New quest: Old words.
+
 ## 1.8 (30 December 2026)
 
 - **Combat:** a new skill that opens right after the expeditions. Fight eight kinds of monsters, from cave rats to dragon whelps. You always win, and you earn gold, xp and hides. The hides go on their own hide rack. When it is full, you keep fighting for the xp and the gold.

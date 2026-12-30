@@ -1,5 +1,5 @@
 /* GAME DATA: add items, recipes, prices and quests here */
-const VERSION = '1.8';                  // the same number is in version.json, so an open game sees that there is a newer one
+const VERSION = '1.9';                  // the same number is in version.json, so an open game sees that there is a newer one
 // price = what a guest pays. sellPrice = what the grocer gives for it.
 const ITEMS = {
   firewood:    {name:'Firewood',            icon:['log','#b5714a'],sellPrice:1},
