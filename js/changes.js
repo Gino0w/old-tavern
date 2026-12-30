@@ -1,6 +1,15 @@
 /* CHANGELOG: what players see under What's new. The text is an exact copy of CHANGELOG.md, because a page that you open from a folder cannot read that file. Change both. */
 const CHANGELOG = String.raw`# Changelog
 
+## 1.8 (30 December 2026)
+
+- **Combat:** a new skill that opens right after the expeditions. Fight eight kinds of monsters, from cave rats to dragon whelps. You always win, and you earn gold, xp and hides. The hides go on their own hide rack. When it is full, you keep fighting for the xp and the gold.
+- **What you wear:** choose a weapon, armour and a jewel on the Character screen. The smith has six new recipes, up to a moonstone blade and moonstone armour. Nobody can buy what you wear, and adventurers leave the last one of anything better for you.
+- **Go along yourself:** join your own expeditions for free, with two adventurers next to you. You keep working in the meantime, and you earn combat xp for every floor. You can also stay home and send three adventurers, just like before.
+- New quest: Monster hunter. Combat also has five perks.
+- **Safer saves:** the game warns you when it is open in two tabs, so they no longer save over each other. It also tells you when your browser does not let it save.
+- **Quieter levels:** levels and xp are smaller and softer on every screen.
+
 ## 1.7.2 (30 December 2026)
 
 - **Your character:** the innkeeper in the drawing is now you. Choose a name and a look, and change them as often as you like on the new Character screen. It is free, and it makes no difference to your numbers.
