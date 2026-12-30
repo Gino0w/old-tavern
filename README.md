@@ -8,6 +8,7 @@ Open `index.html` in a browser to play. Keep the folder together: the page needs
 | `css/style.css` | Colours and layout |
 | `css/fonts.css`, `fonts` | The two fonts and their licenses |
 | `js/data.js` | Items, recipes, prices, quests and unlocks |
+| `js/changes.js` | The text under What's new in the game. An exact copy of `CHANGELOG.md`, so change both |
 | `js/engine.js` | All the rules: xp, guests, water, stores and expeditions, and everything you can buy, sell or choose |
 | `js/save.js` | Starting, checking, saving and loading a game |
 | `js/art.js` | Drawings of items, gear and adventurers |

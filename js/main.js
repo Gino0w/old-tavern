@@ -210,6 +210,8 @@ $('introOk').onclick = ()=>$('intro').close();
 $('intro').onclose = ()=>{S.intro = true; save()};
 $('newsOk').onclick = ()=>$('news').close();
 $('backOk').onclick = ()=>$('back').close();
+$('changesBtn').onclick = ()=>{showChanges(); $('changes').showModal()};
+$('changesOk').onclick = ()=>$('changes').close();
 
 // save code, start over and the test version
 const saveMessage = t=>setText($('saveMsg'),t);

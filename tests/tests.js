@@ -597,6 +597,16 @@ test('A robot plays 10 hours and ends up exactly where it did before',()=>{
   newReport.forEach((now,i)=>{for(const k in now)same(now[k],LONG_GAME[i]?.[k],`Hour ${i+1}, ${k}`)});
 });
 
+/* ---------- WHAT'S NEW ---------- */
+about("What's new");
+test('The newest update in the list is the version you are playing',()=>{
+  same(readChanges(CHANGELOG)[0].version,VERSION,'The newest update');
+});
+test('Every update has a date and something to read',()=>{
+  const all = readChanges(CHANGELOG);
+  same(all[all.length-1].version,'1.0','The first update');
+  for(const c of all)check(c.date&&c.items.length&&!c.items.some(t=>t.includes('**')),`Version ${c.version} is not complete`);
+});
 /* ---------- AND FINALLY ---------- */
 about('Your own save');
 test('The tests did not touch it',()=>{

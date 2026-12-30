@@ -211,6 +211,11 @@ function welcomeBack({ev,sec,capped}){
   $('backL').innerHTML = r.map(x=>`<li>${x}</li>`).join('');
   if(!$('back').open)$('back').showModal();
 }
+function showChanges(){                    // every update, with only the newest one open
+  setText($('changesV'),`You are playing version ${VERSION}.`);
+  $('changesL').innerHTML = readChanges(CHANGELOG).map((c,i)=>
+    `<details${i?'':' open'}><summary>Version ${c.version} <span>${c.date}</span></summary><ul>${c.items.map(t=>`<li>${t}</li>`).join('')}</ul></details>`).join('');
+}
 function showIntro(){
   if(!S.intro&&!$('intro').open)$('intro').showModal();
 }

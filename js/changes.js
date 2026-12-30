@@ -1,0 +1,85 @@
+/* CHANGELOG: what players see under What's new. The text is an exact copy of CHANGELOG.md, because a page that you open from a folder cannot read that file. Change both. */
+const CHANGELOG = String.raw`# Changelog
+
+## 1.7.1 (29 December 2026)
+
+- **Under the hood:** the code is tidied up to make room for your own character in the next update. You play the same game with the same numbers, and your save comes along by itself, also when a party is in the cave.
+
+## 1.7 (29 December 2026)
+
+- **Fishing:** a new skill at a pond next to the tavern, from foraging level 5. Seven kinds of fish, an old rod from the shop and better ones from the smith. Sometimes you pull up rubbish instead: driftwood, scrap iron or an old boot.
+- **Fish on the menu:** six new dishes, from grilled perch to a sturgeon feast. Each one also works at Your table.
+- Fish have their own store, the fish crate. Fishing has perks, two treasures and the new quest Fresh catch.
+- Jack of all trades and Master of the house ask for 6 skills, just like before, so you can choose which one to skip.
+- Built to last now says what it really counts: any 5 iron or steel tools.
+- **Safer:** the browser now only runs the game's own files, and blocks everything else.
+- **Privacy:** the wiki has a page about what is saved and who can see it. You also find it on the Tavern screen. The fonts now come with the game instead of from Google.
+
+## 1.6 (28 December 2026)
+
+- **Furniture:** your taproom has five spots for furniture, and you choose what stands there from fifteen pieces. Each piece helps you in its own way. What you buy stays yours, so you can swap for free. Opens together with the smith.
+- **Adventurers count exactly:** every bonus that brings more adventurers now works in full. Before, part of it could get lost in rounding.
+- New quest: Home sweet home.
+- **Shop with tabs:** Buy, Sell and Big plans each have their own tab, so you no longer scroll through one long list.
+
+## 1.5 (28 December 2026)
+
+- **Slow pot:** from cooking level 8 you have a second pot. Pick a dish on the Cooking screen and it simmers by itself while you do something else, also when you are away. It is five times as slow as cooking it yourself and gives half the xp. When something runs out, it waits and goes on by itself later.
+
+## 1.4 (28 December 2026)
+
+- **Fixed:** you now see a message when a harvest or an order gives you a new level or perk.
+- **Fixed:** Welcome back shows the right maximum when you were away for a long time.
+- **Fixed:** xp is always a whole number, and you no longer have "an steel axe".
+
+## 1.3 (28 December 2026)
+
+- **Garden:** an old garden behind the tavern, from foraging level 8. Plant something and it grows while you do other things. The menu shows when it is ready.
+- **Orders from the village:** three at a time on the Quests screen. What you make goes to them first, before guests can buy it, and they pay double. New ones keep coming.
+- **Adventurers are predictable:** one stays after every 4 of their favourite drinks you sell. The Expedition screen tells you how many to go. You never have to keep drinks for them.
+- **New version message:** if you leave the game open, it now tells you when there is an update.
+- **Gold matches the guests:** on the Tavern screen your gold goes up when the +15 appears, not before.
+- Two new quests: A helping hand and Green thumb.
+
+## 1.2 (28 December 2026)
+
+- **Adventurers come by themselves:** sell the drink they like, and some of them stay at the bar. You only pay their wage, so guests can no longer drink the beer you were saving.
+- **Stars:** make a recipe often and it earns up to 5 stars. Each star makes it 4% faster. Three and five stars give even more. What you made before counts too.
+- **Perks:** every skill now helps the others at level 20, 40, 60, 80 and 99. Dry logs from chopping make brewing cheaper, a packed lunch from cooking keeps your party alive longer.
+- **Treasures:** 18 things to find while you work, each with a small bonus that stays forever. See them on the new Collection screen.
+- **Your table:** pick one drink and one dish for yourself. As long as you have it in stock, it helps you.
+- **Big plans:** eleven things to save your gold for, from a two-man saw to a golden sign. The first one is the grocer's boy: he buys what you gather when your store is full, so your tavern keeps going all night. After that you can hold village festivals.
+- **Higher levels:** new trees, honey, saffron, silver, gold, moonstone, steel tools, jewels, mead, golden ale, honey cake and saffron stew.
+- **Eleven more quests.**
+- **Levels above 50 ask more xp than before,** because you now also grow while you are away.
+- **Speed bonuses add up** instead of multiplying, so all bonuses are easier to compare.
+
+## 1.1 (28 December 2026)
+
+- **A new layout:** the Tavern is your home screen, with your reputation and how far you are with every skill. A menu on the side takes you to your skills, the shop, quests and stock. On a phone it slides open.
+- **The old well:** fetch water on the Brewing screen. Beer and cider need water.
+- **Dirty glasses:** every used glass is rinsed with 1 water. No water, no clean glasses.
+- **Buckets:** buy a small or a big one in the shop, or smith an iron one.
+- **Six stores instead of one cellar:** wood, food, ore, water, beer and dishes each have their own store. They start at 50 and you upgrade them one by one.
+- **Your tavern grows:** every store upgrade shows in the drawing, and the tavern itself gets prettier along the way.
+- **A cellar below the tavern:** your barrels, food, glasses and ore now stand under stone arches. Each bay lights up when you can use it.
+- **Cooking opens earlier:** buy an old pan in the shop, right after brewing. The smith makes a better iron pan.
+- **The smith** now comes by after 25 drinks or dishes, instead of 25 berry beers.
+- **Recipes show your stock:** "Iron ore 14/2" means you have 14 and need 2. Red means you need more.
+- **Nothing breaks anymore:** you buy every tool once. The smith makes better ones: the iron kettle, pan, axe and pickaxe work 25% faster. Glasses only get dirty.
+- **Built to last** now asks for all five iron tools and makes chopping and mining 10% faster.
+- **New prices:** a glass costs 10 gold and a barrel 300, because you keep them.
+- **Glass rack:** starts with room for 2 glasses. Make it bigger in the shop, up to 12.
+- **A wiki:** all recipes, items, prices and quests in one place. You find the link on the Tavern screen.
+- Saves from 1.0 keep working, and you keep everything you have, even above the new limits. A cellar you bought becomes an upgrade for every store. For spare tools you get gold back. If you already brew, you get a small bucket and 50 water.
+
+## 1.0 (28 December 2026)
+
+- First public version.
+`;
+
+// Turns the text into [{version, date, items}], the newest first. **Bold** becomes real bold
+const readChanges = text=>text.split(/^## /m).slice(1).map(part=>{
+  const [head,...rows] = part.split('\n'), [,version,date] = head.match(/^(\S+) \((.+)\)/);
+  return {version,date,items:rows.filter(r=>r.startsWith('- ')).map(r=>r.slice(2).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>'))};
+});

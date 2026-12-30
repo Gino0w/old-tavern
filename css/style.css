@@ -317,3 +317,15 @@ dialog::backdrop{background:#0d0908d9}
 #intro .txt{padding:20px 24px 24px;display:grid;gap:12px}
 dialog ul{padding-left:20px;margin:12px 0 18px}
 dialog .go{width:100%}
+#changes{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 48px)}
+#changes[open]{display:flex;flex-direction:column}
+#changesBtn{padding:9px 16px}
+#changesT{outline:none}
+#changesV{color:var(--soft);margin:4px 0 10px}
+#changesL{overflow-y:auto;margin-bottom:16px}
+#changesL details{border-top:1px solid var(--line)}
+#changesL summary span{color:var(--soft);font-weight:500;margin-left:6px}
+#changesL ul{margin:2px 0 14px}
+#changesL li{margin-bottom:8px;line-height:1.35;color:var(--soft)}
+#changesL li b{color:var(--ink)}
+#changes .go{flex:none}
