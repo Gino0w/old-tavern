@@ -35,6 +35,21 @@ armour:c=>`<path fill="${c}" d="M15 6q11 8 22 0l10 7-5 11-4-2v22q-12 6-24 0V22l-
 hide:c=>`<path fill="${c}" d="M17 5l9 5 9-5 1 10 11 3-6 10 6 12-12 1-9 6-9-6-12-1 6-12-6-10 11-3z"/><path fill="#fff2" d="M20 15q6-3 12 0l4 13-4 9q-6 3-12 0l-4-9z"/>`,
 silk:c=>`<path fill="#8a5240" d="M13 5h26v6H13zM13 40h26v6H13z"/><path fill="${c}" d="M17 11h18l4 14-4 15H17l-4-15z"/><path stroke="#8b849a" stroke-width="1.500" d="M15 18l22 5M13 25l25 5M15 32l21 4"/><path fill="none" stroke="${c}" stroke-width="2" d="M36 37q12-2 9 9"/>`
 });
+Object.assign(ITEM_ART,{                   // what a mage wears, and what a spell leaves in the air
+staff:([wood,gem])=>`<path stroke="${wood}" stroke-width="5" stroke-linecap="round" d="M11 46L33 16"/><path fill="none" stroke="${wood}" stroke-width="4" stroke-linecap="round" d="M31 20q-7-9 2-15M33 17q11 1 13-8"/><circle cx="39" cy="10" r="7" fill="${gem}"/><circle cx="37" cy="8" r="2" fill="#fff9"/>`,
+robe:c=>`<path fill="${c}" d="M19 5q7 5 14 0l11 11-6 9-3-3 6 24H11l6-24-3 3-6-9z"/><path fill="#0002" d="M26 8q4 0 7-3l11 11-6 9-3-3 6 24H26z"/><path stroke="#ffd27a" stroke-width="3" d="M17 28h18"/><path fill="none" stroke="#ffd27a" stroke-width="2" d="M19 5q7 12 14 0"/>`,
+essence:c=>`<path fill="#bfe0e6" fill-opacity=".35" stroke="#d8f0f3" stroke-width="2.500" d="M19 9h14v9q9 5 9 15 0 13-16 13T10 33q0-10 9-15z"/><path fill="${c}" d="M13 31q7-5 13 0t13 0q1 12-13 12T13 31z"/><path fill="#b5714a" d="M18 4h16v6H18z"/><circle cx="21" cy="26" r="2" fill="${c}"/><circle cx="30" cy="23" r="1.500" fill="${c}"/>`
+});
+const SPELL_ART = {
+spark:'<path fill="#ffd27a" d="M26 4l4 16 16 5-16 5-4 16-4-16-16-5 16-5z"/><circle cx="26" cy="25" r="5" fill="#fff3df"/><circle cx="42" cy="9" r="2.500" fill="#ffd27a"/><circle cx="10" cy="41" r="2.500" fill="#ffd27a"/>',
+candlelight:'<circle cx="26" cy="15" r="14" fill="#ffd27a" opacity=".3"/><path fill="#ff8a66" d="M26 3q9 10 0 19-9-9 0-19z"/><path fill="#ffdf8c" d="M26 10q4 6 0 11-4-5 0-11z"/><path fill="#fff3df" d="M20 23h12v20H20z"/><path fill="#d3a07f" d="M12 42h28v5H12z"/>',
+frost:'<path stroke="#a9d3e6" stroke-width="4" stroke-linecap="round" d="M26 4v42M8 14l36 22M44 14L8 36"/><path fill="none" stroke="#e4f3fa" stroke-width="2.500" stroke-linecap="round" d="M20 8l6 5 6-5M20 42l6-5 6 5M9 21l7-3-1-7M43 29l-7 3 1 7M43 21l-7-3 1-7M9 29l7 3-1 7"/>',
+healingLight:'<circle cx="26" cy="25" r="21" fill="#7fae62" opacity=".35"/><circle cx="26" cy="25" r="15" fill="#93c265"/><path fill="#fff3df" d="M22 14h8v7h7v8h-7v7h-8v-7h-7v-8h7z"/>',
+lightning:'<path fill="#5f5168" d="M8 20q0-9 9-9 4-8 13-5 6-3 10 3 8 1 7 9-1 5-7 5H14q-6 0-6-3z"/><path fill="#ffd27a" d="M28 19L15 34h8l-4 13 17-18h-9l5-10z"/>',
+stoneSkin:'<path fill="#8b7d92" d="M26 3l18 7q2 24-18 37Q6 34 8 10z"/><path fill="#a99bb0" d="M26 3v44Q6 34 8 10z"/><path fill="none" stroke="#5f5168" stroke-width="2.500" d="M9 20l10-3 6 6 8-4 10 3M15 35l6-6 9 4 8-3M25 23l-3 7"/>',
+storm:'<path fill="none" stroke="#8f8af0" stroke-width="4" stroke-linecap="round" d="M6 12h30q9 0 8-6M4 21h38M10 30h26q8 1 6 8M16 39h12"/><path fill="none" stroke="#d3d0ff" stroke-width="2" stroke-linecap="round" d="M12 16h20M16 25h22M18 34h12"/>',
+starfall:'<path fill="none" stroke="#e8a7e0" stroke-width="3" stroke-linecap="round" d="M46 4L30 20M36 3l-9 9M48 15l-9 9"/><path fill="#ffd27a" d="M20 18l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z"/><circle cx="8" cy="9" r="2" fill="#fff3df"/><circle cx="44" cy="38" r="2" fill="#fff3df"/>'
+};
 const MONSTER_ART = {
 caveRats:'<path fill="none" stroke="#c98a8a" stroke-width="3" stroke-linecap="round" d="M40 36q10 0 8-14"/><path fill="#8b7467" d="M4 34q6-14 18-14 20 0 21 14-1 8-12 8H16Q6 42 4 34z"/><circle cx="19" cy="20" r="6" fill="#8b7467"/><circle cx="19" cy="20" r="3" fill="#c98a8a"/><circle cx="13" cy="30" r="2.500" fill="#ff8a66"/><path stroke="#f3e6d3" stroke-width="1.500" d="M5 35l-4 2M6 37l-3 4"/>',
 bats:'<path fill="#5b4a6e" d="M26 24Q18 8 2 12q6 6 4 18 8-4 11 4 5-3 9 6 4-9 9-6 3-8 11-4-2-12 4-18-16-4-24 12z"/><path fill="#3d3150" d="M20 14l3 5h6l3-5 2 12q-1 11-8 12-7-1-8-12z"/><circle cx="23" cy="25" r="2" fill="#ffd27a"/><circle cx="29" cy="25" r="2" fill="#ffd27a"/><path fill="#fff" d="M23 31h2l-1 4zM27 31h2l-1 4z"/>',
@@ -45,7 +60,7 @@ caveTrolls:'<path fill="#6f8a6a" d="M7 22Q8 4 26 4t19 18l3 8-6 1q-2 15-16 16Q12 
 wraiths:'<path fill="#6a5a8a" d="M26 3q17 3 16 26l4 18-8-4-5 5-7-5-7 5-5-5-8 4 4-18Q9 6 26 3z"/><path fill="#241b33" d="M26 11q10 2 9 14t-9 13q-9-1-9-13t9-14z"/><circle cx="22" cy="24" r="2.500" fill="#a9d3e6"/><circle cx="30" cy="24" r="2.500" fill="#a9d3e6"/>',
 dragonWhelps:'<path fill="#ffd27a" d="M14 14L8 1l12 9zM38 14l6-13-12 9z"/><path fill="#c5485e" d="M11 20q2-12 15-12t15 12l-5 12-3 11q-7 5-14 0l-3-11z"/><path fill="#8e2f3f" d="M19 31h14l-1 11q-6 4-12 0z"/><path fill="#ffd27a" d="M15 20l8 3-6 3zM37 20l-8 3 6 3z"/><circle cx="23" cy="37" r="1.500" fill="#38202f"/><circle cx="29" cy="37" r="1.500" fill="#38202f"/><path fill="#ffb183" d="M24 9h4l-2 9z"/>'
 };
-const actionIcon = a=>ACT[a.id].skill.fights?svg(MONSTER_ART[a.id]):icon(outOf(a));
+const actionIcon = a=>MONSTER_ART[a.id]||SPELL_ART[a.id]?svg(MONSTER_ART[a.id]||SPELL_ART[a.id]):icon(outOf(a));
 
 /* ---------- TOOLS AND GEAR ---------- */
 const pickaxeArt = metal=>`<path stroke="#8a5240" stroke-width="5" stroke-linecap="round" d="M13 45L33 15"/><path fill="${metal}" d="M12 14Q32 0 47 26q-9-10-16-11T12 14z"/>`;
@@ -178,6 +193,7 @@ const MENU_ICON = {
   smithing:()=>icon('ironBar'),
   cooking:()=>icon('mushroomSoup'),
   combat:()=>icon('sword'),
+  magic:()=>icon('silverStaff'),
   expedition:()=>heroIcon('knight'),
   shop:()=>svg('<path fill="#a8643f" d="M17 14h18q12 14 9 26-3 8-18 8T8 40q-3-12 9-26z"/><path fill="#7a3b2e" d="M15 5q11 5 22 0l-3 9H18z"/><path fill="#ffd27a" d="M16 12h20v4H16z"/><circle cx="26" cy="31" r="8" fill="#ffd27a"/>')
 };
@@ -253,6 +269,7 @@ const PLAN_ART = {
 const TREE_ART = '<path fill="#38202f" d="M-6-30H6V4H-6z"/><path fill="#2f5a4a" d="M0-150l36 66H22l24 40H-46l24-40h-14z"/><path fill="#47806058" d="M0-150l36 66H22l24 40H8z"/>';
 const guestArt = color=>`<path fill="#2b1a28" d="M-7-12h6V2h-6zM2-12h6V2H2z"/><path fill="${color}" d="M-12-40q12-9 24 0l3 30h-30z"/><circle cy="-50" r="10" fill="#e5a37f"/><path fill="#38202f" d="M-16-55h32l-6-4-2-9H-8l-2 9z"/>`;
 const TOOL = {                             // what you hold while working
+  magic:'<path stroke="#8f5a3c" stroke-width="4" stroke-linecap="round" d="M12-6l12-44"/><circle cx="25" cy="-54" r="10" fill="#d9a7e8" opacity=".35"/><circle cx="25" cy="-54" r="5" fill="#d9a7e8"/>',
   combat:'<path fill="#d9d4e2" d="M13-31l17-24 5-2-1 5-17 24z"/><path stroke="#ffd27a" stroke-width="4" stroke-linecap="round" d="M10-35l10 8"/><path stroke="#7d4a42" stroke-width="4" stroke-linecap="round" d="M14-30l-4 6"/>',
   firewood:'<path stroke="#8a5240" stroke-width="4" stroke-linecap="round" d="M4-30l26-6M4-24l27-3M5-35l24-7"/>',
   fetchWater:'<path fill="none" stroke="#cfc4d2" stroke-width="2" d="M11-24q8-14 16 0"/><path fill="#b5714a" d="M9-24h20l-3 16H12z"/><path fill="#6fb3d9" d="M9-24h20l-1 4H10z"/>',

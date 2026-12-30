@@ -577,7 +577,7 @@ function robot(hours){                     // plays by itself and writes down wh
     if(open('shop')){
       for(const t in SHOP)if((!SHOP[t].unlock||open(SHOP[t].unlock))&&(t==='glass'?S.glasses<storeMax('rack'):!hasTool(t))&&pay(SHOP[t].price))S[ownedKey(t)]++;
       for(const t in ITEMS)if(ITEMS[t].sellPrice&&!t.endsWith('Bar')&&S.items[t]>=(S.gold<60?20:40)){const n = Math.floor(S.items[t]/2); S.items[t] -= n; earn(n*ITEMS[t].sellPrice)}
-      for(const s in STORES){if(s==='hides'&&!open('combat'))continue; const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
+      for(const s in STORES){if(!open({hides:'combat',essence:'magic'}[s]))continue; const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
       const plan = plansOnSale()[0];
       if(plan&&S.gold>plan.cost+500&&pay(plan.cost))S.plans[plan.id] = true;
     }
@@ -697,6 +697,54 @@ test('An old save can fight at the next moment, and loses nothing',()=>{
   S.unlocked.expedition = true; while(nextUnlock()&&nextUnlock()!=='combat')S.unlocked[nextUnlock()] = true;
   same(openNextPlace(),'combat','What opens'); same([S.gold,characterLevel(),level('combat')],[before[0],before[1],1],'Gold, reputation and combat level');
   check(S.along===S.party.some(isMe),'You are in the party');
+});
+
+/* ---------- MAGIC ---------- */
+about('Magic');
+test('A spell gives xp and essence, also when the jars are full',()=>{
+  everythingOpen(1); beginAction('spark'); simulate(60); same([S.xp.magic,S.items.faintEssence,S.gold,spellsCast()],[200,10,0,10],'After ten spells');
+  S.items.faintEssence = 50; simulate(60); same([S.active,S.xp.magic,S.items.faintEssence],['spark',400,50],'With full jars');
+});
+test('Magic takes as long as Combat',()=>{
+  const list = id=>skillOf(id).actions.map(a=>[a.lvl,a.sec,a.xp]);
+  same(list('magic'),list('combat'),'Levels, seconds and xp');
+});
+test('Your weapon decides if you fight or cast, and armour and robes do not mix',()=>{
+  everythingOpen(20); S.xp.magic = xpFor(21); S.items.sword = S.items.ironArmour = S.items.oakStaff = S.items.linenRobe = S.items.goldRing = 1;
+  same(myStyle(),'magic','Without a weapon you are what you are best at');
+  wearItem('sword'); wearItem('ironArmour'); wearItem('goldRing'); same(myStyle(),'combat','With a sword');
+  wearItem('oakStaff'); same([myStyle(),S.wear,S.items.sword,S.items.ironArmour],['magic',{weapon:'oakStaff',armour:null,jewel:'goldRing'},1,1],'With a staff');
+  wearItem('linenRobe'); wearItem('ironArmour'); same([myStyle(),S.wear.weapon,S.items.oakStaff,S.items.linenRobe],['combat',null,1,1],'With armour again');
+  S.xp.magic = 0; refused(()=>wearItem('oakStaff'),'A staff at magic level 1');
+});
+test('A staff makes spells faster, a sword fights, and neither helps the other',()=>{
+  everythingOpen(65); S.items.moonstoneStaff = 1; const cast = duration(ACT.frost), fight = duration(ACT.goblins); wearItem('moonstoneStaff');
+  check(duration(ACT.frost)<cast,'Your spells are not faster'); same(duration(ACT.goblins),fight,'Your fights');
+});
+test('The grocer sells every robe once',()=>{
+  everythingOpen(99); for(const k of WEAR_ORDER.filter(k=>WEAR[k].cost)){costs(WEAR[k].cost,()=>buyRobe(k),ITEMS[k].name); S.gold = 1e6; refused(()=>buyRobe(k),'The same robe again'); wearItem(k); refused(()=>buyRobe(k),'While you wear it')}
+  S.gold = 1e6; refused(()=>buyRobe('ironArmour'),'Armour from the grocer'); S.unlocked.magic = false; S.items = {}; S.wear.armour = null; refused(()=>buyRobe('linenRobe'),'Before you know magic');
+});
+test('With a sword on, adventurers leave only your best staff',()=>{
+  everythingOpen(99); S.items.steelSword = 1; wearItem('steelSword'); Object.assign(S.items,{oakStaff:2,silverStaff:2}); for(let i=0;i<9;i++)adventurer(newEvents());
+  same([S.items.oakStaff,S.items.silverStaff],[0,1],'Staffs left');
+});
+test('Better logs burn longer, and nothing is lost',()=>{
+  for(const w of WOODS){
+    everythingOpen(1); S.items[w] = 100; S.wood.cooking = w; for(let i=0;i<40;i++)take('wood',2,'cooking');
+    same(100-S.items[w],Math.ceil(80/BURN[w]),`${w} for 40 recipes of 2 wood`);
+  }
+  everythingOpen(1); S.items.ancientLogs = 1; S.wood.cooking = 'ancientLogs'; take('wood',1,'cooking'); same([S.items.ancientLogs,stockOf('wood','cooking')],[0,3],'After one of four');
+  same(fromCode(toCode(S)).heat,{cooking:3},'After saving'); take('wood',3,'cooking'); same(stockOf('wood','cooking'),0,'The fire is out');
+});
+test('A mage heals the party and earns magic xp',()=>{
+  everythingOpen(1); S.xp.magic = xpFor(48); S.items.oakStaff = 1; wearItem('oakStaff'); const me = member(ME);
+  same([me.style,me.power,me.health,me.heal],['magic',Math.round(MY_POWER(48)+2),44,5],'What you can do');
+  const before = [S.xp.magic,S.xp.combat]; joinParty(); startRun(); finishFloor(newEvents()); same([S.xp.magic-before[0],S.xp.combat],[floorXp(1),before[1]],'Xp for a floor');
+});
+test('What does not go together or make sense in a save is put right',()=>{
+  const s = restore({v:2,wear:{weapon:'oakStaff',armour:'ironArmour'},heat:{cooking:1e9,brewing:'hot',fishing:2}});
+  same([s.wear,s.items.ironArmour,s.heat],[{weapon:'oakStaff',armour:null,jewel:null},1,{cooking:4}],'After loading');
 });
 
 /* ---------- LEVEL LABELS ---------- */

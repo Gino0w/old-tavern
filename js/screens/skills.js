@@ -2,7 +2,7 @@
 
 /* ---------- THINGS THAT ARE DRAWN ONCE ---------- */
 const WOOD_NAMES = {firewood:'Firewood',birchLogs:'Birch',pineLogs:'Pine',oakLogs:'Oak',walnutLogs:'Walnut',chestnutLogs:'Chestnut',yewLogs:'Yew',ancientLogs:'Ancient oak',any:'Any'};
-const TAB_STORES = {chopping:['wood'],foraging:['pantry'],fishing:['fish'],mining:['forge'],smithing:['forge'],brewing:['basin','cellar'],cooking:['kitchen'],combat:['hides']};
+const TAB_STORES = {chopping:['wood'],foraging:['pantry'],fishing:['fish'],mining:['forge'],smithing:['forge'],brewing:['basin','cellar'],cooking:['kitchen'],combat:['hides'],magic:['essence']};
 const storeCard = id=>`<div class="store" data-store="${id}"><b>${STORES[id].name}</b><span></span><div class="bar"><i></i></div><p></p><button class="go" data-bigger="${id}"></button></div>`;
 $('wood').innerHTML = '<b>Wood to use</b>'+Object.entries(WOOD_NAMES).map(([k,n])=>
   `<button data-wood="${k}">${icon(k==='any'?'firewood':k)}<span>${n}<small></small></span></button>`).join('');
@@ -16,8 +16,9 @@ const actionRow = a=>`<div class="rec" data-a="${a.id}">${a.later?svg(ITEM_ART.b
 function ingredientsText(a){               // 14/2 = you have 14 and need 2
   const skill = a.skill.id;
   return Object.entries(ingredients(a)).map(([k,n])=>{
-    const name = k==='wood'&&S.wood[skill]==='any'?'Any wood':ITEMS[k==='wood'?S.wood[skill]:k].name, have = stockOf(k,skill);
-    return `<span class="need${have<n?' missing':''}">${name} <b>${fmt(have)}/${n}</b></span>`;
+    if(k!=='wood')return `<span class="need${stockOf(k)<n?' missing':''}">${ITEMS[k].name} <b>${fmt(stockOf(k))}/${n}</b></span>`;
+    const w = S.wood[skill], logs = woodsFor(skill).reduce((sum,h)=>sum+(S.items[h]||0),0);        // better logs burn longer, so you need fewer
+    return `<span class="need${stockOf(k,skill)<n?' missing':''}">${w==='any'?'Any wood':ITEMS[w].name} <b>${fmt(logs)}/${+(n/(BURN[w]||1)).toFixed(1)}</b></span>`;
   }).join(' · ');
 }
 function starText(a){                      // how many stars a recipe has, and how far the next one is
@@ -31,11 +32,11 @@ function actionText(a,locked){             // the small lines below the name of 
   const price = ITEMS[out]&&paidFor(out), chance = doubleChance(a), extra = power('yield',a.skill.id);
   const facts = [`${fmt(+duration(a).toFixed(1))} sec`,`${xpOf(a)} xp`];
   if(a.gold)facts.push(a.gold+' gold');
-  else if(n>1||!needs)facts.unshift(n+'×');
+  else if(n>1||!needs&&!a.skill.trains)facts.unshift(n+'×');
   if(price)facts.push(price+' gold');
   const rows = [facts.join(' · ')];
   if(needs)rows.unshift(needs);
-  if(a.skill.fights)rows.push('Leaves behind: '+ITEMS[out].name.toLowerCase());
+  if(a.skill.trains)rows.push('Leaves behind: '+ITEMS[out].name.toLowerCase());
   if(GEAR[out])rows.push(GEAR[out].text);
   if(chance&&!locked)rows.push(`<span class="dbl">${chance}% chance of double</span>`);
   if(a.skill.id==='fishing'&&!locked)rows.push(`${pct(rubbishChance())} chance of rubbish instead`);
@@ -78,7 +79,7 @@ function showPerks(){                      // what this skill gives to the other
 }
 function storeNote(s,used){                // the small line in the card of a store
   if(s==='rack')return '';
-  if(s==='hides')return used<storeMax(s)||planOf('extra')?'':'Full. You leave hides behind, but you still learn.';
+  if(s==='hides'||s==='essence')return used<storeMax(s)||planOf('extra')?'':`Full. You leave ${s} behind, but you still learn.`;
   if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?"Full. The grocer's boy buys what you gather extra.":'Full. Use or sell something, or make it bigger.';
   if(S.dirty&&!used)return `${S.dirty===1?'1 glass is':fmt(S.dirty)+' glasses are'} dirty. Fetch water, or nobody can drink.`;
   return '';
@@ -104,7 +105,7 @@ function showWood(){
     const n = (k==='any'?WOODS:[k]).reduce((sum,h)=>sum+(S.items[h]||0),0);
     const source = makerOf(k);
     b.setAttribute('aria-pressed',on);
-    setText(b.querySelector('small'),(source?`Level ${source.lvl} · `:'')+`${fmt(n)}×`);
+    setText(b.querySelector('small'),(source?`Level ${source.lvl} · `:'')+(BURN[k]>1?`burns ${BURN[k]}× · `:'')+`${fmt(n)}×`);
     b.hidden = !on&&!n&&!!source&&level('chopping')<source.lvl;              // hide logs you cannot chop yet
   });
 }

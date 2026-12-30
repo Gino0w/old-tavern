@@ -6,14 +6,15 @@ const characterList = ()=>'<div class="slot me" id="meCard"></div><p class="hint
   +Object.entries(SLOTS).map(([slot,name])=>`<h2>${name}</h2>`+WEAR_ORDER.filter(k=>WEAR[k].slot===slot).map(wearRow).join('')).join('')+'</div>';
 function showWear(){
   const fights = open('combat');
-  setText($('wearHint'),fights?'The smith makes everything you can wear. What you wear is not for sale, and adventurers leave the last one of anything better for you.':'You can wear a weapon, armour and a jewel when you can fight. That comes together with the expeditions.');
+  setText($('wearHint'),fights?'Your weapon decides who you are: with a sword you fight, with a staff you cast spells. Armour goes with a sword and a robe with a staff. The smith makes most of it, and the grocer sells the robes. What you wear is not for sale, and adventurers leave the last one of anything better for you.':'You can wear a weapon, armour and a jewel when you can fight. That comes together with the expeditions.');
   $('wearList').hidden = !fights;
   if(fights)all('[data-wear]').forEach(row=>{
-    const k = row.dataset.wear, w = WEAR[k], on = S.wear[w.slot]===k, have = S.items[k]||0, ready = level('combat')>=w.lvl, b = row.querySelector('button'), a = makerOf(k);
+    const k = row.dataset.wear, w = WEAR[k], on = S.wear[w.slot]===k, have = S.items[k]||0, ready = !w.skill||open(w.skill)&&level(w.skill)>=w.lvl, b = row.querySelector('button'), a = makerOf(k);
+    row.hidden = w.skill==='magic'&&!open('magic')&&!have&&!on;
     row.classList.toggle('on',on);
     row.classList.toggle('lock',!on&&!have);
-    setHtml(row.querySelector('.lvBox'),w.lvl>1?levelLabel('combat',w.lvl,'Combat level '+w.lvl):'');
-    setText(row.querySelector('.st'),on?'You wear this':have?`${fmt(have)} in stock`:`None yet. Made at smithing level ${a.lvl}`);
+    setHtml(row.querySelector('.lvBox'),w.skill?levelLabel(w.skill,w.lvl,`${skillOf(w.skill).name} level ${w.lvl}`):'');
+    setText(row.querySelector('.st'),on?'You wear this':have?`${fmt(have)} in stock`:a?`None yet. Made at smithing level ${a.lvl}`:`None yet. The grocer sells it for ${fmt(w.cost)} gold`);
     setText(b,on?'Take off':ready?'Wear':'Locked');
     b.disabled = !on&&(!ready||!have);
   });
@@ -23,7 +24,7 @@ function showMe(){
   showWear();
   setHtml($('meCard'),`${meIcon(S.me)}<div><h2>${S.me.name||'No name yet'}</h2><p>Reputation ${l}</p><div class="bar"><i style="width:${levelWidth(x,l,CHARACTER_FACTOR)}"></i></div>`
     +`<p>${l>=MAX_LEVEL?'This is the highest reputation.':`${fmt(Math.max(0,xpFor(l+1)*CHARACTER_FACTOR-x))} xp to reputation ${l+1}. All your skills count.`}</p>`
-    +(open('combat')?`<p>On an expedition: power ${me.power} · health ${me.health}</p>`:'')
+    +(open('combat')?`<p>On an expedition you are a ${me.style==='magic'?'mage':'fighter'}: power ${me.power} · health ${me.health}${me.heal?` · heals ${me.heal} after every floor`:''}</p>`:'')
     +'<button class="go" data-look>Change name or look</button></div>');
 }
 

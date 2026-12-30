@@ -40,12 +40,12 @@ const TAB_NAMES = {home:'Tavern',character:'Character',stock:'Stock',quests:'Que
 const TAB_COLORS = {
   home:'#f0cfa4', character:'#e9a58c', stock:'#d9a877',
   chopping:'#d2965f', foraging:'#93c265', fishing:'#5fb4dc', mining:'#93b4d0',
-  brewing:'#f0aa3e', smithing:'#ee7a55', cooking:'#e08fa5', combat:'#e2737a',
+  brewing:'#f0aa3e', smithing:'#ee7a55', cooking:'#e08fa5', combat:'#e2737a', magic:'#a49cf5',
   quests:'#e3c9a2', shop:'#ffd27a', table:'#e8b07a', room:'#d98f6a', garden:'#a9cf6a', collection:'#8fc7c0', expedition:'#b79ad6'
 };
 const MENU = [
   ['Tavern',['home','character','shop','quests','garden','table','room','collection','stock']],
-  ['Skills',['chopping','foraging','fishing','mining','brewing','cooking','smithing','combat']],
+  ['Skills',['chopping','foraging','fishing','mining','brewing','cooking','smithing','combat','magic']],
   ['Cave',['expedition']]
 ];
 const TAB_NEEDS = {table:()=>open('brewing'),collection:()=>open('foraging'),garden:()=>gardenOpen(),room:()=>roomOpen()};     // these only show up in the menu when this is true
@@ -127,12 +127,13 @@ function goalText(){
     ?'An adventurer is waiting at the bar. Pay the wage under Expedition and send out your first party.'
     :'Next goal: sell berry beer. Adventurers like it, and one of them will stay for your expedition.';
   if(open('combat')&&!fightsWon()&&S.active!=='caveRats')return 'You can fight monsters yourself now. Pick one under Combat.';
+  if(open('magic')&&!spellsCast()&&S.active!=='spark')return 'You can read the old book now. Try your first spell under Magic.';
   if(!S.barrel&&level('brewing')>=12)return `Next goal: an old barrel for ${barrel.price} gold, to make wine.`;
   const plan = plansOpen()&&plansOnSale()[0];
   if(plan&&S.gold>=plan.cost)return `You have enough gold for a big plan: ${lowerFirst(plan.name)}. Look in the shop, under Big plans.`;
   const hero = nextHero();
   if(hero)return `Next goal: reputation ${hero.reputation}, so a ${hero.name.toLowerCase()} comes by. All your xp counts.`;
-  const store = Object.keys(STORES).filter(s=>s!=='hides'&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];
+  const store = Object.keys(STORES).filter(s=>s!=='hides'&&s!=='essence'&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];
   if(plan)return `Next goal: save ${fmt(plan.cost)} gold for ${lowerFirst(plan.name)}, one of your big plans.`;
   return store?`Next goal: save ${fmt(nextSize(store).cost)} gold for a bigger ${STORES[store].name.toLowerCase()}.`:'';
 }

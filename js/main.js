@@ -199,6 +199,7 @@ $('list').onclick = e=>{                   // each button says what it does in a
   else if(d.remove){sendBack(+d.remove); update()}
   else if('send' in d)sendParty();
   else if('join' in d){joinParty(); update()}
+  else if(d.robe){const cost = buyRobe(d.robe); if(cost){log(`A ${ITEMS[d.robe].name.toLowerCase()} bought for ${fmt(cost)} gold. Put it on under Character.`); update()}}
   else if(d.puton){if(S.wear[WEAR[d.puton].slot]===d.puton)takeOff(WEAR[d.puton].slot);else wearItem(d.puton); update()}
   else if('look' in d)openMe();
 };

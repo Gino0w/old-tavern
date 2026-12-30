@@ -9,7 +9,7 @@ function newGame(){
     gold:0, items:{}, xp:{}, sold:{}, made:{}, seen:{},
     active:null, rest:0,                                     // what you are doing, and seconds left
     last:{},                                                 // what you started last, for every skill
-    wood:Object.fromEntries(WOOD_SKILLS.map(k=>[k,'firewood'])),
+    wood:Object.fromEntries(WOOD_SKILLS.map(k=>[k,'firewood'])), heat:{},      // which logs you burn, and what is left of the fire
     guest:guestSec(1), adventurerIn:ADVENTURER_SEC,          // seconds until the next one
     store:Object.fromEntries(Object.keys(STORES).map(k=>[k,0])), hearth:1,
     kettle:0, ironKettle:0, barrel:0, glasses:0, oldPan:0, pan:0, axe:0, ironAxe:0, pickaxe:0, ironPickaxe:0,
@@ -82,6 +82,7 @@ function restore(d){                       // turns any save into a valid one
   for(const k of WOOD_SKILLS){
     const w = d.wood?.[k];
     if(w==='any'||WOODS.includes(w))s.wood[k] = w;
+    if(num(d.heat?.[k]))s.heat[k] = Math.min(d.heat[k],Math.max(...Object.values(BURN)));
   }
 
   // the tavern
@@ -161,6 +162,7 @@ function restore(d){                       // turns any save into a valid one
 
   // what you wear, and the expedition
   for(const slot in SLOTS)if(Object.hasOwn(WEAR,d.wear?.[slot])&&WEAR[d.wear[slot]].slot===slot)s.wear[slot] = d.wear[slot];
+  if(!goTogether(s.wear.weapon,s.wear.armour)){s.items[s.wear.armour]++; s.wear.armour = null}
   s.along = d.along===true;
   for(const k in HEROES){
     s.waiting[k] = Math.min(whole(d.waiting?.[k]),Math.max(...PLANS.map(p=>p.waiting||0))+PARTY_SIZE+1);

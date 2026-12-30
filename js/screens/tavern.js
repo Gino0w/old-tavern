@@ -97,7 +97,8 @@ const PLACES = {                           // where you stand, and what the bar 
   well:   {x:372,y:340,text:'At the well'},
   kitchen:{x:480,y:308,text:'In the kitchen'},
   cave:   {x:640,y:310,text:'In the cave'},
-  forge:  {x:262,y:312,text:'At the forge'}
+  forge:  {x:262,y:312,text:'At the forge'},
+  clearing:{x:312,y:340,text:'Reading the old book'}
 };
 const BAR = {x:365,y:308};
 const GUEST_COLORS = ['#4f7a8a','#7fae62','#8d5aa8','#d3913d','#f0cfa4'];

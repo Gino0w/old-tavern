@@ -19,7 +19,7 @@ function runHtml(r){                       // while a party is in the cave
     +`<div class="crew${r.party.length>3?' four':''}">${r.party.map(member).map(m=>`<div>${personIcon(m)}${m.name}</div>`).join('')}</div>`
     +`<p>Health ${fmt(r.health)} of ${max}</p><div class="bar"><i style="width:${r.health/max*100}%;background:#7fae62"></i></div>`
     +'<p>Next floor</p><div class="bar"><i id="floorB"></i></div>'
-    +`<p>You paid ${fmt(r.paid)} gold. Found so far: ${lootText(r.loot)}. ${withMe?'You':'They'} flee when ${withMe?'your':'their'} health runs out, and you keep the loot.${withMe?' You earn combat xp for every floor, and you can keep working in the meantime.':''}</p>`;
+    +`<p>You paid ${fmt(r.paid)} gold. Found so far: ${lootText(r.loot)}. ${withMe?'You':'They'} flee when ${withMe?'your':'their'} health runs out, and you keep the loot.${withMe?` You earn ${skillName(myStyle())} xp for every floor, and you can keep working in the meantime.`:''}</p>`;
 }
 function partyHtml(party){                 // while you put a party together
   const who = party.map(member), withMe = goesAlong(party);

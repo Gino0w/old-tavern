@@ -15,7 +15,7 @@ function table(heads,rows){
     +rows.map(r=>`<tr${r.id?` id="${r.id}"`:''}>${r.cells.map((c,i)=>`<td${heads[i][0]==='*'?' class="wide"':''} data-l="${clean[i]}">${c}</td>`).join('')}</tr>`).join('')+'</tbody></table>';
 }
 const needs = a=>Object.entries(a.in).map(([k,n])=>`${n} ${k==='wood'?'<a href="#stores">wood</a>':link(k)}`).join(', ');
-const PLACE_NAMES = {foraging:'Foraging',shop:'The shop',brewing:'Brewing',cooking:'Cooking',fishing:'Fishing',mining:'Mining',smithing:'Smithing',expedition:'Expeditions',combat:'Combat'};
+const PLACE_NAMES = {foraging:'Foraging',shop:'The shop',brewing:'Brewing',cooking:'Cooking',fishing:'Fishing',mining:'Mining',smithing:'Smithing',expedition:'Expeditions',combat:'Combat',magic:'Magic'};
 const allActions = ACTIONS.filter(a=>!a.later);
 const makers = k=>allActions.filter(a=>a.out[k]);
 const users = k=>allActions.filter(a=>a.in[k]);
@@ -37,14 +37,15 @@ function startPage(){
   +table(['Place','*What you need'],UNLOCK_ORDER.map(k=>({cells:[PLACE_NAMES[k],UNLOCKS[k].text]})));
 }
 const SKILL_TEXT = {
-  chopping:()=>'Firewood needs no tool. For real trees you need an axe. Better logs sell for more, but burn just like firewood.',
+  chopping:()=>'Firewood needs no tool. For real trees you need an axe. Better logs sell for more, and also burn longer: one log of ancient oak lasts as long as "+BURN.ancientLogs+" pieces of firewood.',
   foraging:()=>'You need no tools. What you find goes into drinks and food.',
   fishing:()=>`You need a fishing rod. The fish go into dishes. Now and then you pull up rubbish instead of a fish: driftwood that you can burn, scrap iron for the smith or an old boot to sell. You start with a ${pct(RUBBISH_CHANCE.start)} chance of rubbish, and it gets smaller with every level, down to ${pct(RUBBISH_CHANCE.min)}.`,
   mining:()=>'You need a pickaxe. Coal and iron ore are for the smith.',
   brewing:()=>`You need a kettle for beer and cider, and a barrel for wine and port. A bigger hearth makes 1 more drink per brew. It costs ${HEARTH_COST.map(num).join(' gold, and then ')} gold. How much water you fetch depends on your bucket.`,
   smithing:()=>'Smelt iron bars first. With those you make better tools and swords. Later you work with steel, silver and gold.',
   cooking:()=>'You need a pan. Every time you cook you get more than one dish.',
-  combat:()=>`You need nothing to start, and you always win. A monster has some gold on it and leaves something behind for your hide rack. When the rack is full you leave it there, but you still learn. A better weapon makes you fight faster, ${pct(WEAPON_SPEED)} for every point of power. You also earn combat xp when you go along on an <a href="#expeditions">expedition</a>.`
+  combat:()=>`You need nothing to start, and you always win. A monster has some gold on it and leaves something behind for your hide rack. When the rack is full you leave it there, but you still learn. A better weapon makes you fight faster, ${pct(WEAPON_SPEED)} for every point of power. You also earn combat xp when you go along on an <a href="#expeditions">expedition</a> with a sword.`,
+  magic:()=>`Magic opens at reputation ${UNLOCKS.magic.max}. You need nothing to practise. Every spell leaves essence, which goes into your essence jars. You can sell it. When the jars are full you leave it behind, but you still learn. A better staff makes you cast faster, ${pct(WEAPON_SPEED)} for every point of power. You also earn magic xp when you go along on an <a href="#expeditions">expedition</a> with a staff.`
 };
 function skillPage(s){
   const acts = s.actions.filter(a=>!a.later), hasNeeds = acts.some(a=>Object.keys(a.in).length);
@@ -52,13 +53,13 @@ function skillPage(s){
     const out = outOf(a), n = a.out[out], it = ITEMS[out];
     const worth = it?.price||it?.adventurerPrice||it?.sellPrice;
     const amount = out==='water'?`${bucket.water} to ${GEAR.ironBucket.water}`:n;
-    const cells = [named(s.fights?actionIcon(a):icon(out),`<a href="#${it?'item':'tool'}-${out}">${a.name}</a>`),a.lvl,a.sec+'&nbsp;sec',a.xp,num(Math.round(a.xp/a.sec*60)),amount,worth?worth+'&nbsp;gold':''];
+    const cells = [named(s.trains?actionIcon(a):icon(out),`<a href="#${it?'item':'tool'}-${out}">${a.name}</a>`),a.lvl,a.sec+'&nbsp;sec',a.xp,num(Math.round(a.xp/a.sec*60)),amount,worth?worth+'&nbsp;gold':''];
     if(hasNeeds)cells.splice(1,0,needs(a));
     return {cells};
   });
-  if(s.fights)rows.forEach((r,i)=>r.cells.splice(5,2,acts[i].gold+'&nbsp;gold',link(outOf(acts[i]))));
+  if(s.trains)rows.forEach((r,i)=>r.cells.splice(5,2,...(acts[i].gold?[acts[i].gold+'&nbsp;gold']:[]),link(outOf(acts[i]))));
   const heads = ['Action','Level','Time','Xp','Xp per minute','Makes','Worth each'];
-  if(s.fights){heads[0] = 'Monster'; heads.splice(5,2,'Gold','*Leaves behind')}
+  if(s.trains){heads[0] = acts[0].gold?'Monster':'Spell'; heads.splice(5,2,...(acts[0].gold?['Gold']:[]),'*Leaves behind')}
   if(hasNeeds)heads.splice(1,0,'*Needs');
   const later = s.actions.filter(a=>a.later).map(a=>`${a.name}: ${lower(a.later)}.`).join(' ');
   return `<p>${SKILL_TEXT[s.id]()}</p>${table(heads,rows)}${later?`<p>${later}</p>`:''}`
@@ -87,8 +88,8 @@ function tablePage(){
 }
 const characterPage = ()=>`<p>The innkeeper in the drawing is you. The first time you play you choose a name of at most ${NAME_MAX} characters and a look: ${andList(Object.values(LOOKS).map(l=>lower(l.name)))}. You can change it as often as you like on the Character screen. It is free, and how you look makes no difference to the game.</p>
   <p>Your level is your <a href="#guests">reputation</a>: all the xp from all your skills together.</p>
-  <h3>What you wear</h3><p>When you can fight, you wear one weapon, one piece of armour and one jewel. The smith makes them. You put them on under Character, and they need a combat level. What you wear is out of your stock, so nobody can buy it. Of anything better than what you wear, adventurers leave the last one for you.</p>`
-  +table(['What','Kind','Combat level','*What it does'],WEAR_ORDER.map(k=>({cells:[named(icon(k),link(k)),SLOTS[WEAR[k].slot],WEAR[k].lvl,wearText(k)]})));
+  <h3>What you wear</h3><p>When you can fight, you wear one weapon, one piece of armour and one jewel. The smith makes them, and the grocer sells robes. You put them on under Character. Your weapon decides who you are: with a sword you are a fighter, with a staff a mage. Armour goes with a sword and a robe with a staff, and you may switch as often as you like. Without a weapon you are what you are best at. What you wear is out of your stock, so nobody can buy it. Of anything better than what you wear, adventurers leave the last one for you.</p>`
+  +table(['What','Kind','Level','*Where','*What it does'],WEAR_ORDER.map(k=>({cells:[named(icon(k),link(k)),SLOTS[WEAR[k].slot],WEAR[k].skill?`<a href="#${WEAR[k].skill}">${skillOf(WEAR[k].skill).name}</a> ${WEAR[k].lvl}`:'None',WEAR[k].cost?`Shop, ${num(WEAR[k].cost)} gold`:`Smithing level ${makerOf(k).lvl}`,wearText(k)]})));
 function plansPage(){
   return `<p>Big plans are for your gold. You find them in the shop, under Big plans, and the next ${PLANS_OPEN} are always on sale. They are permanent.</p>`
   +table(['Plan','Costs','*What it does'],PLANS.map(p=>({cells:[p.name,num(p.cost)+' gold',planText(p)]})))
@@ -109,9 +110,10 @@ function ordersPage(){
 function itemsPage(){
   const rows = Object.keys(ITEMS).map(k=>{
     const it = ITEMS[k], from = makers(k).map(a=>`${a.skill.name} level ${a.lvl}`), use = users(k).map(a=>a.name);
-    if(WOODS.includes(k))use.push('every recipe that needs wood');
+    if(WOODS.includes(k))use.push('every recipe that needs wood (burns '+BURN[k]+'×)');
     if(k==='water')use.push('rinsing glasses');
     const heroes = Object.values(HEROES).filter(h=>h.drink===k).map(h=>`attracting the ${lower(h.name)}`);
+    if(WEAR[k]?.cost)from.push(`the shop, for ${num(WEAR[k].cost)} gold`);
     if(['coal','ironOre'].includes(k))from.push('expeditions');
     if(RUBBISH.some(r=>r.out[k]))from.push('rubbish while fishing');
     const price = it.price?`${it.price} gold, from guests`:it.adventurerPrice?`${it.adventurerPrice} gold, from adventurers`:it.sellPrice?`${it.sellPrice} gold, in the shop`:'Cannot be sold';
@@ -154,7 +156,7 @@ const questsPage = ()=>`<p>There are always ${QUESTS_OPEN} quests open, in this 
 function expeditionPage(){
   const extra = h=>h.ore?`${h.ore*100}% more coal and ore`:h.gold?`${h.gold*100}% more gold`:h.heal?`Heals ${h.heal} after every floor`:'';
   return `<p>Every adventurer has a favourite drink. You only have to sell it: an adventurer stays at the bar after every ${HERO_EVERY} you sell. The first one of each kind stays right away. You do not have to keep any drinks for them. At most ${MAX_WAITING} of each kind wait for you, and your reputation has to be high enough.</p>
-  <p>You can go along yourself, for free, and take ${PARTY_SIZE-1} adventurers with you. Your power is 2 plus a fifth of your combat level, and your health 20 plus your combat level, with what you <a href="#character">wear</a> on top. You earn combat xp for every floor, ${floorXp(1)} for the first and 3 more for each next one, and you can do other work in the meantime. You may also stay home and send ${PARTY_SIZE} adventurers.</p>
+  <p>You can go along yourself, for free, and take ${PARTY_SIZE-1} adventurers with you. Your power is 2 plus a fifth of your level. A fighter has 20 health plus the combat level. A mage has 20 plus half the magic level, but heals the party after every floor: 1 health, and 1 more for every 12 levels. What you <a href="#character">wear</a> comes on top. You earn combat or magic xp for every floor, ${floorXp(1)} for the first and 3 more for each next one, and you can do other work in the meantime. You may also stay home and send ${PARTY_SIZE} adventurers.</p>
   <p>Pay the adventurers their wage and send the party into the cave. They clear a floor every ${FLOOR_SEC} seconds, until their health runs out. Then they flee home. Nobody dies, and you keep everything they found.</p>
   <ul class="steps"><li>Every floor is harder than the one before. More power means less damage.</li><li>Every fifth floor has a boss with a chest of gold.</li><li>Adventurers get ${HERO_GROWTH*100}% stronger for every reputation above what they ask, up to ${Math.round((HERO_MAX-1)*100)}%.</li></ul>`
   +table(['Adventurer','Reputation','Wage','*Favourite drink','Power','Health','*Extra'],Object.entries(HEROES).map(([k,h])=>({cells:[named(heroIcon(k),h.name),h.reputation,h.wage+' gold',link(h.drink),h.power,h.health,extra(h)]})));
@@ -175,7 +177,7 @@ const privacyPage = ()=>`<p>The old tavern is a free hobby game. There are no ac
 
 const PAGES = [
   ['start','Getting started',startPage],['character','Your character',characterPage],
-  ...['chopping','foraging','fishing','brewing','cooking','mining','smithing','combat'].map(id=>{const s = skillOf(id); return [id,s.name,()=>skillPage(s)]}),
+  ...['chopping','foraging','fishing','brewing','cooking','mining','smithing','combat','magic'].map(id=>{const s = skillOf(id); return [id,s.name,()=>skillPage(s)]}),
   ['stars','Stars',starsPage],['treasures','Treasures',treasuresPage],['table','Your table',tablePage],['plans','Big plans',plansPage],['furniture','Furniture',furniturePage],
   ['garden','Garden',gardenPage],['orders','Orders',ordersPage],['items','Items',itemsPage],['tools','Tools',toolsPage],['stores','Stores',storesPage],['guests','Guests',guestsPage],
   ['quests','Quests',questsPage],['expeditions','Expeditions',expeditionPage],['help','Questions',helpPage],['privacy','Privacy',privacyPage]

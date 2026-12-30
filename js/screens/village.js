@@ -7,6 +7,8 @@ const SHOP_TABS = {buy:'Buy',sell:'Sell',plans:'Big plans'};
 let shopTab = null;                        // the part of the shop you are looking at. Empty = pick one when you walk in
 const buyRow = ([k,w])=>`<div class="rec" data-w="${k}">${icon(k)}<div><b>${w.name}</b><p>${w.text}<br><span></span></p></div>`
   +`<button class="go sell" data-buy="${k}"><span></span><small></small></button></div>`;
+const robeRow = k=>`<div class="rec" data-robes="${k}">${icon(k)}<div><b>${ITEMS[k].name}</b> <span class="lvBox"></span><p>${wearText(k)}<br>You only need one.</p></div>`
+  +`<button class="go sell" data-robe="${k}"><span></span><small></small></button></div>`;
 const sellRow = k=>`<div class="rec" data-v="${k}">${icon(k)}<div><b>${ITEMS[k].name}</b> <span class="lvBox"></span><p></p></div>`
   +`<button class="go sell" data-sell="${k}">Sell<small></small></button></div>`;
 const shopPart = (id,html)=>`<div class="part" data-part="${id}">${html}</div>`;
@@ -16,7 +18,7 @@ function shopList(){
     +Object.entries(SHOP_TABS).map(([id,name])=>`<button data-shoptab="${id}">${name}</button>`).join('')+'</div>'
     +shopPart('buy',storeCard('rack')+'<div class="qty three" role="group" aria-label="Amount to buy at once">'
       +BUY_AMOUNTS.map(n=>`<button data-buyqty="${n}">${n}</button>`).join('')+'</div>'
-      +Object.entries(SHOP).map(buyRow).join(''))
+      +Object.entries(SHOP).map(buyRow).join('')+'<h2 data-robes>Robes for a mage</h2>'+WEAR_ORDER.filter(k=>WEAR[k].cost).map(robeRow).join(''))
     +shopPart('sell','<div class="qty" role="group" aria-label="Amount to sell at once">'
       +SELL_AMOUNTS.map(n=>`<button data-sellqty="${n}">${n||'All'}</button>`).join('')+'</div>'
       +'<p id="noSell">Nothing to sell yet.</p>'
@@ -39,6 +41,15 @@ function showShop(){
     setText(b.firstChild,once?owned(k)?'Owned':'Buy':roomForGlasses()?`Buy ${qty}`:'Rack full');
     setText(b.lastChild,fmt(price)+' gold');
     b.disabled = S.gold<price||(once?hasTool(k):!roomForGlasses());
+  });
+  all('[data-robes]').forEach(row=>{
+    const k = row.dataset.robes, b = row.querySelector('button');
+    row.hidden = !open('magic');
+    if(!b)return;
+    setHtml(row.querySelector('.lvBox'),itemLabel(k));
+    setText(b.firstChild,hasRobe(k)?'Owned':'Buy');
+    setText(b.lastChild,fmt(WEAR[k].cost)+' gold');
+    b.disabled = hasRobe(k)||S.gold<WEAR[k].cost;
   });
   all('[data-v]').forEach(row=>{
     const k = row.dataset.v, have = S.items[k]||0, n = sellQty||have, b = row.querySelector('button');

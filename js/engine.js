@@ -10,6 +10,7 @@ const outOf = a=>Object.keys(a.out)[0];                     // what an action ma
 const makerOf = k=>ACTIONS.find(a=>a.out[k]);               // the first action that makes this item
 const sourceOf = k=>{                      // the skill and level you need for an item. Rubbish comes up while fishing
   const a = makerOf(k);
+  if(WEAR[k]?.cost)return {skill:WEAR[k].skill,lvl:WEAR[k].lvl};               // a robe comes from the grocer, but you need the level to wear it
   return a?{skill:a.skill.id,lvl:a.lvl}:RUBBISH.some(r=>r.out[k])?{skill:'fishing',lvl:1}:null;
 };
 
@@ -128,24 +129,34 @@ const bucketSize = ()=>GEAR[currentTool('bucket')]?.water||GEAR.smallBucket.wate
 /* ---------- WHAT YOU WEAR ---------- */
 const WEAR_ORDER = Object.keys(WEAR);
 const wearStat = stat=>Object.values(S.wear).reduce((n,k)=>n+(WEAR[k]?.[stat]||0),0);
-const betterThanWorn = k=>WEAR_ORDER.indexOf(k)>WEAR_ORDER.indexOf(S.wear[WEAR[k].slot]);
+const betterThanWorn = k=>{                // compared with the same kind: a sword with a sword, a staff with a staff
+  const w = WEAR[k], worn = S.wear[w.slot], kind = WEAR_ORDER.filter(x=>WEAR[x].slot===w.slot&&WEAR[x].skill===w.skill), at = kind.indexOf(k);
+  return !worn||kind.includes(worn)?at>kind.indexOf(worn):!kind.some((x,i)=>i>at&&S.items[x]);         // of the other kind only the best one you have
+};
+// You are a fighter or a mage. Your weapon decides, or else your armour or robe, or else what you are best at
+const myStyle = ()=>WEAR[S.wear.weapon]?.skill||WEAR[S.wear.armour]?.skill||(level('magic')>level('combat')?'magic':'combat');
+const weaponFor = skill=>WEAR[S.wear.weapon]?.skill===skill?WEAR[S.wear.weapon].power:0;
+const hasRobe = k=>S.items[k]>0||S.wear.armour===k;
 const keptForYou = k=>open('combat')&&WEAR[k]&&betterThanWorn(k)?1:0;            // adventurers do not buy the last one when it is better than what you wear
 const fightsWon = ()=>skillOf('combat').actions.reduce((n,a)=>n+(S.done[a.id]||0),0);
+const spellsCast = ()=>skillOf('magic').actions.reduce((n,a)=>n+(S.done[a.id]||0),0);
 const wearText = k=>{
-  const {power:p,health,gold} = WEAR[k];
-  return [p&&`+${p} power, and you fight ${pct(p*WEAPON_SPEED)} faster`,health&&`+${health} health`,gold&&`+${pct(gold)} gold from expeditions you join`].filter(Boolean).join(', ');
+  const {power:p,health,gold,skill} = WEAR[k];
+  return [p&&`+${p} power, and you ${skill==='magic'?'cast spells':'fight'} ${pct(p*WEAPON_SPEED)} faster`,health&&`+${health} health`,gold&&`+${pct(gold)} gold from expeditions you join`].filter(Boolean).join(', ');
 };
 
 /* ---------- STOCK AND GOLD ---------- */
 const woodsFor = skill=>S.wood[skill]==='any'?WOODS:[S.wood[skill]];         // 'any' burns the cheapest first
-const itemsFor = (k,skill)=>k==='wood'?woodsFor(skill):[k];
-const stockOf = (k,skill)=>itemsFor(k,skill).reduce((n,h)=>n+(S.items[h]||0),0);
+const stockOf = (k,skill)=>k==='wood'      // better logs burn longer, so they count for more
+  ?woodsFor(skill).reduce((n,h)=>n+(S.items[h]||0)*BURN[h],S.heat[skill]||0):S.items[k]||0;
+function burn(n,skill){                    // puts logs on the fire until it is warm enough
+  let heat = S.heat[skill]||0;
+  for(const h of woodsFor(skill))while(heat<n&&S.items[h]>0){S.items[h]--; heat += BURN[h]}
+  S.heat[skill] = Math.max(0,heat-n);
+}
 function take(k,n,skill){
-  for(const h of itemsFor(k,skill)){
-    const have = S.items[h]||0, q = Math.min(n,have);
-    S.items[h] = have-q;
-    n -= q;
-  }
+  if(k==='wood')burn(n,skill);
+  else S.items[k] = Math.max(0,(S.items[k]||0)-n);
 }
 const storeOf = k=>Object.keys(STORES).find(s=>STORES[s].items.includes(k));      // undefined for tools
 const sizesOf = s=>STORES[s].sizes||STORE_SIZE;
@@ -161,7 +172,7 @@ const paidFor = k=>ITEMS[k].price?priceOf(k):ITEMS[k].adventurerPrice;       // 
 
 /* ---------- ACTIONS ---------- */
 const toolSpeed = a=>a.requires?GEAR[currentTool(a.requires)]?.fast||0:0;
-const duration = a=>a.sec/(1+toolSpeed(a)+stars(a)*STAR_SPEED+power('speed',a.skill.id)+(a.skill.fights?wearStat('power')*WEAPON_SPEED:0));       // all speed adds up
+const duration = a=>a.sec/(1+toolSpeed(a)+stars(a)*STAR_SPEED+power('speed',a.skill.id)+(a.skill.trains?weaponFor(a.skill.id)*WEAPON_SPEED:0));       // all speed adds up
 const ingredients = a=>{                   // what it really costs you, with less wood when you have the perk
   const less = a.in.wood&&power('wood',a.skill.id);
   if(!less)return a.in;
@@ -184,7 +195,7 @@ const rubbishChance = ()=>Math.max(RUBBISH_CHANCE.min,RUBBISH_CHANCE.start-(leve
 const pullUpRubbish = a=>a.skill.id==='fishing'&&Math.random()<rubbishChance()?pick(RUBBISH):null;        // null = a real fish
 const soldAsExtra = a=>gathers(a)&&planOf('extra')&&ITEMS[outOf(a)]?.sellPrice;       // the grocer's boy takes what does not fit
 const isFull = a=>{                       // what a recipe uses up from the same store makes room first
-  if(a.skill.fights||soldAsExtra(a)||orderFor(outOf(a)))return false;         // you can always fight, and leave behind what does not fit
+  if(a.skill.trains||soldAsExtra(a)||orderFor(outOf(a)))return false;         // you can always fight or cast a spell, and leave behind what does not fit
   const s = storeOf(outOf(a));
   if(!s)return false;
   const freed = Object.entries(ingredients(a)).reduce((n,[k,q])=>n+(STORES[s].items.includes(k)?q:0),0);
@@ -234,7 +245,7 @@ function makeOnce(a,ev,learned=1){         // uses the ingredients and gives wha
         S.stats.crumbs -= gold;
         earn(gold);
         ev.extra += extra; ev.extraGold += gold;
-        if(!room&&!rubbish&&!a.skill.fights)learned *= FULL_XP;
+        if(!room&&!rubbish&&!a.skill.trains)learned *= FULL_XP;
       }
       n -= extra;
     }
@@ -439,8 +450,8 @@ const hired = id=>({kind:'hero',id});
 const isMe = m=>m.kind==='me';
 const MEMBER_KINDS = {
   me:()=>{
-    const l = level('combat');
-    return {name:S.me.name||'You',look:S.me,power:Math.round(MY_POWER(l)+wearStat('power')),health:Math.round(MY_HEALTH(l)+wearStat('health')),gold:wearStat('gold')};
+    const style = myStyle(), l = level(style);
+    return {name:S.me.name||'You',look:S.me,style,power:Math.round(MY_POWER(l)+wearStat('power')),health:Math.round(MY_HEALTH[style](l)+wearStat('health')),heal:Math.round(MY_HEAL[style](l)),gold:wearStat('gold')};
   },
   hero:({id})=>{
     const h = HEROES[id], growth = heroGrowth(id);
@@ -466,7 +477,7 @@ function finishFloor(ev){                  // one floor of the expedition is ove
   r.loot[found] += Math.floor(floorOre(f)*(1+partyStat(r.party,'ore'))+Math.random());
   r.health = Math.min(partyStat(r.party,'health'),r.health+partyStat(r.party,'heal'));
   look(w=>w.floor&&f>=w.floor,1,ev);
-  if(r.party.some(isMe))gainXp('combat',floorXp(f)*(1+power('xp')),ev);
+  if(r.party.some(isMe))gainXp(myStyle(),floorXp(f)*(1+power('xp')),ev);
   r.floor++;
   r.rest = FLOOR_SEC;
 }
@@ -509,13 +520,21 @@ function changeMe(x){                      // gives your character. It needs a n
   return S.me;
 }
 
-function wearItem(k){                      // what you wore there goes back to your stock
+function wearItem(k){                      // what you wore there goes back to your stock, and so does what does not go with it
   const w = Object.hasOwn(WEAR,k)&&WEAR[k];
-  if(!w||!open('combat')||level('combat')<w.lvl||!S.items[k]||S.wear[w.slot]===k)return null;
+  if(!w||!open('combat')||w.skill&&(!open(w.skill)||level(w.skill)<w.lvl)||!S.items[k]||S.wear[w.slot]===k)return null;
   S.items[k]--;
   takeOff(w.slot);
   S.wear[w.slot] = k;
+  if(w.skill)for(const slot in SLOTS)if(!goTogether(S.wear[slot],k))takeOff(slot);
   return k;
+}
+const goTogether = (a,b)=>!WEAR[a]?.skill||!WEAR[b]?.skill||WEAR[a].skill===WEAR[b].skill;       // a sword and a robe do not
+function buyRobe(k){                       // gives what you paid. One of each is enough
+  const cost = Object.hasOwn(WEAR,k)&&WEAR[k].cost;
+  if(!cost||!open('shop')||!open(WEAR[k].skill)||hasRobe(k)||!pay(cost))return null;
+  S.items[k] = (S.items[k]||0)+1;
+  return cost;
 }
 function takeOff(slot){                    // gives what you took off
   const k = S.wear[slot];
