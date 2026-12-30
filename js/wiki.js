@@ -82,6 +82,8 @@ function tablePage(){
   return `<p>Under Your table you pick one drink and one dish for yourself. One of them lasts ${TREAT_SEC/60} minutes, and then you take the next one from your stock by yourself. Guests leave ${TREAT_KEEP} of it for you. Are you out of it? Then it works again as soon as you make more. It needs no glass.</p>`
   +table(['Drink or dish','Kind','*What it does'],Object.entries(TREATS).map(([k,t])=>({cells:[named(icon(k),link(k)),t.kind==='drink'?'Drink':'Dish',powerText(t.power)]})));
 }
+const characterPage = ()=>`<p>The innkeeper in the drawing is you. The first time you play you choose a name of at most ${NAME_MAX} characters and a look: ${andList(Object.values(LOOKS).map(l=>lower(l.name)))}. You can change it as often as you like on the Character screen. It is free, and how you look makes no difference to the game.</p>
+  <p>Your level is your <a href="#guests">reputation</a>: all the xp from all your skills together.</p>`;
 function plansPage(){
   return `<p>Big plans are for your gold. You find them in the shop, under Big plans, and the next ${PLANS_OPEN} are always on sale. They are permanent.</p>`
   +table(['Plan','Costs','*What it does'],PLANS.map(p=>({cells:[p.name,num(p.cost)+' gold',planText(p)]})))
@@ -151,20 +153,20 @@ function expeditionPage(){
   +table(['Adventurer','Reputation','Wage','*Favourite drink','Power','Health','*Extra'],Object.entries(HEROES).map(([k,h])=>({cells:[named(heroIcon(k),h.name),h.reputation,h.wage+' gold',link(h.drink),h.power,h.health,extra(h)]})));
 }
 const helpPage = ()=>`<h3>Is my game saved?</h3><p>Yes, by itself, in the browser you play in. Your phone and your computer each have their own game. If you clear the data of your browser, your game is gone.</p>
-  <h3>How do I move my game to another device?</h3><p>On the Tavern screen, open <b>Save your progress</b> and tap <b>Create save code</b>. Paste that code on the other device and tap <b>Load save code</b>. This replaces the game that is there.</p>
+  <h3>How do I move my game to another device?</h3><p>On the Tavern screen, open <b>Save your progress</b> and tap <b>Create save code</b>. Paste that code on the other device and tap <b>Load save code</b>. This replaces the game that is there. The name of your character is in the code too.</p>
   <h3>Why did my action stop?</h3><p>Your store is full or you ran out of something. The bar below the drawing tells you which one. Red numbers in a recipe show what you are short of.</p>
   <h3>Why does nobody buy my beer?</h3><p>You have no clean glasses. Fetch water on the Brewing screen, or buy more glasses if they are all in use.</p>
   <h3>My store is full and I cannot gather anything</h3><p>Sell something in the shop, use it in a recipe or make the store bigger. The grocer's boy, the first big plan in the shop, solves it for good.</p>
   <h3>My beer is sold before I can start an expedition</h3><p>That is fine. You do not have to keep it. Adventurers buy the beer themselves and then wait at the bar. On the Expedition screen you see how many you still have to sell, and you only pay their wage.</p>
   <h3>Can I try things without risk?</h3><p>Yes. You find <b>Open the test version</b> on the Tavern screen, under Save your progress. It has everything unlocked and its own save.</p>`;
-const privacyPage = ()=>`<p>The old tavern is a free hobby game. There are no accounts, no ads, no purchases and no trackers, and the game never asks for your name or email address.</p>
-  <h3>What is saved</h3><p>Only your game, in the browser you play in. It is not sent to us, and nobody else can see it. The game uses no cookies.</p>
+const privacyPage = ()=>`<p>The old tavern is a free hobby game. There are no accounts, no ads, no purchases and no trackers, and the game never asks for your real name or email address. Your character has a name, but you can make one up.</p>
+  <h3>What is saved</h3><p>Only your game, with the name and look of your character, in the browser you play in. It is not sent to us, and nobody else can see it. The game uses no cookies.</p>
   <h3>Who sees that you visit</h3><p>Every website you open gets your IP address. For this game that is only GitHub, which hosts the pages and keeps it in its logs for security. We do not get to see those addresses.</p>
   <h3>Deleting your data</h3><p>Clear the data of this website in the settings of your browser, and your game is gone for good. <b>Start over</b> on the Tavern screen replaces your game with a new one.</p>
   <h3>Questions</h3><p>Ask them on <a href="https://github.com/Gino0w/old-tavern/issues" target="_blank" rel="noopener">GitHub</a>. Everybody can read what you write there, so leave out personal details.</p>`;
 
 const PAGES = [
-  ['start','Getting started',startPage],
+  ['start','Getting started',startPage],['character','Your character',characterPage],
   ...['chopping','foraging','fishing','brewing','cooking','mining','smithing'].map(id=>{const s = skillOf(id); return [id,s.name,()=>skillPage(s)]}),
   ['stars','Stars',starsPage],['treasures','Treasures',treasuresPage],['table','Your table',tablePage],['plans','Big plans',plansPage],['furniture','Furniture',furniturePage],
   ['garden','Garden',gardenPage],['orders','Orders',ordersPage],['items','Items',itemsPage],['tools','Tools',toolsPage],['stores','Stores',storesPage],['guests','Guests',guestsPage],

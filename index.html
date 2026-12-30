@@ -81,8 +81,7 @@
 <g id="gardenArt"></g>
 <g id="guests"></g>
 <g id="hero" style="transform:translate(480px,306px)"><g id="heroIn">
-<path fill="#2b1a28" d="M-9-14h7V2h-7zM2-14h7V2H2z"/><path fill="#fff3df" d="M-13-44q13-10 26 0l3 32h-32z"/><path fill="#c5485e" d="M-8-34H8l3 22h-22z"/>
-<circle cx="0" cy="-56" r="12" fill="#f2b58f"/><path fill="#7a3b2e" d="M-13-57q0-15 13-15t13 15q-8-7-26 0zM-9-50q9 14 18 0l-2 9q-7 6-14 0z"/>
+<g id="heroLook"></g>
 <g id="tool"></g></g></g>
 </svg>
 </div>
@@ -133,6 +132,10 @@
 <p>The rest will follow. One step at a time.</p>
 <button class="go" id="introOk">Head into the forest</button></div></dialog>
 <dialog id="news" aria-labelledby="newsT"><div id="newsA"></div><h2 id="newsT"></h2><p id="newsP" style="margin:12px 0 18px"></p><button class="go" id="newsOk">Nice</button></dialog>
+<dialog id="me" aria-labelledby="meT"><h2 id="meT" tabindex="-1" autofocus>Who runs this tavern?</h2><div id="mePic"></div>
+<label for="meName">Name</label><input id="meName" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your name in the game">
+<p id="meMsg" role="status"></p><div id="meParts"></div>
+<button class="go" id="meOk">That is me</button><button class="plain" id="meLater">Not now</button></dialog>
 <div id="toast" role="status"></div>
 <div id="update" role="status" hidden><span>There is a new version of the game. Your progress stays.</span><button class="go" id="updateBtn">Load it</button></div>
 <dialog id="back" aria-labelledby="backT"><h2 id="backT">Welcome back</h2><ul id="backL"></ul><button class="go" id="backOk">Keep playing</button></dialog>
@@ -143,6 +146,7 @@
 <script src="js/save.js?v=1.7.1"></script>
 <script src="js/art.js?v=1.7.1"></script>
 <script src="js/screens/base.js?v=1.7.1"></script>
+<script src="js/screens/character.js?v=1.7.1"></script>
 <script src="js/screens/skills.js?v=1.7.1"></script>
 <script src="js/screens/tavern.js?v=1.7.1"></script>
 <script src="js/screens/village.js?v=1.7.1"></script>

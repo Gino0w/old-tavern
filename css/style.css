@@ -284,6 +284,30 @@ summary{min-height:44px;padding-top:10px;cursor:pointer;font-weight:700}
 6%,90%{opacity:1;transform:none}
 to{opacity:0}}
 
+/* ---------- YOUR CHARACTER ---------- */
+.slot.me{grid-template-columns:minmax(96px,170px) minmax(0,1fr);gap:10px 20px;align-items:center}
+.me>svg,#mePic svg{background:linear-gradient(#6b3560,#c86a5c 82%,#6b4338 82%);border-radius:10px}
+.me>svg{width:100%;display:block}
+@media(max-width:560px){.slot.me{grid-template-columns:104px minmax(0,1fr);padding:14px;gap:10px 14px}
+.me .go{padding-inline:12px}}
+#meT{outline:none}
+.me>div{display:grid;gap:8px;justify-items:start}
+.me h2{overflow-wrap:anywhere}
+.me p{color:var(--soft);font-size:16px}
+.me .bar{width:100%}
+#mePic svg{display:block;height:128px;margin:4px auto}
+#me label,#meParts b{display:block;font-size:16px;font-weight:700}
+#meName{width:100%;min-height:44px;margin-top:4px;padding:8px 12px;font:inherit;background:var(--dark);color:var(--ink);border:1px solid var(--line);border-radius:8px}
+#meMsg{color:#ffb09a;font-size:16px;font-weight:700}
+#meParts{display:grid;gap:12px;margin:12px 0 18px}
+.picks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:4px}
+.picks button{background:var(--line);padding:3px;display:grid;place-items:center}
+.picks svg{width:100%;max-width:46px;display:block}
+.picks i{width:28px;height:28px;border-radius:50%;border:2px solid #fff3df55}
+.picks [aria-pressed=true]{background:var(--ink)}
+.picks [aria-pressed=true] i{border-color:var(--dark)}
+#me .plain{width:100%;margin-top:8px}
+
 /* ---------- POP-UPS ---------- */
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:24px;width:min(400px,calc(100vw - 32px))}
 dialog::backdrop{background:#0d0908d9}

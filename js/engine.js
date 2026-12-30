@@ -458,6 +458,11 @@ function endRun(ev){                       // they flee home, you keep everythin
   ev.run = S.lastRun;
 }
 
+/* ---------- YOUR CHARACTER ---------- */
+// Only plain text: the signs that mean something in HTML are left out, so a name is safe on every screen, also from a save code of somebody else
+const cleanName = x=>typeof x==='string'?[...x.replace(/[<>&"]|\p{C}/gu,'').replace(/\s+/g,' ').trim()].slice(0,NAME_MAX).join('').trim():'';
+const checkLook = x=>Object.fromEntries(Object.keys(LOOKS).map(part=>[part,typeof x?.[part]==='string'&&Object.hasOwn(LOOKS[part].options,x[part])?x[part]:FIRST_LOOK[part]]));
+
 /* ---------- WHAT YOU CHOOSE ---------- */
 // Everything you can do yourself. Each rule checks if it is allowed, and only then changes your game.
 // It gives back what happened, or null (or 0) when it is not allowed. Then nothing has changed.
@@ -471,6 +476,14 @@ function openNextPlace(){                  // gives the id of the place that ope
   if(!u||u.progress()<u.max)return null;
   S.unlocked[k] = true;
   return k;
+}
+
+// your character
+function changeMe(x){                      // gives your character. It needs a name
+  const name = cleanName(x?.name);
+  if(!name)return null;
+  S.me = {name,...checkLook(x)};
+  return S.me;
 }
 
 // your work

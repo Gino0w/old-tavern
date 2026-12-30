@@ -465,6 +465,35 @@ test('A party goes into the cave once, and nobody can join or leave on the way',
 });
 
 /* ---------- BEING AWAY ---------- */
+about('Your character');
+const LOOK = {skin:'dark',hair:'curls',hairColor:'red',beard:'none',clothes:'blue'};
+test('You choose a name and a look, and it costs nothing',()=>{
+  fresh({gold:7});
+  same(changeMe({name:'  Mila   the Brave ',...LOOK}),{name:'Mila the Brave',...LOOK},'Your character');
+  same(S.gold,7,'Gold');
+});
+test('Without a name nothing changes',()=>{
+  fresh();
+  for(const name of ['','   ','<>',null,7])refused(()=>changeMe({name,...LOOK}),`The name ${show(name)}`);
+});
+test('A name has at most 16 characters and no code in it',()=>{
+  same(cleanName('Abcdefghijklmnopqrstuvwxyz'),'Abcdefghijklmnop','A long name');
+  same(cleanName('<img src="x">&'),'img src=x','A name with code');
+  same(cleanName("Zoë d'Arc"),"Zoë d'Arc",'An ordinary name');
+});
+test('Your character stays the same after saving, also with special letters',()=>{
+  for(const name of ['Zoë','Łukasz','小林','Beer 🍺']){
+    fresh(); changeMe({name,...LOOK}); S.meFound = true;
+    const s = fromCode(toCode(S));
+    same([s?.me,s?.meFound],[{name,...LOOK},true],`The character ${name}`);
+  }
+});
+test('An old save gets the innkeeper it always had, and nonsense is replaced',()=>{
+  S = restore(JSON.parse(JSON.stringify(OLD_SAVES['1.7'])));
+  same([S.me,S.meFound],[{name:'',...FIRST_LOOK},false],'After loading 1.7');
+  same(restore({v:2,me:{name:{},skin:'__proto__',hair:['long'],beard:'toString',clothes:'blue'}}).me,{name:'',...FIRST_LOOK,clothes:'blue'},'After nonsense');
+});
+
 about('Being away');
 test('12 hours away gives the same as staying',()=>{
   const start = ()=>{everythingOpen(30); S.plans.boy = true; S.items.berryBeer = 50; S.items.water = 50; doing('pine')};

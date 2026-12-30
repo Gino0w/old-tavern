@@ -22,15 +22,15 @@ const lowerFirst = t=>t[0].toLowerCase()+t.slice(1);
 
 /* ---------- MENU ---------- */
 let tab = 'home';                    // the screen you are looking at
-const TAB_NAMES = {home:'Tavern',stock:'Stock',quests:'Quests',shop:'Shop',table:'Your table',room:'Furniture',garden:'Garden',collection:'Collection',expedition:'Expedition'};     // screens that are not a skill
+const TAB_NAMES = {home:'Tavern',character:'Character',stock:'Stock',quests:'Quests',shop:'Shop',table:'Your table',room:'Furniture',garden:'Garden',collection:'Collection',expedition:'Expedition'};     // screens that are not a skill
 const TAB_COLORS = {
-  home:'#f0cfa4', stock:'#d9a877',
+  home:'#f0cfa4', character:'#e9a58c', stock:'#d9a877',
   chopping:'#d2965f', foraging:'#93c265', fishing:'#5fb4dc', mining:'#93b4d0',
   brewing:'#f0aa3e', smithing:'#ee7a55', cooking:'#e08fa5',
   quests:'#e3c9a2', shop:'#ffd27a', table:'#e8b07a', room:'#d98f6a', garden:'#a9cf6a', collection:'#8fc7c0', expedition:'#b79ad6'
 };
 const MENU = [
-  ['Tavern',['home','shop','quests','garden','table','room','collection','stock']],
+  ['Tavern',['home','character','shop','quests','garden','table','room','collection','stock']],
   ['Skills',['chopping','foraging','fishing','mining','brewing','cooking','smithing']],
   ['Cave',['expedition']]
 ];
@@ -44,7 +44,7 @@ const menuButton = id=>`<button data-t="${id}" style="--c:${TAB_COLORS[id]}">${M
 function menuStatus(id){
   if(!open(id))return 'locked';
   if(id==='quests')return questStatus();
-  if(id==='home')return '';
+  if(id==='home'||id==='character')return '';
   if(id==='stock'){
     const n = Object.keys(STORES).filter(s=>s!=='basin'&&s!=='rack'&&storeFull(s)).length;
     return n?n+' full':'';
@@ -60,7 +60,13 @@ function menuStatus(id){
   if(id==='expedition')return S.run?'floor '+S.run.floor:waitingTotal()?waitingTotal()+' waiting':'';
   return ''+level(id);
 }
+let menuLook = '';                         // the look that is in the menu now
 function showMenu(){
+  const head = meHead(S.me);
+  if(head!==menuLook){
+    document.querySelector('#tabs [data-t=character] svg').outerHTML = head;
+    menuLook = head;
+  }
   all('#tabs button').forEach(b=>{
     const id = b.dataset.t, bar = b.querySelector('i');
     b.hidden = !!TAB_NEEDS[id]&&!TAB_NEEDS[id]();
@@ -212,7 +218,7 @@ function showIntro(){
 /* ---------- EVERYTHING TOGETHER ---------- */
 function buildList(){                      // the rows of the screen you just opened; render fills in the numbers
   $('stores').innerHTML = (TAB_STORES[tab]||[]).map(storeCard).join('');
-  const special = {home:()=>'',stock:()=>'',shop:shopList,expedition:expeditionList,table:tableList,room:roomList,collection:()=>'<div id="finds"></div>',garden:gardenList,quests:()=>'<div id="orders"></div><div id="quests"></div>'}[tab];
+  const special = {home:()=>'',character:characterList,stock:()=>'',shop:shopList,expedition:expeditionList,table:tableList,room:roomList,collection:()=>'<div id="finds"></div>',garden:gardenList,quests:()=>'<div id="orders"></div><div id="quests"></div>'}[tab];
   $('list').innerHTML = special?special():skillOf(tab).actions.map(actionRow).join('');
 }
 function render(){
@@ -232,6 +238,7 @@ function render(){
   $('xpV').hidden = locked||!!TAB_NAMES[tab];
   if(locked)showLocked();
   else if(tab==='shop')showShop();
+  else if(tab==='character')showMe();
   else if(tab==='quests'){showOrders(); showQuests()}
   else if(tab==='expedition')showExpedition();
   else if(tab==='table')showTable();

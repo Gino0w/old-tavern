@@ -94,6 +94,7 @@ let message = '';                          // why the last action stopped
 let lastActive;
 
 function showDrawing(){
+  setHtml($('heroLook'),meArt(S.me));
   $('bush').style.display = open('mining')?'none':'';
   $('anvil').style.display = open('smithing')?'':'none';
   const set = (id,store,when)=>setHtml($(id),when?STORE_ART[store](S.store[store]):'');

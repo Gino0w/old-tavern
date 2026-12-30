@@ -388,6 +388,17 @@ const QUESTS = [
 ];
 const TOOL_GROUPS = {kettle:['steelKettle','ironKettle','kettle'],barrel:['barrel'],axe:['steelAxe','ironAxe','axe'],pickaxe:['steelPickaxe','ironPickaxe','pickaxe'],pan:['steelPan','pan','oldPan'],rod:['steelRod','ironRod','rod'],bucket:['ironBucket','bigBucket','smallBucket']};  // best one first
 // Unlock order: each place only opens once the previous one is open.
+// YOUR CHARACTER: what you can choose. Each option is [name, colour]; without a colour it is a shape that art.js draws.
+const NAME_MAX = 16;
+const LOOKS = {
+  skin:     {name:'Skin',options:{pale:['Pale','#fad9c1'],peach:['Peach','#f2b58f'],tan:['Tan','#d99a6c'],olive:['Olive','#b98555'],brown:['Brown','#8d5a3b'],dark:['Dark','#5f3a2a']}},
+  hair:     {name:'Hair',options:{short:['Short'],long:['Long'],tail:['Ponytail'],bun:['Bun'],curls:['Curls'],bald:['Bald']}},
+  hairColor:{name:'Hair colour',options:{black:['Black','#2b2024'],brown:['Brown','#7a3b2e'],chestnut:['Chestnut','#a8643f'],red:['Red','#c8553a'],blond:['Blond','#e6b95c'],grey:['Grey','#b9b3c4']}},
+  beard:    {name:'Beard',options:{full:['Beard'],moustache:['Moustache'],none:['No beard']}},
+  clothes:  {name:'Apron',options:{red:['Red','#c5485e'],orange:['Orange','#d3813d'],green:['Green','#5f8f52'],blue:['Blue','#4f7a9a'],purple:['Purple','#8d5aa8'],dark:['Dark','#4a3a4c']}}
+};
+const FIRST_LOOK = {skin:'peach',hair:'short',hairColor:'brown',beard:'full',clothes:'red'};     // the innkeeper from before you could choose
+
 const UNLOCKS = {
   foraging:{max:3, progress:()=>level('chopping'),title:'You don\'t know the forest yet',text:'Reach level 3 in chopping.',unit:'level',
     open:'Red among the green',story:'You pull the branches aside and find bushes full of berries. Nobody has picked them in years. You can now forage.'},

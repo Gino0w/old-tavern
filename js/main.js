@@ -4,6 +4,7 @@
 function checkUnlocks(){                   // opens the next place, one pop-up at a time
   showNews();
   if(document.querySelector('dialog[open]'))return;
+  if(S.intro&&!S.meFound){openMe(); return}
   const u = UNLOCKS[openNextPlace()];
   if(!u)return;
   news(u.open,u.story);
@@ -186,6 +187,7 @@ $('list').onclick = e=>{                   // each button says what it does in a
   else if(d.invite){hire(d.invite); update()}
   else if(d.remove){sendBack(+d.remove); update()}
   else if('send' in d)sendParty();
+  else if('look' in d)openMe();
 };
 $('wood').onclick = e=>{
   const k = e.target.closest('[data-wood]')?.dataset.wood;

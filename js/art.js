@@ -118,11 +118,35 @@ const roomHtml = room=>'<svg viewBox="0 0 440 200" role="img" aria-label="Your t
   +'<path fill="#55303a" d="M270 28h52v62h-52z"/><path fill="#f58a62" d="M275 33h42v52h-42z"/><path fill="#ffd9a0" d="M296 62a11 11 0 0 1 21-4v14h-17z"/><path fill="#8a3f55" d="M275 72q20-12 42 0v13h-42z"/><path stroke="#55303a" stroke-width="4" d="M296 33v52M275 58h42"/>'
   +Object.entries(SPOT_AT).map(([k,[x,y,s]])=>`<g transform="translate(${x} ${y}) scale(${s})">${room[k]?ROOM_ART[room[k]]:'<path fill="#38202f" fill-opacity=".12" stroke="#38202f" stroke-opacity=".55" stroke-width="1.500" stroke-dasharray="5 4" d="M6 14h40v33H6z"/>'}</g>`).join('')+'</svg>';
 
+/* ---------- YOUR CHARACTER ---------- */
+const HAIR_ART = {                         // back is behind the head, front on top of it. They take the colour of your hair
+  short:{front:'<path d="M-13-57q0-15 13-15t13 15q-8-7-26 0z"/>'},
+  long: {back:'<path d="M-14-57q0-16 14-16t14 16l2 20q-5 4-9 1H-7q-4 3-9-1z"/>',front:'<path d="M-13-56q0-16 13-16t13 16q-4-8-14-9-8 1-12 9z"/>'},
+  tail: {back:'<path d="M8-67q15-3 14 12 0 10-8 17 2-10-1-16-3-5-8-7z"/>',front:'<path d="M-13-57q0-15 13-15t13 15q-8-7-26 0z"/>'},
+  bun:  {back:'<circle cy="-73" r="6.500"/>',front:'<path d="M-13-57q0-15 13-15t13 15q-8-7-26 0z"/>'},
+  curls:{back:'<circle cx="-12" cy="-54" r="5"/><circle cx="12" cy="-54" r="5"/>',front:'<circle cx="-11" cy="-61" r="5.500"/><circle cx="-6" cy="-68" r="6"/><circle cx="2" cy="-70" r="6"/><circle cx="8" cy="-66" r="6"/><circle cx="12" cy="-60" r="5"/>'},
+  bald: {}
+};
+const BEARD_ART = {
+  full:'<path d="M-9-50q9 14 18 0l-2 9q-7 6-14 0z"/>',
+  moustache:'<path d="M-8-49q4-5 8-2 4-3 8 2-4 3-8 0-4 3-8 0z"/>',
+  none:''
+};
+const lookColor = (me,part)=>LOOKS[part].options[me[part]][1];
+function meArt(me){                        // stands with the feet at 0,0, just like the guests
+  const hair = HAIR_ART[me.hair], tint = art=>art?`<g fill="${lookColor(me,'hairColor')}">${art}</g>`:'';
+  return '<path fill="#2b1a28" d="M-9-14h7V2h-7zM2-14h7V2H2z"/><path fill="#fff3df" d="M-13-44q13-10 26 0l3 32h-32z"/>'
+    +`<path fill="${lookColor(me,'clothes')}" d="M-8-34H8l3 22h-22z"/>${tint(hair.back)}<circle cy="-56" r="12" fill="${lookColor(me,'skin')}"/>${tint((hair.front||'')+BEARD_ART[me.beard])}`;
+}
+const meIcon = me=>`<svg viewBox="-34 -82 68 86" aria-hidden="true">${meArt(me)}</svg>`;
+const meHead = me=>`<svg viewBox="-23 -82 46 46" aria-hidden="true">${meArt(me)}</svg>`;
+
 /* ---------- MENU ---------- */
 const slowPotArt = steam=>(steam?'<path fill="none" stroke="#f3e6d3" stroke-width="2.500" stroke-linecap="round" d="M18 14q-4-4 0-7t0-6M27 14q-4-4 0-7t0-6M36 14q-4-4 0-7t0-6"/>':'')
   +'<path fill="none" stroke="#5b4257" stroke-width="4" d="M10 27q-8 0-6 8M42 27q8 0 6 8"/><path fill="#a14643" d="M8 22h36v14q0 11-12 11H20Q8 47 8 36z"/><path fill="#c5605a" d="M12 27h5v10q0 4 3 6-8-1-8-8z"/><path fill="#7a3034" d="M5 18h42v6H5z"/>';
 const MENU_ICON = {
   home:()=>svg('<path fill="#f0cfa4" d="M9 23h34v23H9z"/><path fill="#a14643" d="M3 25L15 6h22l12 19z"/><path fill="#7d4a42" d="M21 46V34q5-6 10 0v12z"/><path fill="#ffdf8c" d="M12 30h6v7h-6zM34 30h6v7h-6z"/>'),
+  character:()=>meHead(FIRST_LOOK),          // the menu shows your own look, see showMenu
   stock:()=>svg('<path fill="#b5714a" d="M4 24h21v21H4zM27 24h21v21H27zM15 3h21v19H15z"/><path fill="#7a4433" d="M4 31h21v4H4zM27 31h21v4H27zM15 9h21v4H15z"/>'),
   quests:()=>svg('<path fill="#f0cfa4" d="M12 5h28v36H12z"/><path fill="#d3a07f" d="M8 3h36v7H8zM8 38h36v7H8z"/><path stroke="#8a5240" stroke-width="3" d="M18 17h16M18 24h16M18 31h9"/>'),
   table:()=>svg('<path fill="#8a5240" d="M3 34h46v6H3zM8 40h5v9H8zM39 40h5v9h-5z"/><path fill="#f0aa3e" d="M9 14h13v20H9z"/><path fill="none" stroke="#f0cfa4" stroke-width="3" d="M22 18h5v10h-5"/><path fill="#fff3df" d="M7 14q1-6 7-5 7-1 9 5z"/><path fill="#c5485e" d="M31 25h16q-1 9-8 9t-8-9z"/><path fill="#f0cfa4" d="M29 23h20v3H29z"/>'),

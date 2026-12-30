@@ -5,6 +5,7 @@ const SAVE_KEY = TEST?'old-tavern-test':'old-tavern-v2';
 function newGame(){
   return {
     v:2, savedAt:Date.now(), intro:false,
+    me:{name:'',...FIRST_LOOK}, meFound:false,               // your character, and if you have seen the pop-up to make it
     gold:0, items:{}, xp:{}, sold:{}, made:{}, seen:{},
     active:null, rest:0,                                     // what you are doing, and seconds left
     wood:Object.fromEntries(WOOD_SKILLS.map(k=>[k,'firewood'])),
@@ -55,6 +56,8 @@ function restore(d){                       // turns any save into a valid one
   s.gold = whole(d.gold);
   s.savedAt = Math.min(num(d.savedAt,Date.now()),Date.now());
   s.intro = d.intro===true;
+  s.me = {name:cleanName(d.me?.name),...checkLook(d.me)};       // saves from before 1.8 get the look the innkeeper always had
+  s.meFound = d.meFound===true;
 
   // items, xp and gear
   for(const k in ITEMS){
@@ -189,7 +192,8 @@ function load(){try{return JSON.parse(localStorage.getItem(SAVE_KEY))}catch{retu
 try{localStorage.removeItem('oude-taverne-v1')}catch{}        // drop the save of the old Dutch version
 
 /* ---------- SAVE CODE ---------- */
-const toCode = s=>btoa(JSON.stringify(s));
+// btoa only knows simple letters, so a name like Łukasz is written as \u0141ukasz. JSON.parse turns it back
+const toCode = s=>btoa(JSON.stringify(s).replace(/[^\x00-\x7f]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0')));
 function fromCode(code){                   // gives a valid game, or null when the code is wrong
   try{
     const d = JSON.parse(atob(code.trim()));
