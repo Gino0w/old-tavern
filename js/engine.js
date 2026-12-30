@@ -495,6 +495,7 @@ function beginAction(id){
   const a = ACT[id];
   if(!a||a.later||!open(a.skill.id)||level(a.skill.id)<a.lvl||!canMake(a))return null;
   S.active = id;
+  if(getsStars(a))S.last[a.skill.id] = id;                   // for the button on the Tavern screen. Not for tools, you make those only once
   S.rest = duration(a);
   return a;
 }

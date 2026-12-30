@@ -7,7 +7,7 @@ $('trees').innerHTML = TREES.map(([x,y,s])=>`<g transform="translate(${x} ${y}) 
 $('gear').innerHTML = GEAR_ORDER.map(k=>
   `<div>${icon(k)}<span><b>${k==='glass'?'Glasses':GEAR[k].name}</b><span id="b-${k}"></span></span></div>`).join('');
 $('skl').innerHTML = MENU[1][1].map(skillOf).map(s=>
-  `<button class="r" data-open="${s.id}" style="--c:${TAB_COLORS[s.id]}">${MENU_ICON[s.id]()}<b>${s.name}</b><span></span><div class="bar"><i></i></div><small></small></button>`).join('');
+  `<div class="skill" style="--c:${TAB_COLORS[s.id]}"><button class="r" data-open="${s.id}">${MENU_ICON[s.id]()}<b>${s.name}</b><span></span><div class="bar"><i></i></div><small></small></button><button class="quick" data-start="${s.id}"></button></div>`).join('');
 $('stock').innerHTML = Object.keys(STORES).map(id=>`<div class="shelf" data-shelf="${id}">${storeCard(id)}<div class="stock">`
   +(id==='basin'||id==='rack'?'':STORES[id].items.map(k=>`<div data-k="${k}">${icon(k)}<b></b>${ITEMS[k].name}<span class="lvBox"></span></div>`).join(''))+'</div></div>').join('');
 
@@ -41,8 +41,18 @@ function showCharacter(){
     setText(row.querySelector('small'),!isOpen?UNLOCKS[id].text
       :(busy?'Busy now. ':'')+(id==='cooking'&&potAction()?`Slow pot ${potCooks()?'is cooking':'is waiting'}. `:'')+(n<MAX_LEVEL?`${fmt(Math.max(0,xpFor(n+1)-xp))} xp to level ${n+1}`:'Highest level'));
     row.querySelector('i').style.width = isOpen?levelWidth(xp,n):'0';
+    showQuick(row.nextElementSibling,isOpen&&ACT[S.last[id]]);
   });
   setText($('skT'),`${fmt(sum)} levels · ${fmt(totalStars())}/${fmt(maxStars())} ★`);
+}
+function showQuick(b,a){                   // starts what you did last in this skill, without opening it first
+  b.hidden = !a;
+  if(!a)return;
+  const on = S.active===a.id, can = canMake(a), why = on?'Active now':can?'':stopReason(a);
+  setHtml(b,a.name+(why?`<small>${why[0].toUpperCase()+why.slice(1)}</small>`:''));
+  b.setAttribute('aria-label',on||!can?`${a.name}. ${why}`:`Start ${a.name}`);
+  b.disabled = on||!can;
+  b.classList.toggle('on',on);
 }
 function showStock(){
   all('#stock [data-k]').forEach(d=>{

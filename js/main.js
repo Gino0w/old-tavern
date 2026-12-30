@@ -157,6 +157,8 @@ $('tabs').onclick = e=>{
   if(b)openTab(b.dataset.t);
 };
 $('skl').onclick = e=>{
+  const quick = e.target.closest('[data-start]');
+  if(quick){startAction(S.last[quick.dataset.start]); return}
   const b = e.target.closest('[data-open]');
   if(b)openTab(b.dataset.open);
 };

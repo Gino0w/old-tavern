@@ -8,6 +8,7 @@ function newGame(){
     me:{name:'',...FIRST_LOOK}, meFound:false,               // your character, and if you have seen the pop-up to make it
     gold:0, items:{}, xp:{}, sold:{}, made:{}, seen:{},
     active:null, rest:0,                                     // what you are doing, and seconds left
+    last:{},                                                 // what you started last, for every skill
     wood:Object.fromEntries(WOOD_SKILLS.map(k=>[k,'firewood'])),
     guest:guestSec(1), adventurerIn:ADVENTURER_SEC,          // seconds until the next one
     store:Object.fromEntries(Object.keys(STORES).map(k=>[k,0])), hearth:1,
@@ -182,6 +183,11 @@ function restore(d){                       // turns any save into a valid one
   if(Object.hasOwn(ACT,d.active)&&!ACT[d.active].later){
     s.active = d.active;
     s.rest = Math.min(num(d.rest,ACT[d.active].sec),ACT[d.active].sec);
+  }
+  const canBeLast = (skill,id)=>Object.hasOwn(ACT,id)&&ACT[id].skill===skill&&getsStars(ACT[id]);
+  for(const k of SKILLS){                  // saves from before 1.7.2: what you are doing now, or else the highest level you ever made
+    const id = d.last?d.last[k.id]:canBeLast(k,s.active)?s.active:k.actions.filter(a=>s.done[a.id]).sort((a,b)=>b.lvl-a.lvl)[0]?.id;
+    if(canBeLast(k,id))s.last[k.id] = id;
   }
   return s;
 }

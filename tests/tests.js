@@ -414,6 +414,17 @@ test('You only start what you can make',()=>{
   everythingOpen(1); refused(()=>beginAction('pine'),'Work above your level');
   refused(()=>beginAction('berryBeer'),'Brewing without ingredients');
 });
+test('Every skill remembers what you started last, but not a tool or something refused',()=>{
+  everythingOpen(20); S.items.berries = S.items.water = S.items.firewood = S.items.ironBar = 9;
+  beginAction('firewood'); beginAction('pine'); beginAction('berryBeer'); beginAction('ironBar'); beginAction('ironAxe'); beginAction('yew');
+  same(S.last,{chopping:'pine',brewing:'berryBeer'},'What you did last');
+  endAction(); same(fromCode(toCode(S)).last,S.last,'After saving');
+});
+test('An older save starts with what you are doing, or the highest level you made',()=>{
+  const d = {v:2,active:'birch',done:{birch:5,oak:90,berries:300,herbs:2}};
+  same(restore(d).last,{chopping:'birch',foraging:'herbs'},'After loading');
+  same(restore({v:2,last:{chopping:'berries',foraging:'__proto__',mining:7,cooking:'beefStew',smithing:'pan',fishing:'eel'}}).last,{fishing:'eel'},'After nonsense');
+});
 test('The next place opens only when you are ready for it',()=>{
   fresh(); refused(openNextPlace,'A place in a new game');
   const k = nextUnlock(), {progress} = UNLOCKS[k];
