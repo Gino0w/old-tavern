@@ -2,7 +2,7 @@
 
 /* ---------- THINGS THAT ARE DRAWN ONCE ---------- */
 const WOOD_NAMES = {firewood:'Firewood',birchLogs:'Birch',pineLogs:'Pine',oakLogs:'Oak',walnutLogs:'Walnut',chestnutLogs:'Chestnut',yewLogs:'Yew',ancientLogs:'Ancient oak',any:'Any'};
-const TAB_STORES = {chopping:['wood'],foraging:['pantry'],fishing:['fish'],mining:['forge'],smithing:['forge'],brewing:['basin','cellar'],cooking:['kitchen'],combat:['hides'],magic:['essence']};
+const TAB_STORES = {chopping:['wood'],foraging:['pantry'],fishing:['fish'],mining:['forge'],smithing:['forge','weapons'],brewing:['basin','cellar'],cooking:['kitchen'],combat:['hides'],magic:['essence']};
 const storeCard = id=>`<div class="store" data-store="${id}"><b>${STORES[id].name}</b><span></span><div class="bar"><i></i></div><p></p><button class="go" data-bigger="${id}"></button></div>`;
 $('wood').innerHTML = '<b>Wood to use</b>'+Object.entries(WOOD_NAMES).map(([k,n])=>
   `<button data-wood="${k}">${icon(k==='any'?'firewood':k)}<span>${n}<small></small></span></button>`).join('');
@@ -42,8 +42,15 @@ function actionText(a,locked){             // the small lines below the name of 
   if(a.skill.id==='fishing'&&!locked)rows.push(`${pct(rubbishChance())} chance of rubbish instead`);
   if(extra&&!locked&&gathers(a)&&!a.out.water)rows.push(`<span class="dbl">${pct(extra)} more every time</span>`);
   if(saveChance(a)&&getsStars(a)&&!locked)rows.push(`<span class="dbl">${pct(saveChance(a))} chance to keep your ingredients</span>`);
+  if(WEAR[out]&&!locked)rows.push(`<span class="dbl">${chanceText(qualityChance(a,'Fine'))} chance of a fine one, ${chanceText(qualityChance(a,'Master'))} of a masterwork</span>`);
+  if(MONSTER_LOOT[a.id]&&!locked)rows.push(lootLine(a.id));
   if(getsStars(a)&&!locked)rows.push(starText(a));
   return rows.join('<br>');
+}
+const chanceText = x=>+(x*100).toFixed(1)+'%';
+function lootLine(id){                     // the rare loot of a monster you do not have yet
+  const left = LOOT_CHANCE.filter((n,i)=>!S.finds[id+(i+1)]);
+  return `Rare loot ${LOOT_CHANCE.length-left.length} of ${LOOT_CHANCE.length}`+(left.length?': '+left.map(n=>'1 in '+fmt(n)).join(', '):'');
 }
 function actionButton(a){
   if(a.later)return 'Later';
@@ -80,6 +87,7 @@ function showPerks(){                      // what this skill gives to the other
 function storeNote(s,used){                // the small line in the card of a store
   if(s==='rack')return '';
   if(s==='hides'||s==='essence')return used<storeMax(s)||planOf('extra')?'':`Full. You leave ${s} behind, but you still learn.`;
+  if(s==='weapons')return used<storeMax(s)?'':'Full. Adventurers buy from it, or sell the spare ones in the shop.';
   if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?"Full. The grocer's boy buys what you gather extra.":'Full. Use or sell something, or make it bigger.';
   if(S.dirty&&!used)return `${S.dirty===1?'1 glass is':fmt(S.dirty)+' glasses are'} dirty. Fetch water, or nobody can drink.`;
   return '';

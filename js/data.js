@@ -38,15 +38,15 @@ const ITEMS = {
   goldBar:    {name:'Gold bar',        icon:['bar','#ffd27a'],sellPrice:90},
   sword:      {name:'Sword',          icon:['sword','#d9d4e2'],adventurerPrice:140},
   silverRing: {name:'Silver ring',     icon:['ring','#e4e0ec'],adventurerPrice:190},
-  steelSword: {name:'Steel sword',     icon:['sword','#8fa3bd'],adventurerPrice:270},
+  steelSword: {name:'Steel sword',     icon:['sword','#8fa3bd'],adventurerPrice:580},
   goldRing:   {name:'Gold ring',       icon:['ring','#ffd27a'],adventurerPrice:400},
   amulet:     {name:'Moonstone amulet',icon:['amulet','#a9d3e6'],adventurerPrice:700},
   ironArmour:      {name:'Iron armour',      icon:['armour','#b9b3c4'],adventurerPrice:160},
-  steelArmour:     {name:'Steel armour',     icon:['armour','#8fa3bd'],adventurerPrice:330},
-  silversteelSword:{name:'Silversteel sword',icon:['sword','#d5e6ef'],adventurerPrice:480},
-  silversteelArmour:{name:'Silversteel armour',icon:['armour','#d5e6ef'],adventurerPrice:560},
-  moonstoneBlade:  {name:'Moonstone blade',  icon:['sword','#8fcbe6'],adventurerPrice:620},
-  moonstoneArmour: {name:'Moonstone armour', icon:['armour','#8fcbe6'],adventurerPrice:680},
+  steelArmour:     {name:'Steel armour',     icon:['armour','#8fa3bd'],adventurerPrice:880},
+  silversteelSword:{name:'Silversteel sword',icon:['sword','#d5e6ef'],adventurerPrice:920},
+  silversteelArmour:{name:'Silversteel armour',icon:['armour','#d5e6ef'],adventurerPrice:1150},
+  moonstoneBlade:  {name:'Moonstone blade',  icon:['sword','#8fcbe6'],adventurerPrice:1200},
+  moonstoneArmour: {name:'Moonstone armour', icon:['armour','#8fcbe6'],adventurerPrice:1450},
   oakStaff:       {name:'Oak staff',       icon:['staff',['#8f5a3c','#93c265']],adventurerPrice:100},
   silverStaff:    {name:'Silver staff',    icon:['staff',['#e4e0ec','#d9a7e8']],adventurerPrice:340},
   yewStaff:       {name:'Yew staff',       icon:['staff',['#c5584a','#ffd27a']],adventurerPrice:470},
@@ -202,7 +202,7 @@ const SKILLS = [
 // WEAR: what your character can wear, the weakest first. lvl = the level you need in that skill. gold:.05 = 5% more gold from an expedition
 // A sword and armour are for combat, a staff and a robe for magic. They do not go together. cost = what the grocer asks for it
 const SLOTS = {weapon:'Weapon',armour:'Armour or robe',jewel:'Jewel'};
-const WEAR = {
+const PLAIN_WEAR = {
   sword:           {slot:'weapon',skill:'combat',lvl:5, power:2},
   steelSword:      {slot:'weapon',skill:'combat',lvl:20,power:5},
   silversteelSword:{slot:'weapon',skill:'combat',lvl:40,power:7},
@@ -223,6 +223,21 @@ const WEAR = {
   goldRing:  {slot:'jewel',lvl:1,gold:.1},
   amulet:    {slot:'jewel',lvl:1,gold:.15}
 };
+// QUALITY: what the smith makes for you to wear sometimes turns out better. chance = at the level of the recipe, perLevel = more for every level above it
+// power and gold come on top, health:.1 = 10% more, price = times the normal price. A masterwork is never better than the plain one of the next metal
+const QUALITY = {
+  Fine:  {name:'Fine',      chance:.05, perLevel:.002, power:1,health:.1, gold:.02,price:1.5},
+  Master:{name:'Masterwork',chance:.002,perLevel:.0002,power:2,health:.25,gold:.05,price:3}
+};
+const WEAR = {};                          // with the better ones in it: sword, swordFine, swordMaster, steelSword and so on. of = the plain one
+for(const k in PLAIN_WEAR){
+  const w = WEAR[k] = PLAIN_WEAR[k];
+  if(!w.cost)for(const q in QUALITY){
+    const {name,power,health,gold,price} = QUALITY[q], it = ITEMS[k];
+    WEAR[k+q] = {...w,...(w.power&&{power:w.power+power}),...(w.health&&{health:Math.round(w.health*(1+health))}),...(w.gold&&{gold:+(w.gold+gold).toFixed(2)})};
+    ITEMS[k+q] = {name:name+' '+it.name.toLowerCase(),icon:it.icon,adventurerPrice:Math.round(it.adventurerPrice*price),of:k,quality:q};
+  }
+}
 const WEAPON_SPEED = .02;                 // every point of power on your sword makes your own fights this much faster, and a staff your spells
 const MY_POWER = l=>2+l/5;                // on an expedition, by your level in combat or magic, without what you wear
 const MY_HEALTH = {combat:l=>20+l,magic:l=>20+l/2}, MY_HEAL = {combat:()=>0,magic:l=>1+l/12};       // heal = health the party gets back after every floor
@@ -269,7 +284,8 @@ const STORES = {
   wood:   {name:'Wood shed',  items:['firewood','birchLogs','pineLogs','oakLogs','walnutLogs','chestnutLogs','yewLogs','ancientLogs']},
   pantry: {name:'Pantry',     items:['berries','mushrooms','herbs','grapes','apples','truffles','honey','saffron']},
   fish:   {name:'Fish crate', items:['roach','perch','trout','eel','pike','salmon','sturgeon','oldBoot']},
-  forge:  {name:'Forge store',items:['coal','ironOre','scrapIron','silverOre','goldOre','moonstone','ironBar','steelBar','silverBar','goldBar','sword','silverRing','steelSword','goldRing','amulet','ironArmour','steelArmour','silversteelSword','silversteelArmour','moonstoneBlade','moonstoneArmour','oakStaff','silverStaff','yewStaff','moonstoneStaff','linenRobe','silverRobe','warmRobe','moonstoneRobe']},
+  forge:  {name:'Forge store',items:['coal','ironOre','scrapIron','silverOre','goldOre','moonstone','ironBar','steelBar','silverBar','goldBar']},
+  weapons:{name:'Weapon rack',items:Object.keys(WEAR)},
   hides:  {name:'Hide rack',  items:['smallHide','spiderSilk','thickHide','trollHide','shadowCloth','dragonHide']},
   essence:{name:'Essence jars',items:['faintEssence','brightEssence','deepEssence','starEssence']},
   basin:  {name:'Water basin',items:['water']},
@@ -375,6 +391,22 @@ const FINDS = {
   dragonScale:{name:'Dragon scale',   where:{floor:25},after:30,                story:'It is still warm.',power:{partyHealth:.2}},
   deepCrown:{name:'Crown of the deep king',where:{floor:35},after:15,           story:'Too big for any head you know. You would rather not know whose it was.',power:{partyPower:.1,caveGold:.2}}
 };
+// MONSTER_LOOT: what a monster rarely leaves behind, from uncommon to very rare. [name, story, power]. You find each one once, just like a treasure
+const LOOT_CHANCE = [100,500,2000];       // one in so many fights
+const MONSTER_LOOT = {
+  caveRats:[['Gnawed coin','There are tiny teeth marks all around the edge.',{price:.01}],['Tail of the rat king','Longer than you are.',{speed:{combat:.03}}],['Crown of crumbs','Very small, very stale, and worn with pride.',{xp:.02}]],
+  bats:[['Leather wing','Thin enough to read through.',{speed:{combat:.02}}],['Echo stone','Say something, and it answers a moment later.',{finds:.05}],['Night eye','You see a little better in the dark since you found it.',{speed:{magic:.05}}]],
+  giantSpiders:[['Venom gland','Better not on the kitchen table.',{partyPower:.02}],['Silver thread','It does not break, whatever you hang on it.',{save:{smithing:.05}}],['Eye of the weaver','It has seen every corner of the cave.',{finds:.1}]],
+  goblins:[['Goblin earring','Not gold. The goblin did not know.',{price:.01}],['Stolen ledger','Somebody wrote down who still has to pay.',{price:.03}],['A very fine hat','Every guest asks where you got it.',{guests:.05}]],
+  wolves:[['Wolf fang','You wear it on a string.',{partyPower:.02}],['Winter coat','Warm, heavy and only a little smelly.',{partyHealth:.05}],['Howling horn','Blow it, and somebody brave comes running.',{heroes:.2}]],
+  caveTrolls:[['Troll toenail','As hard as a shield, and about as big.',{partyHealth:.02}],['Heart of stone','It beats once a day.',{partyHealth:.05}],['Bridge toll','A sack of old coins. Everybody had to pay.',{caveGold:.1}]],
+  wraiths:[['Cold candle','It gives light, but no warmth.',{speed:{magic:.02}}],['Whispering veil','It knows a few very old recipes.',{save:{brewing:.05,cooking:.05}}],['Soul lantern','Something in there is still curious.',{xp:.03}]],
+  dragonWhelps:[['Dragon eggshell','Still warm on the inside.',{caveGold:.03}],['Ember that never dies','The smith wants to hold it all day.',{speed:{smithing:.1}}],['Dragon heart','You put it above the fire, and the whole tavern feels braver.',{partyPower:.1,partyHealth:.1}]]
+};
+for(const {id,sec} of SKILLS.find(s=>s.id==='combat').actions)MONSTER_LOOT[id].forEach(([name,story,power],i)=>{
+  FINDS[id+(i+1)] = {name,story,power,where:{action:id},after:LOOT_CHANCE[i]*sec,monster:id,rare:i};
+});
+const TREASURES = Object.keys(FINDS).filter(f=>!FINDS[f].monster);       // without what the monsters leave behind
 const FIND_SURE = 3;                      // certain after this many times the average
 const SETS = [{id:'map',name:'The whole map',needs:['mapLeft','mapRight'],power:{caveGold:.25,partyPower:.1}}];     // extra when you have all of these
 // YOUR TABLE: you can have one drink and one dish for yourself. They work as long as there is one left in stock.
@@ -497,7 +529,7 @@ const QUESTS = [
   {id:'sweetAsHoney',name:'Sweet as honey',  text:'Sell 100 meads.',                 max:100,  progress:()=>S.sold.mead||0,     power:{price:.1}},
   {id:'hundredStars',name:'A hundred stars', text:'Earn 100 stars in total.',        max:100,  progress:()=>totalStars(),       power:{speed:{all:.1}}},
   {id:'grandMaster', name:'Master of the house',text:'Reach level 80 in 6 skills.',max:6,   progress:()=>skillsAt(80),       power:{price:.15}},
-  {id:'nothingLeft', name:'Nothing left to find',text:'Find every treasure.',        max:Object.keys(FINDS).length,progress:()=>Object.keys(S.finds).length,power:{xp:.2}}
+  {id:'nothingLeft', name:'Nothing left to find',text:'Find every treasure.',        max:TREASURES.length,progress:()=>TREASURES.filter(f=>S.finds[f]).length,power:{xp:.2}}
 ];
 const TOOL_GROUPS = {kettle:['steelKettle','ironKettle','kettle'],barrel:['barrel'],axe:['steelAxe','ironAxe','axe'],pickaxe:['steelPickaxe','ironPickaxe','pickaxe'],pan:['steelPan','pan','oldPan'],rod:['steelRod','ironRod','rod'],bucket:['ironBucket','bigBucket','smallBucket']};  // best one first
 // Unlock order: each place only opens once the previous one is open.
@@ -537,6 +569,8 @@ const UNLOCKS = {
 const UNLOCK_ORDER = Object.keys(UNLOCKS);
 const DOUBLE = {skills:['chopping','foraging','mining','fishing'],from:5,perLevel:1,max:50}; // chance in % of double yield
 const CHARACTER_FACTOR = 3;              // character levels cost this many times the xp of a skill level
-const ADVENTURER_SEC = 60;             // seconds between adventurers looking for a sword
+const ADVENTURER_SEC = 60;             // seconds between adventurers looking for a sword, at the start
+const buyerSec = rep=>Math.max(15,ADVENTURER_SEC-rep*.75);      // faster with more reputation: 15 from reputation 60
+const GROCER_PAYS = .4;                // part of the normal price, when you sell all your spare weapons at once
 const DRINK_SEC = 20;            // how long a guest keeps a glass
 const MAX_OFFLINE = 12*3600;     // at most 12 hours of offline progress

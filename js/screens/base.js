@@ -18,6 +18,7 @@ const levelWidth = (x,l,factor=1)=>{       // how full an xp bar is
   return percent(x-from,to-from);
 };
 const timeText = m=>m>=60?`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`:`${m} min`;
+const aName = t=>(/^[aeiou]/.test(t)?'an ':'a ')+t;
 const lowerFirst = t=>t[0].toLowerCase()+t.slice(1);
 
 // The small text with the level you need. A check mark means you have it
@@ -133,7 +134,7 @@ function goalText(){
   if(plan&&S.gold>=plan.cost)return `You have enough gold for a big plan: ${lowerFirst(plan.name)}. Look in the shop, under Big plans.`;
   const hero = nextHero();
   if(hero)return `Next goal: reputation ${hero.reputation}, so a ${hero.name.toLowerCase()} comes by. All your xp counts.`;
-  const store = Object.keys(STORES).filter(s=>s!=='hides'&&s!=='essence'&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];
+  const store = Object.keys(STORES).filter(s=>!['hides','essence','weapons'].includes(s)&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];
   if(plan)return `Next goal: save ${fmt(plan.cost)} gold for ${lowerFirst(plan.name)}, one of your big plans.`;
   return store?`Next goal: save ${fmt(nextSize(store).cost)} gold for a bigger ${STORES[store].name.toLowerCase()}.`:'';
 }
@@ -170,7 +171,7 @@ function handleEvents(ev){                 // tell what just happened
   for(const id in ev.levels)log(`Level ${ev.levels[id]} in ${skillName(id)}!`);
   if(ev.lastSold){
     const k = ev.lastSold, name = ITEMS[k].name.toLowerCase();
-    log(`${ITEMS[k].adventurerPrice?`An adventurer buys a ${name}`:`A guest buys ${name}`} for ${paidFor(k)} gold.`);
+    log(`${ITEMS[k].adventurerPrice?`An adventurer buys ${aName(name)}`:`A guest buys ${name}`} for ${paidFor(k)} gold.`);
     if(!document.hidden)guestWalks(k);
   }
   for(const k in ev.arrived)log(`A ${HEROES[k].name.toLowerCase()} stays at the bar and wants to join an expedition.`);
@@ -184,6 +185,10 @@ function handleEvents(ev){                 // tell what just happened
   for(const f of ev.finds)log(`Treasure found: ${FINDS[f].name.toLowerCase()}!`);
   if(ev.charLevel)log(`Your reputation is now ${ev.charLevel}!`);
   if(ev.rubbish)log(ev.rubbish.text);
+  if(ev.better.length<4)for(const k of ev.better){
+    const t = `You made ${aName(ITEMS[k].name.toLowerCase())}`;
+    log(t+'!'); if(ITEMS[k].quality==='Master')toast('★ '+t);
+  }
   if(ev.doubled&&S.active&&!document.hidden)showDouble();
   if(ev.run)log(`Your party ${runText(ev.run)}.`);
   if(ev.stopped)message = `Stopped: ${ev.stopped}.`;
@@ -199,7 +204,7 @@ function addAway(ev,sec){
   away.capped = away.capped||capped;
   for(const part of ['made','arrived'])for(const k in ev[part])t[part][k] = (t[part][k]||0)+ev[part][k];
   for(const k of ['fightGold','sold','gold','doubled','kept','treats','grown','pot','extra','extraGold'])t[k] += ev[k];
-  for(const k of ['perks','finds','orders'])t[k].push(...ev[k]);
+  for(const k of ['perks','finds','orders','better'])t[k].push(...ev[k]);
   Object.assign(t.levels,ev.levels);
   Object.assign(t.stars,ev.stars);
   for(const k of ['charLevel','run','stopped'])t[k] = ev[k]||t[k];
@@ -207,6 +212,7 @@ function addAway(ev,sec){
 function welcomeBack({ev,sec,capped}){
   const r = [];
   for(const k in ev.made)r.push(`${fmt(ev.made[k])}× ${(ITEMS[k]||GEAR[k]).name.toLowerCase()} gained`);
+  for(const k of new Set(ev.better.filter(k=>ITEMS[k].quality==='Master')))r.push(`You made ${aName(ITEMS[k].name.toLowerCase())}!`);
   if(ev.sold)r.push(`${fmt(ev.sold)} guests served: ${fmt(ev.gold)} gold earned`);
   if(ev.fightGold)r.push(`You won ${fmt(ev.fightGold)} gold in fights`);
   for(const k in ev.arrived)r.push(`${ev.arrived[k]}× ${HEROES[k].name.toLowerCase()} came to the bar`);

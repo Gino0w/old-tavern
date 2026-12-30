@@ -8,8 +8,9 @@ const ACTIONS = Object.values(ACT);
 const skillOf = id=>SKILLS.find(s=>s.id===id);
 const outOf = a=>Object.keys(a.out)[0];                     // what an action makes
 const makerOf = k=>ACTIONS.find(a=>a.out[k]);               // the first action that makes this item
+const plainOf = k=>ITEMS[k]?.of||k;       // a fine sword is still a sword
 const sourceOf = k=>{                      // the skill and level you need for an item. Rubbish comes up while fishing
-  const a = makerOf(k);
+  const a = makerOf(plainOf(k));
   if(WEAR[k]?.cost)return {skill:WEAR[k].skill,lvl:WEAR[k].lvl};               // a robe comes from the grocer, but you need the level to wear it
   return a?{skill:a.skill.id,lvl:a.lvl}:RUBBISH.some(r=>r.out[k])?{skill:'fishing',lvl:1}:null;
 };
@@ -96,7 +97,7 @@ const planText = p=>[powerText(p.power),p.extra&&`When a store is full, he buys 
   p.waiting&&`${p.waiting} of each kind of adventurer can wait at the bar`,p.offline&&`Your tavern keeps going for ${p.offline} hours while you are away instead of ${MAX_OFFLINE/3600}`].filter(Boolean).join('. ');
 const rewardText = q=>q.reward||powerText(q.power);
 const whereText = w=>w.floor?`In the cave, on floor ${w.floor} or deeper`:w.guest?'Something a guest may leave behind'   // where you can find a treasure
-  :w.action?`While you ${ACT[w.action].name.toLowerCase()}`:`${skillOf(w.skill).name}${w.lvl>1?`, with anything from level ${w.lvl} up`:', with anything you do there'}`;
+  :MONSTER_LOOT[w.action]?`From ${ACT[w.action].name.toLowerCase()}`:w.action?`While you ${ACT[w.action].name.toLowerCase()}`:`${skillOf(w.skill).name}${w.lvl>1?`, with anything from level ${w.lvl} up`:', with anything you do there'}`;
 const planOf = key=>PLANS.find(p=>p[key]&&S.plans[p.id])?.[key];
 const plansOnSale = ()=>PLANS.filter(p=>!S.plans[p.id]).slice(0,PLANS_OPEN);
 const festivalCost = ()=>Math.round(FESTIVAL.cost*FESTIVAL.grow**S.festivals/1000)*1000;
@@ -129,15 +130,27 @@ const bucketSize = ()=>GEAR[currentTool('bucket')]?.water||GEAR.smallBucket.wate
 /* ---------- WHAT YOU WEAR ---------- */
 const WEAR_ORDER = Object.keys(WEAR);
 const wearStat = stat=>Object.values(S.wear).reduce((n,k)=>n+(WEAR[k]?.[stat]||0),0);
-const betterThanWorn = k=>{                // compared with the same kind: a sword with a sword, a staff with a staff
-  const w = WEAR[k], worn = S.wear[w.slot], kind = WEAR_ORDER.filter(x=>WEAR[x].slot===w.slot&&WEAR[x].skill===w.skill), at = kind.indexOf(k);
-  return !worn||kind.includes(worn)?at>kind.indexOf(worn):!kind.some((x,i)=>i>at&&S.items[x]);         // of the other kind only the best one you have
-};
+const canWear = k=>!WEAR[k].skill||open(WEAR[k].skill)&&level(WEAR[k].skill)>=WEAR[k].lvl;
 // You are a fighter or a mage. Your weapon decides, or else your armour or robe, or else what you are best at
 const myStyle = ()=>WEAR[S.wear.weapon]?.skill||WEAR[S.wear.armour]?.skill||(level('magic')>level('combat')?'magic':'combat');
 const weaponFor = skill=>WEAR[S.wear.weapon]?.skill===skill?WEAR[S.wear.weapon].power:0;
 const hasRobe = k=>S.items[k]>0||S.wear.armour===k;
-const keptForYou = k=>open('combat')&&WEAR[k]&&betterThanWorn(k)?1:0;            // adventurers do not buy the last one when it is better than what you wear
+function keptForYou(k){                    // of every kind (a sword, a staff, armour) nobody buys the best one, or the best one you can already wear
+  if(!open('combat')||!WEAR[k])return 0;
+  const {slot,skill} = WEAR[k], kind = WEAR_ORDER.filter(x=>WEAR[x].slot===slot&&WEAR[x].skill===skill), worn = kind.indexOf(S.wear[slot]);
+  const better = kind.filter((x,i)=>i>worn&&S.items[x]>0);
+  return k===better.at(-1)||k===better.filter(canWear).at(-1)?1:0;
+}
+// Quality: every one you make can turn out better
+const qualityChance = (a,q)=>Math.max(0,QUALITY[q].chance+QUALITY[q].perLevel*(level(a.skill.id)-a.lvl));
+function rollQuality(a,k,n){               // gives how many of each: {sword:3,swordFine:1}
+  const got = {};
+  for(let i=0;i<n;i++){
+    const x = Math.random(), master = qualityChance(a,'Master'), id = x<master?k+'Master':x<master+qualityChance(a,'Fine')?k+'Fine':k;
+    got[id] = (got[id]||0)+1;
+  }
+  return got;
+}
 const fightsWon = ()=>skillOf('combat').actions.reduce((n,a)=>n+(S.done[a.id]||0),0);
 const spellsCast = ()=>skillOf('magic').actions.reduce((n,a)=>n+(S.done[a.id]||0),0);
 const wearText = k=>{
@@ -252,11 +265,13 @@ function makeOnce(a,ev,learned=1){         // uses the ingredients and gives wha
     if(GEAR[k]){
       S[ownedKey(k)] += n;
       S.stats.tools += n;
-    }else{
-      S.items[k] = (S.items[k]||0)+n-giveToOrder(k,n,ev);
-      S.made[k] = (S.made[k]||0)+n;
+      ev.made[k] = (ev.made[k]||0)+n;
+    }else for(const [x,m] of Object.entries(WEAR[k]?rollQuality(a,k,n):{[k]:n})){
+      S.items[x] = (S.items[x]||0)+m-giveToOrder(x,m,ev);
+      S.made[x] = (S.made[x]||0)+m;
+      ev.made[x] = (ev.made[x]||0)+m;
+      if(x!==k)for(let i=0;i<m;i++)ev.better.push(x);
     }
-    ev.made[k] = (ev.made[k]||0)+n;
   }
   if(a.gold){earn(a.gold); ev.fightGold += a.gold}
   const had = stars(a);
@@ -426,6 +441,9 @@ function adventurer(ev){                   // buys the best thing the smith has 
   const k = WEAPONS.find(k=>S.items[k]>keptForYou(k));
   if(k)sellOne(k,ev);
 }
+const buyerTime = ()=>buyerSec(characterLevel());
+const spareToSell = ()=>STORES.weapons.items.map(k=>[k,Math.max(0,(S.items[k]||0)-keptForYou(k))]).filter(([k,n])=>n&&ITEMS[k].adventurerPrice);
+const spareGold = list=>Math.floor(list.reduce((n,[k,m])=>n+m*ITEMS[k].adventurerPrice,0)*GROCER_PAYS);
 function returnGlasses(step,ev){
   const before = S.glassesInUse.length;
   S.glassesInUse = S.glassesInUse.map(x=>x-step).filter(x=>x>1e-9);
@@ -541,7 +559,7 @@ function changeMe(x){                      // gives your character. It needs a n
 
 function wearItem(k){                      // what you wore there goes back to your stock, and so does what does not go with it
   const w = Object.hasOwn(WEAR,k)&&WEAR[k];
-  if(!w||!open('combat')||w.skill&&(!open(w.skill)||level(w.skill)<w.lvl)||!S.items[k]||S.wear[w.slot]===k)return null;
+  if(!w||!open('combat')||!canWear(k)||!S.items[k]||S.wear[w.slot]===k)return null;
   S.items[k]--;
   takeOff(w.slot);
   S.wear[w.slot] = k;
@@ -607,6 +625,13 @@ function sellItem(k,n){                    // gives how much gold you got
   S.items[k] -= n;
   earn(gold);
   return gold;
+}
+function sellSpare(){                      // everything from the weapon rack you do not need, to the grocer. Gives {n,gold}
+  const list = spareToSell(), gold = spareGold(list), n = list.reduce((sum,[,m])=>sum+m,0);
+  if(!n||!open('shop'))return null;
+  for(const [k,m] of list){S.items[k] -= m; S.sold[k] = (S.sold[k]||0)+m}
+  earn(gold);
+  return {n,gold};
 }
 function growStore(s){                     // gives the new size
   const next = STORES[s]&&nextSize(s);
@@ -721,7 +746,7 @@ function callBack(ev){                     // they come home now, with what they
 }
 
 /* ---------- TIME ---------- */
-const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null,fightGold:0});
+const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},better:[],perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null,fightGold:0});
 // Jumps from one event to the next, so it works for 0.1 seconds and for 12 hours offline.
 // Returns everything that happened.
 function simulate(sec){
@@ -745,7 +770,7 @@ function simulate(sec){
     if(S.dirty&&S.items.water)rinseGlasses(ev);
     if(S.run&&S.run.rest<=1e-9)finishFloor(ev);
     if(S.guest<=1e-9){S.guest = guestTime(); guest(ev)}
-    if(S.adventurerIn<=1e-9){S.adventurerIn = ADVENTURER_SEC; adventurer(ev)}
+    if(S.adventurerIn<=1e-9){S.adventurerIn = buyerTime(); adventurer(ev)}
   }
   return ev;
 }

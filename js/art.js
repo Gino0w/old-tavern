@@ -80,10 +80,12 @@ oldPan:panArt('#a37b6b','#fff3'), pan:panArt('#8b849a','#fff6'),
 barrel:'<path fill="#b5714a" d="M13 5h26q8 20 0 40H13Q5 25 13 5z"/><path fill="none" stroke="#8a5240" stroke-width="2" d="M21 5q-4 20 0 40M31 5q4 20 0 40"/><path fill="#cfc4d2" d="M11 11h30l1 5H10zM10 34h32l-1 5H11z"/><circle cx="26" cy="25" r="3" fill="#55303a"/>',
 glass:'<path fill="#bfe0e6" fill-opacity=".45" stroke="#d8f0f3" stroke-width="3" d="M13 7h26l-4 37H17z"/><path fill="#fff" fill-opacity=".7" d="M18 12h4l2 26h-4z"/>'
 };
+const starArt = (color,edge)=>`<path fill="${color}" stroke="${edge}" stroke-width="2" stroke-linejoin="round" d="M41 1l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/>`;
+const QUALITY_ART = {Fine:starArt('#d9e4ee','#4d5b6b'),Master:starArt('#ffc23d','#7a4a10')};      // in the corner of the picture
 const icon = k=>{                          // the picture of an item or a piece of gear
   if(GEAR[k])return svg(GEAR_ART[k]);
   const [shape,color] = ITEMS[k].icon;
-  return svg(ITEM_ART[shape](color));
+  return svg(ITEM_ART[shape](color)+(QUALITY_ART[ITEMS[k].quality]||''));
 };
 
 /* ---------- TREASURES ---------- */
@@ -111,7 +113,11 @@ const FIND_ART = {
   deepCrown:'<path fill="#6a5a8a" d="M5 41L3 12l11 12L26 5l12 19 11-12-2 29z"/><path fill="#8f8af0" d="M5 41L3 12l11 12L26 5v36z"/><path fill="#3d3150" d="M5 38h42v8H5z"/><circle cx="26" cy="6" r="4" fill="#a9d3e6"/><circle cx="4" cy="12" r="3" fill="#a9d3e6"/><circle cx="48" cy="12" r="3" fill="#a9d3e6"/><path fill="#c5485e" d="M26 24l5 6-5 6-5-6z"/>',
   dragonScale:'<path fill="#8e2f3f" d="M26 3q20 9 20 23-2 14-20 22Q8 40 6 26 6 12 26 3z"/><path fill="#c5485e" d="M26 3q12 12 0 45Q8 40 6 26 6 12 26 3z"/><path fill="none" stroke="#ffb183" stroke-width="2" d="M26 8v36M14 18q6 6 12 6t12-6M13 29q6 6 13 6t13-6"/>'
 };
-const findIcon = f=>svg(FIND_ART[f]);
+const MEDAL = ['#a8643f','#a9b8c4','#ffd27a'];         // uncommon, rare and very rare
+const findIcon = f=>{
+  const {monster,rare} = FINDS[f];
+  return svg(monster?`<circle cx="26" cy="26" r="24" fill="${MEDAL[rare]}"/><circle cx="26" cy="26" r="20" fill="#2a1f24"/><g transform="translate(9 9) scale(.65)">${MONSTER_ART[monster]}</g>`:FIND_ART[f]);
+};
 const unknownIcon = svg('<path fill="#41322a" d="M8 20q18-20 36 0v24H8z"/><path fill="#5a463a" d="M6 20h40v6H6z"/><path fill="#17110f" d="M22 24h8v10h-8z"/><circle cx="26" cy="28" r="2" fill="#bda999"/>');
 
 /* ---------- ADVENTURERS ---------- */

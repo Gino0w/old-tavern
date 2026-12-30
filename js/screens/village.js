@@ -21,6 +21,7 @@ function shopList(){
       +Object.entries(SHOP).map(buyRow).join('')+'<h2 data-robes>Robes for a mage</h2>'+WEAR_ORDER.filter(k=>WEAR[k].cost).map(robeRow).join(''))
     +shopPart('sell','<div class="qty" role="group" aria-label="Amount to sell at once">'
       +SELL_AMOUNTS.map(n=>`<button data-sellqty="${n}">${n||'All'}</button>`).join('')+'</div>'
+      +'<div class="rec" id="spare">'+icon('sword')+'<div><b>Spare weapons, armour and jewels</b><p></p></div><button class="go sell" data-spare>Sell all<small></small></button></div>'
       +'<p id="noSell">Nothing to sell yet.</p>'
       +Object.keys(ITEMS).filter(k=>ITEMS[k].sellPrice).map(sellRow).join(''))
     +shopPart('plans','<div id="plans"></div>');
@@ -59,7 +60,12 @@ function showShop(){
     setText(b.lastChild,n?`${fmt(n)}× · ${fmt(n*ITEMS[k].sellPrice)} gold`:'none');
     b.disabled = !have||have<n;
   });
-  $('noSell').hidden = Object.keys(S.seen).some(k=>ITEMS[k].sellPrice);
+  const spare = spareToSell(), pieces = spare.reduce((n,[,m])=>n+m,0);
+  $('spare').hidden = !open('smithing')||!STORES.weapons.items.some(k=>S.seen[k]);
+  setText($('spare').querySelector('p'),`The grocer takes them all at once, for ${pct(GROCER_PAYS)} of the price. Adventurers pay the full price, one every ${Math.round(buyerTime())} seconds. Your best ones stay.`);
+  setText($('spare').querySelector('small'),pieces?`${fmt(pieces)}× · ${fmt(spareGold(spare))} gold`:'none');
+  $('spare').querySelector('button').disabled = !pieces;
+  $('noSell').hidden = !$('spare').hidden||Object.keys(S.seen).some(k=>ITEMS[k].sellPrice);
   all('[data-buyqty]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.buyqty===buyQty));
   all('[data-sellqty]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sellqty===sellQty));
 }
@@ -158,12 +164,14 @@ function showGarden(){
 
 /* ---------- COLLECTION ---------- */
 function showCollection(){
-  const n = Object.keys(S.finds).length;
-  setHtml($('finds'),`<p class="hint" style="grid-column:1/-1;margin:0">You found ${n} of ${Object.keys(FINDS).length} treasures. They turn up by themselves while you work, and each one helps you forever.</p>`
-    +Object.entries(FINDS).map(([f,x])=>{
-      const set = SETS.find(s=>s.needs.includes(f)), whole = set&&set.needs.every(k=>S.finds[k]);
-      const gives = powerText(x.power)||(whole?`${set.name}: ${lowerFirst(powerText(set.power))}`:'Does something when you have both halves');
-      return S.finds[f]?`<div class="find">${findIcon(f)}<b>${x.name} ${findLabel(x.where)}</b><p>${x.story}</p><p class="dbl">${gives}</p></div>`
-        :`<div class="find none">${unknownIcon}<b>Not found yet ${findLabel(x.where)}</b><p>${whereText(x.where)}.</p></div>`;
-    }).join(''));
+  const found = list=>`You found ${list.filter(f=>S.finds[f]).length} of ${list.length}`, monsters = Object.keys(FINDS).filter(f=>FINDS[f].monster);
+  const wide = 'style="grid-column:1/-1;margin:0"';
+  setHtml($('finds'),`<p class="hint" ${wide}>${found(TREASURES)} treasures. They turn up by themselves while you work, and each one helps you forever.</p>`+TREASURES.map(findCard).join('')
+    +(open('combat')?`<h2 ${wide}>From monsters</h2><p class="hint" ${wide}>${found(monsters)}. Every monster has three things it rarely leaves behind. After ${FIND_SURE} times as many fights you are certain to have it.</p>`+monsters.map(findCard).join(''):''));
+}
+function findCard(f){
+  const x = FINDS[f], set = SETS.find(s=>s.needs.includes(f)), whole = set&&set.needs.every(k=>S.finds[k]);
+  const gives = powerText(x.power)||(whole?`${set.name}: ${lowerFirst(powerText(set.power))}`:'Does something when you have both halves');
+  return S.finds[f]?`<div class="find">${findIcon(f)}<b>${x.name} ${findLabel(x.where)}</b><p>${x.story}</p><p class="dbl">${gives}</p></div>`
+    :`<div class="find none">${unknownIcon}<b>Not found yet ${findLabel(x.where)}</b><p>${whereText(x.where)}${x.monster?`, 1 in ${fmt(LOOT_CHANCE[x.rare])}`:''}.</p></div>`;
 }

@@ -94,6 +94,7 @@ function restore(d){                       // turns any save into a valid one
     const sizes = STORES.rack.sizes, fits = sizes.findIndex(x=>x.max>=s.glasses);
     s.store.rack = fits<0?sizes.length-1:fits;
   }
+  if(d.store&&d.store.weapons===undefined)s.store.weapons = s.store.forge;       // up to 1.8 weapons were in the forge store, so the new rack is just as big
   if(beforeTheWell(d)){                    // a bucket and a full basin, so nothing you were doing stops
     s.smallBucket = 1;
     s.items.water = STORE_SIZE[0].max;

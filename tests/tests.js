@@ -577,7 +577,7 @@ function robot(hours){                     // plays by itself and writes down wh
     if(open('shop')){
       for(const t in SHOP)if((!SHOP[t].unlock||open(SHOP[t].unlock))&&(t==='glass'?S.glasses<storeMax('rack'):!hasTool(t))&&pay(SHOP[t].price))S[ownedKey(t)]++;
       for(const t in ITEMS)if(ITEMS[t].sellPrice&&!t.endsWith('Bar')&&S.items[t]>=(S.gold<60?20:40)){const n = Math.floor(S.items[t]/2); S.items[t] -= n; earn(n*ITEMS[t].sellPrice)}
-      for(const s in STORES){if(!open({hides:'combat',essence:'magic'}[s]))continue; const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
+      for(const s in STORES){if(!open({hides:'combat',essence:'magic',weapons:'smithing'}[s]))continue; const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
       const plan = plansOnSale()[0];
       if(plan&&S.gold>plan.cost+500&&pay(plan.cost))S.plans[plan.id] = true;
     }
@@ -645,12 +645,12 @@ test('Something new goes on, and the old one goes back to your stock',()=>{
   same([S.wear.weapon,S.items.sword,S.items.steelSword],['steelSword',1,0],'After swapping');
   same(takeOff('weapon'),'steelSword','Taken off'); same([S.wear.weapon,S.items.steelSword],[null,1],'After taking it off');
 });
-test('Adventurers never buy what you wear, or the last one that is better',()=>{
-  everythingOpen(99); S.items.sword = 2; S.items.steelSword = 1; adventurer(newEvents());
-  same([S.items.sword,S.items.steelSword],[1,1],'They buy only the spare sword'); adventurer(newEvents());
-  same([S.items.sword,S.items.steelSword],[1,1],'Nothing is left to buy');
-  wearItem('steelSword'); adventurer(newEvents());
-  same([S.items.sword,S.wear.weapon],[0,'steelSword'],'The old sword is for sale now');
+const sellAll = ()=>{for(let i=0;i<30;i++)adventurer(newEvents())};
+test('Adventurers never buy what you wear, or your best one of every kind',()=>{
+  everythingOpen(99); Object.assign(S.items,{sword:2,steelSword:1,oakStaff:2,ironArmour:1}); sellAll();
+  same(['sword','steelSword','oakStaff','ironArmour'].map(k=>S.items[k]),[0,1,1,1],'One of every kind is left');
+  wearItem('steelSword'); S.items.sword = 1; sellAll(); same([S.items.sword,S.wear.weapon],[0,'steelSword'],'The old sword is for sale now');
+  everythingOpen(10); Object.assign(S.items,{sword:2,moonstoneBlade:2}); sellAll(); same([S.items.sword,S.items.moonstoneBlade],[1,1],'Also the best one you can already wear');
 });
 test('A better weapon makes you fight faster, and nothing else',()=>{
   everythingOpen(65); const fight = duration(ACT.goblins), chop = duration(ACT.firewood);
@@ -787,6 +787,50 @@ test('Guests leave enough for the party',()=>{
 test('An expedition with nonsense in it is put right',()=>{
   const s = restore({v:2,pack:{drink:'applePie',dish:'__proto__'},run:{party:['knight'],floor:3,rest:1e9,health:9,loot:{gold:5,moonstone:'x',ghost:3},pack:{drink:7,dish:'applePie'},met:[{id:'ghost'},{id:'ore',floor:3,ok:1},4,null]}});
   same([s.pack,s.run.rest,s.run.loot,s.run.pack,s.run.met],[{},floorSec(3),{gold:5,moonstone:0},{dish:'applePie'},[{id:'ore',floor:3,ok:false}]],'After loading');
+});
+
+/* ---------- QUALITY, SELLING AND RARE LOOT ---------- */
+about('Quality, selling and rare loot');
+test('The chance of something better is what the design says',()=>{
+  const at = (id,l)=>{S.xp.smithing = xpFor(l)+1; return [qualityChance(ACT[id],'Fine'),1/qualityChance(ACT[id],'Master')].map(x=>+x.toFixed(x<1?3:0))};
+  fresh(); same([at('sword',12),at('sword',40),at('sword',99),at('steelSword',60)],[[.05,500],[.106,132],[.224,52],[.094,156]],'Fine, and one masterwork in so many');
+  everythingOpen(40); let n = {sword:0,swordFine:0,swordMaster:0}; const got = rollQuality(ACT.sword,'sword',20000); n = {...n,...got};
+  same(n.sword+n.swordFine+n.swordMaster,20000,'Swords'); near(n.swordFine,2120,.1,'Fine ones'); near(n.swordMaster,152,.3,'Masterworks');
+});
+test('A better one is stronger and worth more, but never beats the next metal',()=>{
+  for(const list of [['sword','steelSword','silversteelSword','moonstoneBlade'],['oakStaff','silverStaff','yewStaff','moonstoneStaff'],['ironArmour','steelArmour','silversteelArmour','moonstoneArmour'],['silverRing','goldRing','amulet']])list.forEach((k,i)=>{
+    const stat = ['power','health','gold'].find(x=>WEAR[k][x]), v = x=>WEAR[x][stat], next = list[i+1];
+    check(v(k)<v(k+'Fine')&&v(k+'Fine')<v(k+'Master')&&(!next||v(k+'Master')<=v(next)),`The ${stat} of ${k}`);
+    check(!next||ITEMS[next].adventurerPrice>ITEMS[k].adventurerPrice,`${next} is worth less than ${k}`);
+  });
+  check(!WEAR.linenRobeFine,'A robe has a quality');
+});
+test('What you smith goes to the weapon rack, the plain ones to an order first',()=>{
+  everythingOpen(99); S.guest = S.adventurerIn = 1e9; S.xp.smithing = xpFor(12); Object.assign(S.orders[0],{item:'sword',n:3,have:0,who:0,wait:0}); Object.assign(S.items,{ironBar:4000,firewood:1000}); S.store.weapons = 8; S.store.forge = 8;
+  doing('sword'); const ev = simulate(14*600), made = ['sword','swordFine','swordMaster'].map(k=>S.items[k]||0);
+  same(S.orders[0].have,3,'For the order'); check(made[1]>0&&storeUsed('weapons')===made[0]+made[1]+made[2]&&ev.better.length===made[1]+made[2],`In the rack: ${made}`);
+  same(['sword','swordFine','swordMaster'].reduce((n,k)=>n+(S.made[k]||0),0),made[0]+made[1]+made[2]+3,'Made');
+});
+test('You wear a masterwork, and it is saved',()=>{
+  everythingOpen(5); S.items.swordMaster = 1; same(wearItem('swordMaster'),'swordMaster','On'); same([member(ME).power,wearText('swordMaster').startsWith('+4 power')],[Math.round(MY_POWER(5)+4),true],'Power');
+  same(fromCode(toCode(S)).wear.weapon,'swordMaster','After saving'); same(sourceOf('swordMaster'),sourceOf('sword'),'The level label');
+});
+test('More reputation brings more buyers',()=>{
+  same([1,20,60,99].map(r=>Math.round(buyerSec(r))),[59,45,15,15],'Seconds'); everythingOpen(99); S.items.goldBar = 0; S.items.silverRing = 100; S.adventurerIn = 15; simulate(150); same(S.items.silverRing,90,'Rings left');
+});
+test('The grocer takes all your spare weapons at once',()=>{
+  everythingOpen(99); refused(sellSpare,'Selling nothing'); Object.assign(S.items,{sword:10,steelSword:1,linenRobe:1,ironBar:5});
+  same(sellSpare(),{n:10,gold:560},'The answer'); same([S.gold,S.items.sword,S.items.steelSword,S.items.linenRobe,S.items.ironBar],[560,0,1,1,5],'Gold and stock'); refused(sellSpare,'Selling only your best ones');
+});
+test('Rare loot comes as often as the wiki says, once, and for certain after three times as long',()=>{
+  let fights = 0, most = 0; everythingOpen(1);
+  for(let i=0;i<400;i++){S.finds = {}; S.luck = {}; let n = 0; while(!S.finds.caveRats1){look(w=>w.action==='caveRats',ACT.caveRats.sec,newEvents()); n++} fights += n; most = Math.max(most,n)}
+  near(fights/400,95,.12,'Fights on average, with the certain ones'); check(most<=300,`It took ${most} fights`);
+  for(const a of skillOf('combat').actions)same([1,2,3].map(i=>FINDS[a.id+i].after/a.sec),LOOT_CHANCE,`Chances of ${a.name}`);
+  same([TREASURES.length,Object.keys(FINDS).length],[22,46],'Treasures, and everything together');
+});
+test('An old save gets a weapon rack as big as its forge store, and keeps every sword',()=>{
+  const d = copy(OLD_SAVES['1.7']); d.store.forge = 6; d.items.sword = 300; S = restore(d); same([S.store.weapons,S.items.sword],[6,300],'Rack and swords'); healthy('After loading');
 });
 
 /* ---------- LEVEL LABELS ---------- */

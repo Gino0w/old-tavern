@@ -42,7 +42,7 @@ const SKILL_TEXT = {
   fishing:()=>`You need a fishing rod. The fish go into dishes. Now and then you pull up rubbish instead of a fish: driftwood that you can burn, scrap iron for the smith or an old boot to sell. You start with a ${pct(RUBBISH_CHANCE.start)} chance of rubbish, and it gets smaller with every level, down to ${pct(RUBBISH_CHANCE.min)}.`,
   mining:()=>'You need a pickaxe. Coal and iron ore are for the smith.',
   brewing:()=>`You need a kettle for beer and cider, and a barrel for wine and port. A bigger hearth makes 1 more drink per brew. It costs ${HEARTH_COST.map(num).join(' gold, and then ')} gold. How much water you fetch depends on your bucket.`,
-  smithing:()=>'Smelt iron bars first. With those you make better tools and swords. Later you work with steel, silver and gold.',
+  smithing:()=>'Smelt iron bars first. With those you make better tools and swords. Later you work with steel, silver and gold. Anything you can wear sometimes turns out better, see <a href="#character">Your character</a>. It goes to your weapon rack.',
   cooking:()=>'You need a pan. Every time you cook you get more than one dish.',
   combat:()=>`You need nothing to start, and you always win. A monster has some gold on it and leaves something behind for your hide rack. When the rack is full you leave it there, but you still learn. A better weapon makes you fight faster, ${pct(WEAPON_SPEED)} for every point of power. You also earn combat xp when you go along on an <a href="#expeditions">expedition</a> with a sword.`,
   magic:()=>`Magic opens at reputation ${UNLOCKS.magic.max}. You need nothing to practise. Every spell leaves essence, which goes into your essence jars. You can sell it. When the jars are full you leave it behind, but you still learn. A better staff makes you cast faster, ${pct(WEAPON_SPEED)} for every point of power. You also earn magic xp when you go along on an <a href="#expeditions">expedition</a> with a staff.`
@@ -61,11 +61,13 @@ function skillPage(s){
   const heads = ['Action','Level','Time','Xp','Xp per minute','Makes','Worth each'];
   if(s.trains){heads[0] = acts[0].gold?'Monster':'Spell'; heads.splice(5,2,...(acts[0].gold?['Gold']:[]),'*Leaves behind')}
   if(hasNeeds)heads.splice(1,0,'*Needs');
+  const loot = s.id!=='combat'?'':`<h3>Rare loot</h3><p>Every monster has three things it rarely leaves behind. You find each one once, it helps you forever, and you see them on the Collection screen. After ${FIND_SURE} times as many fights you are certain to have it. Everything that makes treasures turn up faster helps here too.</p>`
+    +table(['What','Monster','Chance','*What it does'],Object.keys(FINDS).filter(f=>FINDS[f].monster).map(f=>({cells:[named(findIcon(f),FINDS[f].name),ACT[FINDS[f].monster].name,'1 in '+num(LOOT_CHANCE[FINDS[f].rare]),powerText(FINDS[f].power)]})));
   const later = s.actions.filter(a=>a.later).map(a=>`${a.name}: ${lower(a.later)}.`).join(' ');
   return `<p>${SKILL_TEXT[s.id]()}</p>${table(heads,rows)}${later?`<p>${later}</p>`:''}`
     +(DOUBLE.skills.includes(s.id)?`<p>From level ${DOUBLE.from} you sometimes get double. Every level above what an action asks adds ${DOUBLE.perLevel}% chance, up to ${DOUBLE.max}%.</p>`:'')
     +(s.id==='cooking'?`<h3>The slow pot</h3><p>From cooking level ${POT_LEVEL} you have a second pot. You find it at the top of the Cooking screen. Pick a dish and it simmers by itself, whatever you are doing, also when you are away. It takes ${POT_SLOW} times as long as cooking it yourself and gives ${pct(POT_XP)} of the xp. Everything that makes your cooking faster helps the pot too, and what it makes counts for your stars and orders.</p><p>It uses your own stock and the wood you picked for cooking. When something runs out or the shelf is full, the pot waits and goes on by itself later. It does not find treasures.</p>`:'')
-    +perkTable(s.id);
+    +loot+perkTable(s.id);
 }
 const perkTable = id=>'<h3>Perks</h3><p>What this skill gives you, also for your other skills. You get it by itself at the level.</p>'
   +table(['Level','Perk','*What it does'],PERKS[id].map(([l,name,p])=>({cells:[l,name,powerText(p)]})));
@@ -76,9 +78,9 @@ function starsPage(){
   +'<h3>How bonuses add up</h3><p>Speed from your tool, stars, perks, treasures, quests, plans, furniture and your own drink is added together first. With 25% from your tool and 10% from a drink you are 35% faster, so something of 10 seconds takes 7.4 seconds.</p>';
 }
 function treasuresPage(){
-  return `<p>Treasures turn up by themselves while you work, also when you are away. You find each one only once, it helps you forever, and you see them all on the Collection screen. Looking longer always pays: after ${FIND_SURE} times the usual time you are certain to have it.</p>`
-  +table(['Treasure','*Where','Usually takes','*What it does'],Object.entries(FINDS).map(([f,x])=>{
-    const set = SETS.find(s=>s.needs.includes(f)), w = x.where;
+  return `<p>Treasures turn up by themselves while you work, also when you are away. You find each one only once, it helps you forever, and you see them all on the Collection screen. Looking longer always pays: after ${FIND_SURE} times the usual time you are certain to have it. Monsters leave rare things behind too, see <a href="#combat">Combat</a>.</p>`
+  +table(['Treasure','*Where','Usually takes','*What it does'],TREASURES.map(f=>{
+    const x = FINDS[f], set = SETS.find(s=>s.needs.includes(f)), w = x.where;
     return {cells:[named(findIcon(f),x.name),whereText(w),w.floor?`${x.after} floors`:w.guest?`${num(x.after)} guests`:x.after<3600?`${x.after/60} minutes`:`${round(x.after/3600)} hours`,powerText(x.power)||`With the other half: ${lower(powerText(set.power))}`]};
   }));
 }
@@ -88,8 +90,10 @@ function tablePage(){
 }
 const characterPage = ()=>`<p>The innkeeper in the drawing is you. The first time you play you choose a name of at most ${NAME_MAX} characters and a look: ${andList(Object.values(LOOKS).map(l=>lower(l.name)))}. You can change it as often as you like on the Character screen. It is free, and how you look makes no difference to the game.</p>
   <p>Your level is your <a href="#guests">reputation</a>: all the xp from all your skills together.</p>
-  <h3>What you wear</h3><p>When you can fight, you wear one weapon, one piece of armour and one jewel. The smith makes them, and the grocer sells robes. You put them on under Character. Your weapon decides who you are: with a sword you are a fighter, with a staff a mage. Armour goes with a sword and a robe with a staff, and you may switch as often as you like. Without a weapon you are what you are best at. What you wear is out of your stock, so nobody can buy it. Of anything better than what you wear, adventurers leave the last one for you.</p>`
-  +table(['What','Kind','Level','*Where','*What it does'],WEAR_ORDER.map(k=>({cells:[named(icon(k),link(k)),SLOTS[WEAR[k].slot],WEAR[k].skill?`<a href="#${WEAR[k].skill}">${skillOf(WEAR[k].skill).name}</a> ${WEAR[k].lvl}`:'None',WEAR[k].cost?`Shop, ${num(WEAR[k].cost)} gold`:`Smithing level ${makerOf(k).lvl}`,wearText(k)]})));
+  <h3>What you wear</h3><p>When you can fight, you wear one weapon, one piece of armour and one jewel. The smith makes them, and the grocer sells robes. You put them on under Character. Your weapon decides who you are: with a sword you are a fighter, with a staff a mage. Armour goes with a sword and a robe with a staff, and you may switch as often as you like. Without a weapon you are what you are best at. What you wear is out of your stock, so nobody can buy it. Of every kind, nobody buys your best one, or the best one you can already wear.</p>`
+  +table(['What','Kind','Level','*Where','*What it does'],WEAR_ORDER.filter(k=>!ITEMS[k].of).map(k=>({cells:[named(icon(k),link(k)),SLOTS[WEAR[k].slot],WEAR[k].skill?`<a href="#${WEAR[k].skill}">${skillOf(WEAR[k].skill).name}</a> ${WEAR[k].lvl}`:'None',WEAR[k].cost?`Shop, ${num(WEAR[k].cost)} gold`:`Smithing level ${makerOf(k).lvl}`,wearText(k)]})))
+  +`<h3>Fine and masterwork</h3><p>What the smith makes for you to wear sometimes turns out better. The chance grows with every smithing level above the recipe. A better piece also sells for more. Robes have no quality.</p>`
+  +table(['Quality','Chance at the level of the recipe','More for every level','Weapon','Armour','Jewel','Sells for'],[{cells:['Normal','The rest','','','','','The normal price']},...Object.keys(QUALITY).map(q=>{const x = QUALITY[q], c = n=>+(n*100).toFixed(2)+'%'; return {cells:[named(icon('sword'+q),x.name),c(x.chance),c(x.perLevel),`+${x.power} power`,`+${pct(x.health)} health`,`+${pct(x.gold)} gold`,x.price+' times']}})]);
 function plansPage(){
   return `<p>Big plans are for your gold. You find them in the shop, under Big plans, and the next ${PLANS_OPEN} are always on sale. They are permanent.</p>`
   +table(['Plan','Costs','*What it does'],PLANS.map(p=>({cells:[p.name,num(p.cost)+' gold',planText(p)]})))
@@ -108,7 +112,7 @@ function ordersPage(){
   <ul class="steps"><li>What you make goes to an order first, before guests can buy it. You can also add what you have in stock.</li><li>An order pays ${ORDER_PAYS} times the normal price and gives extra xp.</li><li>After you hand it over, the next one comes in ${ORDER_WAIT/3600} hours. If you send somebody away, it takes ${ORDER_SKIP/60} minutes, and you get back what you set aside.</li></ul>`;
 }
 function itemsPage(){
-  const rows = Object.keys(ITEMS).map(k=>{
+  const rows = Object.keys(ITEMS).filter(k=>!ITEMS[k].of).map(k=>{
     const it = ITEMS[k], from = makers(k).map(a=>`${a.skill.name} level ${a.lvl}`), use = users(k).map(a=>a.name);
     if(WOODS.includes(k))use.push('every recipe that needs wood (burns '+BURN[k]+'×)');
     if(k==='water')use.push('rinsing glasses');
@@ -135,7 +139,7 @@ function toolsPage(){
 function storesPage(){
   const rack = STORES.rack;
   return `<p>Every kind of item has its own store. The size counts for all items in it together. When a store is full, what you were making stops. With the <a href="#plans">grocer's boy</a> you can keep gathering, because he buys what does not fit. Loot from an expedition always fits.</p>`
-  +table(['Store','*Holds'],Object.keys(STORES).filter(k=>k!=='rack').map(k=>({cells:[STORES[k].name,andList(STORES[k].items.map(link))]})))
+  +table(['Store','*Holds'],Object.keys(STORES).filter(k=>k!=='rack').map(k=>({cells:[STORES[k].name,andList(STORES[k].items.filter(i=>!ITEMS[i].of).map(link))]})))
   +'<h3>Making a store bigger</h3><p>The steps are the same for every store, and you upgrade each store on its own.</p>'
   +table(['Room for','Costs'],STORE_SIZE.map(x=>({cells:[num(x.max)+' items',x.cost?num(x.cost)+' gold':'You start with this']})))
   +'<h3>The glass rack</h3><p>The rack decides how many glasses you can have. You make it bigger in the shop.</p>'
@@ -145,10 +149,10 @@ function storesPage(){
 }
 function guestsPage(){
   const reps = [1,10,20,30,45], best = guestSec(99);
-  return `<p>Guests come by themselves and pick something from your stock at random. Every ${ADVENTURER_SEC} seconds an adventurer comes by and buys the best sword, armour or jewel you have.</p>
+  return `<p>Guests come by themselves and pick something from your stock at random. Every ${ADVENTURER_SEC} seconds an adventurer comes by and buys the best weapon, armour or jewel you can spare. With more reputation they come more often, down to one every ${buyerSec(99)} seconds. Do you have too many? In the shop, under Sell, the grocer takes all the spare ones at once for ${pct(GROCER_PAYS)} of the price.</p>
   <h3>Water and glasses</h3><p>A guest keeps a glass for ${DRINK_SEC} seconds. After that it is dirty. Rinsing costs ${RINSE_WATER} water per glass and happens by itself. Without water your glasses stay dirty, and nobody can drink.</p>
   <h3>Reputation</h3><p>All your xp from all skills together is your reputation. The higher it is, the more guests you get, down to one every ${best} seconds. It also brings better adventurers.</p>`
-  +table(['Reputation','Xp in total','A guest every'],reps.map(r=>({cells:[r,num(xpFor(r)*CHARACTER_FACTOR),round(guestSec(r))+' seconds']})))
+  +table(['Reputation','Xp in total','A guest every','An adventurer every'],reps.map(r=>({cells:[r,num(xpFor(r)*CHARACTER_FACTOR),round(guestSec(r))+' seconds',round(buyerSec(r))+' seconds']})))
   +'<h3>Xp per level</h3><p>This is the same for every skill.</p>'
   +table(['Level','Xp in total'],[2,3,5,8,10,15,20,25,35,50,75,99].map(l=>({cells:[l,num(xpFor(l))]})));
 }
