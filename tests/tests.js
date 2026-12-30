@@ -597,6 +597,22 @@ test('A robot plays 10 hours and ends up exactly where it did before',()=>{
   newReport.forEach((now,i)=>{for(const k in now)same(now[k],LONG_GAME[i]?.[k],`Hour ${i+1}, ${k}`)});
 });
 
+/* ---------- LEVEL LABELS ---------- */
+about('Level labels');
+test('Every item says which skill and level it needs',()=>{
+  for(const k in ITEMS){
+    const from = sourceOf(k);
+    check(from&&skillOf(from.skill)&&from.lvl>=1,`${k} has no skill or level`);
+  }
+  same([sourceOf('oakLogs'),sourceOf('oldBoot')],[{skill:'chopping',lvl:15},{skill:'fishing',lvl:1}],'Oak logs and an old boot');
+});
+test('The level on a treasure is really high enough to find it',()=>{
+  for(const f in FINDS){
+    const w = FINDS[f].where;
+    if(w.skill)check(skillOf(w.skill).actions.some(a=>!a.later&&a.lvl===w.lvl),`${f}: there is nothing to do at level ${w.lvl}`);
+  }
+});
+
 /* ---------- WHAT'S NEW ---------- */
 about("What's new");
 test('The newest update in the list is the version you are playing',()=>{

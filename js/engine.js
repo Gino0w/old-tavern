@@ -8,6 +8,10 @@ const ACTIONS = Object.values(ACT);
 const skillOf = id=>SKILLS.find(s=>s.id===id);
 const outOf = a=>Object.keys(a.out)[0];                     // what an action makes
 const makerOf = k=>ACTIONS.find(a=>a.out[k]);               // the first action that makes this item
+const sourceOf = k=>{                      // the skill and level you need for an item. Rubbish comes up while fishing
+  const a = makerOf(k);
+  return a?{skill:a.skill.id,lvl:a.lvl}:RUBBISH.some(r=>r.out[k])?{skill:'fishing',lvl:1}:null;
+};
 
 const WOODS = STORES.wood.items;   // cheapest first
 const WOOD_SKILLS = SKILLS.filter(s=>s.actions.some(a=>a.in.wood)).map(s=>s.id);

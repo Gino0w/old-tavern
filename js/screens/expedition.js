@@ -7,7 +7,7 @@ const floorsText = n=>`${n} floor${n===1?'':'s'}`;
 const runText = r=>r.floors?`cleared ${floorsText(r.floors)} and brought back ${lootText(r.loot)}`:'fled from the first floor with nothing';
 const drinkName = k=>ITEMS[HEROES[k].drink].name.toLowerCase();
 
-const heroRow = ([k,h])=>`<div class="rec" data-hero="${k}">${heroIcon(k)}<div><b>${h.name}</b><p></p></div>`
+const heroRow = ([k,h])=>`<div class="rec" data-hero="${k}">${heroIcon(k)}<div><b>${h.name}</b> <span class="lvBox"></span><p></p></div>`
   +`<button class="go sell" data-invite="${k}">Invite<small></small></button></div>`;
 const expeditionList = ()=>'<div class="slot" id="crew"></div><h2>Waiting at the bar</h2><p class="hint">Adventurers come for their favourite drink. Just sell it: every few drinks one of them stays. You do not have to keep any drinks yourself.</p>'+Object.entries(HEROES).map(heroRow).join('');
 
@@ -39,9 +39,10 @@ function showExpedition(){
   all('[data-hero]').forEach(row=>{
     const k = row.dataset.hero, h = HEROES[k], known = heroKnown(k), waiting = S.waiting[k]||0, b = row.querySelector('button'), m = member(hired(k));
     row.classList.toggle('lock',!known);
+    setHtml(row.querySelector('.lvBox'),label('Reputation '+h.reputation,known,TAB_COLORS.expedition));
     setText(row.querySelector('p'),known
       ?`${h.text} Power ${m.power} · health ${m.health} · ${waiting?`${waiting} waiting`:`next one after ${drinksToGo(k)} more ${drinkName(k)} sold`}`
-      :`Comes by at reputation ${h.reputation}. Drinks ${drinkName(k)}.`);
+      :`Drinks ${drinkName(k)}.`);
     setText(b.lastChild,known?`${fmt(h.wage)} gold`:'Not here yet');
     b.disabled = !known||!waiting||S.gold<h.wage||!!S.run||S.party.length>=partySize();
   });

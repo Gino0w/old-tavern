@@ -11,7 +11,7 @@ $('potD').innerHTML = skillOf('cooking').actions.filter(a=>!a.later).map(a=>
 
 /* ---------- SKILL SCREEN ---------- */
 const actionRow = a=>`<div class="rec" data-a="${a.id}">${a.later?svg(ITEM_ART.bowl('#8a4a35')):icon(outOf(a))}`
-  +`<div><b>${a.name}</b><p></p></div><button class="go" data-go="${a.id}"></button></div>`;
+  +`<div><b>${a.name}</b> <span class="lvBox"></span><p></p></div><button class="go" data-go="${a.id}"></button></div>`;
 
 function ingredientsText(a){               // 14/2 = you have 14 and need 2
   const skill = a.skill.id;
@@ -44,7 +44,7 @@ function actionText(a,locked){             // the small lines below the name of 
 }
 function actionButton(a){
   if(a.later)return 'Later';
-  if(level(a.skill.id)<a.lvl)return 'Level '+a.lvl;
+  if(level(a.skill.id)<a.lvl)return 'Locked';
   if(missingTool(a))return 'Need '+a.requires;
   if(alreadyHave(a))return 'Owned';
   if(isFull(a))return 'Full';
@@ -55,6 +55,7 @@ function showActions(){
     const a = ACT[row.dataset.a], b = row.querySelector('button'), locked = !!a.later||level(a.skill.id)<a.lvl;
     row.classList.toggle('lock',locked);
     row.classList.toggle('last',alreadyHave(a));               // tools you have go to the bottom
+    setHtml(row.querySelector('.lvBox'),a.later?'':levelLabel(a.skill.id,a.lvl));
     setHtml(row.querySelector('p'),actionText(a,locked));
     setText(b,actionButton(a));
     b.disabled = locked||S.active===a.id||!canMake(a);
@@ -118,7 +119,7 @@ function showPot(){                        // the slow pot, on the cooking scree
     const x = ACT[b.dataset.pot];
     b.hidden = level('cooking')<x.lvl;
     b.setAttribute('aria-pressed',S.pot.dish===x.id);
-    setText(b.querySelector('small'),secondsText(potTime(x)));
+    setText(b.querySelector('small'),`Level ${x.lvl} · ${secondsText(potTime(x))}`);
   });
 }
 function showLocked(){                     // a place that is not open yet

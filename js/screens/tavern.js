@@ -9,7 +9,7 @@ $('gear').innerHTML = GEAR_ORDER.map(k=>
 $('skl').innerHTML = MENU[1][1].map(skillOf).map(s=>
   `<button class="r" data-open="${s.id}" style="--c:${TAB_COLORS[s.id]}">${MENU_ICON[s.id]()}<b>${s.name}</b><span></span><div class="bar"><i></i></div><small></small></button>`).join('');
 $('stock').innerHTML = Object.keys(STORES).map(id=>`<div class="shelf" data-shelf="${id}">${storeCard(id)}<div class="stock">`
-  +(id==='basin'||id==='rack'?'':STORES[id].items.map(k=>`<div data-k="${k}">${icon(k)}<b></b>${ITEMS[k].name}</div>`).join(''))+'</div></div>').join('');
+  +(id==='basin'||id==='rack'?'':STORES[id].items.map(k=>`<div data-k="${k}">${icon(k)}<b></b>${ITEMS[k].name}<span class="lvBox"></span></div>`).join(''))+'</div></div>').join('');
 
 /* ---------- REPUTATION, STOCK AND EQUIPMENT ---------- */
 const nextHero = ()=>Object.values(HEROES).find(h=>h.reputation>characterLevel());
@@ -50,6 +50,7 @@ function showStock(){
     if(n)S.seen[k] = true;
     d.hidden = !S.seen[k];
     setText(d.querySelector('b'),fmt(n));
+    setHtml(d.querySelector('.lvBox'),itemLabel(k,true));
     d.classList.toggle('empty',!n);
   });
   if(open('brewing'))S.seen.water = true;
@@ -153,7 +154,7 @@ function showDouble(){                     // "Double!" floats up from where you
 }
 
 /* ---------- YOUR TABLE ---------- */
-const treatRow = k=>`<div class="rec" data-row="${k}">${icon(k)}<div><b>${ITEMS[k].name}</b><p><span class="fx">${powerText(TREATS[k].power)}</span><span class="st"></span></p></div><button class="go" data-treat="${k}"></button></div>`;
+const treatRow = k=>`<div class="rec" data-row="${k}">${icon(k)}<div><b>${ITEMS[k].name}</b> <span class="lvBox"></span><p><span class="fx">${powerText(TREATS[k].power)}</span><span class="st"></span></p></div><button class="go" data-treat="${k}"></button></div>`;
 const tableList = ()=>`<p class="hint">Pick one drink and one dish for yourself. One lasts ${TREAT_SEC/60} minutes, then you take the next one by yourself. Guests leave ${treatKeep()} of it for you.</p>`
   +[['drink','Your drink'],['dish','Your dish']].map(([t,title])=>`<h2>${title}</h2><p class="hint" data-kind="${t}"></p>`+Object.keys(TREATS).filter(k=>TREATS[k].kind===t).map(treatRow).join('')).join('');
 function showTable(){
@@ -165,6 +166,7 @@ function showTable(){
     const k = row.dataset.row, on = S.treat[TREATS[k].kind]===k, b = row.querySelector('button');
     row.hidden = !on&&!S.seen[k]&&!S.made[k];
     row.classList.toggle('on',on);
+    setHtml(row.querySelector('.lvBox'),itemLabel(k));
     setText(row.querySelector('.st'),`${fmt(S.items[k]||0)} in stock`);
     setText(b,on?'Stop':'Choose');
   });

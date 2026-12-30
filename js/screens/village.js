@@ -7,7 +7,7 @@ const SHOP_TABS = {buy:'Buy',sell:'Sell',plans:'Big plans'};
 let shopTab = null;                        // the part of the shop you are looking at. Empty = pick one when you walk in
 const buyRow = ([k,w])=>`<div class="rec" data-w="${k}">${icon(k)}<div><b>${w.name}</b><p>${w.text}<br><span></span></p></div>`
   +`<button class="go sell" data-buy="${k}"><span></span><small></small></button></div>`;
-const sellRow = k=>`<div class="rec" data-v="${k}">${icon(k)}<div><b>${ITEMS[k].name}</b><p></p></div>`
+const sellRow = k=>`<div class="rec" data-v="${k}">${icon(k)}<div><b>${ITEMS[k].name}</b> <span class="lvBox"></span><p></p></div>`
   +`<button class="go sell" data-sell="${k}">Sell<small></small></button></div>`;
 const shopPart = (id,html)=>`<div class="part" data-part="${id}">${html}</div>`;
 function shopList(){
@@ -43,6 +43,7 @@ function showShop(){
   all('[data-v]').forEach(row=>{
     const k = row.dataset.v, have = S.items[k]||0, n = sellQty||have, b = row.querySelector('button');
     row.hidden = !S.seen[k];
+    setHtml(row.querySelector('.lvBox'),itemLabel(k));
     setText(row.querySelector('p'),`${fmt(have)} in stock · ${ITEMS[k].sellPrice} gold each`);
     setText(b.lastChild,n?`${fmt(n)}× · ${fmt(n*ITEMS[k].sellPrice)} gold`:'none');
     b.disabled = !have||have<n;
@@ -104,7 +105,7 @@ function showOrders(){
   setHtml($('orders'),!ordersOpen()?'':'<h2 class="wide">Orders from the village</h2><p class="hint wide">What you make goes to an order first, before guests can buy it. An order pays double.</p>'+S.orders.map((o,i)=>{
     if(!o.item)return `<div class="slot"><h2>${o.wait?'Nobody yet':'Nobody'}</h2><p>${o.wait?`Somebody comes by in ${timeText(Math.ceil(o.wait/60))}.`:'Learn to make something to sell first.'}</p></div>`;
     const it = ITEMS[o.item], [who,why] = VILLAGERS[o.who], done = orderDone(o), stock = Math.min(S.items[o.item]||0,o.n-o.have);
-    return `<div class="slot order">${icon(o.item)}<h2>${it.name}</h2><p>${who} wants ${o.n} ${why}</p><div class="bar"><i style="width:${percent(o.have,o.n)}"></i></div>`
+    return `<div class="slot order">${icon(o.item)}<h2>${it.name} ${itemLabel(o.item)}</h2><p>${who} wants ${o.n} ${why}</p><div class="bar"><i style="width:${percent(o.have,o.n)}"></i></div>`
       +`<p class="count">${o.have} of ${o.n}</p><p class="dbl">${fmt(orderGold(o))} gold and ${fmt(orderXp(o))} ${skillName(orderAction(o).skill.id)} xp</p>`
       +(done?`<button class="go" data-paid="${i}">Hand over</button>`
         :`<div class="pair"><button class="plain" data-give="${i}" ${stock?'':'disabled'}>Add ${stock||''} from stock</button><button class="plain" data-skip="${i}">Send away</button></div>`)+'</div>';
@@ -131,7 +132,7 @@ function showGarden(){
     const k = b.dataset.seed, isOpen = cropOpen(k);
     b.setAttribute('aria-pressed',k===seed);
     b.disabled = !isOpen;
-    setText(b.querySelector('small'),isOpen?minutes(CROPS[k].sec):'Level '+cropLevel(k));
+    setText(b.querySelector('small'),`Level ${cropLevel(k)}${isOpen?' · '+minutes(CROPS[k].sec):''}`);
   });
   setText($('seedInfo'),`${ITEMS[seed].name}: ${c.n} from one plot after ${minutes(c.sec)}. Seeds cost ${fmt(c.cost)} gold per plot.`);
   $('harvestAll').disabled = !plotsReady()||storeFull('pantry');
@@ -151,7 +152,7 @@ function showCollection(){
     +Object.entries(FINDS).map(([f,x])=>{
       const set = SETS.find(s=>s.needs.includes(f)), whole = set&&set.needs.every(k=>S.finds[k]);
       const gives = powerText(x.power)||(whole?`${set.name}: ${lowerFirst(powerText(set.power))}`:'Does something when you have both halves');
-      return S.finds[f]?`<div class="find">${findIcon(f)}<b>${x.name}</b><p>${x.story}</p><p class="dbl">${gives}</p></div>`
-        :`<div class="find none">${unknownIcon}<b>Not found yet</b><p>${whereText(x.where)}.</p></div>`;
+      return S.finds[f]?`<div class="find">${findIcon(f)}<b>${x.name} ${findLabel(x.where)}</b><p>${x.story}</p><p class="dbl">${gives}</p></div>`
+        :`<div class="find none">${unknownIcon}<b>Not found yet ${findLabel(x.where)}</b><p>${whereText(x.where)}.</p></div>`;
     }).join(''));
 }
