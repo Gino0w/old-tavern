@@ -39,7 +39,7 @@ function showExpedition(){
   all('[data-hero]').forEach(row=>{
     const k = row.dataset.hero, h = HEROES[k], known = heroKnown(k), waiting = S.waiting[k]||0, b = row.querySelector('button'), m = member(hired(k));
     row.classList.toggle('lock',!known);
-    setHtml(row.querySelector('.lvBox'),label('Reputation '+h.reputation,known,TAB_COLORS.expedition));
+    setHtml(row.querySelector('.lvBox'),label('Reputation '+h.reputation,known));
     setText(row.querySelector('p'),known
       ?`${h.text} Power ${m.power} · health ${m.health} · ${waiting?`${waiting} waiting`:`next one after ${drinksToGo(k)} more ${drinkName(k)} sold`}`
       :`Drinks ${drinkName(k)}.`);

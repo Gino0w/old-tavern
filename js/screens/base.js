@@ -20,16 +20,16 @@ const levelWidth = (x,l,factor=1)=>{       // how full an xp bar is
 const timeText = m=>m>=60?`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`:`${m} min`;
 const lowerFirst = t=>t[0].toLowerCase()+t.slice(1);
 
-// The label with the level you need, in the colour of the skill. A check mark means you have it
-const label = (text,got,color)=>`<span class="lvTag${got?' got':''}" style="--c:${color}">${got?'✓ ':''}${text}</span>`;
-const levelLabel = (skill,lvl,text='Level '+lvl)=>label(text,open(skill)&&level(skill)>=lvl,TAB_COLORS[skill]);
+// The small text with the level you need. A check mark means you have it
+const label = (text,got)=>`<span class="lvTag">${got?'✓ ':''}${text}</span>`;
+const levelLabel = (skill,lvl,text='Level '+lvl)=>label(text,open(skill)&&level(skill)>=lvl);
 function itemLabel(k,short){               // on screens with more than one skill, so with the name of the skill
   const from = sourceOf(k);
   return from?levelLabel(from.skill,from.lvl,`${skillOf(from.skill).name}${short?'':' level'} ${from.lvl}`):'';
 }
 function findLabel(w){                     // what you need for a treasure
   if(w.guest)return '';
-  if(w.floor)return label('Cave floor '+w.floor,S.bestFloor>=w.floor,TAB_COLORS.expedition);
+  if(w.floor)return label('Cave floor '+w.floor,S.bestFloor>=w.floor);
   const {skill,lvl} = w.action?{skill:ACT[w.action].skill.id,lvl:ACT[w.action].lvl}:w;
   return levelLabel(skill,lvl,`${skillOf(skill).name} level ${lvl}`);
 }

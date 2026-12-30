@@ -102,7 +102,9 @@ main{padding-block:16px 48px}
 .menu .locked:not([aria-current=page]) small{color:var(--soft)}
 .menu .locked svg{filter:grayscale(1)}
 .menu .busy::after{content:"";position:absolute;left:5px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--coral)}
-.xp{margin:14px 0 6px;display:flex;justify-content:space-between;font-size:15px;color:var(--soft)}
+.xp{margin:10px 0 5px;display:flex;justify-content:space-between;font-size:14px;color:var(--soft)}
+#xpV .bar{height:6px}
+#xpB{opacity:.75}
 .slot{background:var(--panel);border-radius:12px;padding:20px;margin-top:14px;display:grid;gap:10px}
 .slot h2{font-size:26px}
 .goal{padding-top:16px;font-size:18px;line-height:1.35}
@@ -202,10 +204,11 @@ main{padding-block:16px 48px}
 .skl .r:hover{background:var(--line)}
 .skl svg{width:44px;height:44px;grid-row:1/4}
 .skl b{font-size:18px;line-height:1.2}
-.skl span{color:var(--c);font-weight:700}
+.skl span{color:var(--soft);font-size:15px}
 .skl .bar,.skl small{grid-column:2/-1}
-.skl .bar i{background:var(--c)}
-.skl small{font-size:15px;color:var(--soft)}
+.skl .bar{height:6px}
+.skl .bar i{background:var(--c);opacity:.75}
+.skl small{font-size:14px;color:var(--soft)}
 .skl .locked svg{filter:grayscale(1);opacity:.5}
 .skl .locked span{color:var(--soft);font-weight:500}
 .skill:has(.busy){outline:2px solid var(--c)}
@@ -225,10 +228,9 @@ textarea{width:100%;height:64px;font:16px/1.3 monospace;background:var(--dark);c
 summary{min-height:44px;padding-top:10px;cursor:pointer;font-weight:700}
 
 /* ---------- LEVEL LABELS ---------- */
-.lvTag{display:inline-block;vertical-align:middle;font:700 14px/1.2 "Alegreya Sans",system-ui,sans-serif;white-space:nowrap;color:var(--soft);border:1px dashed #836b5e;border-radius:6px;padding:1px 6px}
-.lvTag.got{color:var(--c);border:1px solid var(--c)}
-.stock .lvBox{display:block;margin-top:4px}
-.stock .lvTag{padding:1px 4px}
+.lvTag{font:500 14px/1.2 "Alegreya Sans",system-ui,sans-serif;white-space:nowrap;color:var(--soft);margin-left:4px}
+.stock .lvBox{display:block;margin-top:2px}
+.stock .lvTag{margin:0}
 
 /* ---------- STARS, PERKS, TREASURES AND YOUR TABLE ---------- */
 .stars{color:var(--gold);letter-spacing:1px;white-space:nowrap}
