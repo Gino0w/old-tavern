@@ -101,7 +101,7 @@ function showWood(){
     const n = (k==='any'?WOODS:[k]).reduce((sum,h)=>sum+(S.items[h]||0),0);
     const source = makerOf(k);
     b.setAttribute('aria-pressed',on);
-    setText(b.querySelector('small'),fmt(n));
+    setText(b.querySelector('small'),(source?`Level ${source.lvl} · `:'')+`${fmt(n)}×`);
     b.hidden = !on&&!n&&!!source&&level('chopping')<source.lvl;              // hide logs you cannot chop yet
   });
 }
