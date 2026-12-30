@@ -3,6 +3,8 @@
 ## 1.7.2 (30 December 2026)
 
 - **Your character:** the innkeeper in the drawing is now you. Choose a name and a look, and change them as often as you like on the new Character screen. It is free, and it makes no difference to your numbers.
+- **Quick start:** every skill on the Tavern screen has a button with what you did there last. One tap and you are at work again.
+- **Levels everywhere:** recipes, your stock, the shop, Your table, orders, the garden and the Collection now show the level you need. A check mark means you have it. Adventurers show the reputation they ask for.
 - **What's new:** you can now read about every update inside the game. You find the button on the Tavern screen, under Help and saving.
 
 ## 1.7.1 (29 December 2026)
