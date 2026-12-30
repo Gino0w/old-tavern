@@ -41,6 +41,18 @@ const ITEMS = {
   steelSword: {name:'Steel sword',     icon:['sword','#8fa3bd'],adventurerPrice:270},
   goldRing:   {name:'Gold ring',       icon:['ring','#ffd27a'],adventurerPrice:400},
   amulet:     {name:'Moonstone amulet',icon:['amulet','#a9d3e6'],adventurerPrice:700},
+  ironArmour:      {name:'Iron armour',      icon:['armour','#b9b3c4'],adventurerPrice:160},
+  steelArmour:     {name:'Steel armour',     icon:['armour','#8fa3bd'],adventurerPrice:330},
+  silversteelSword:{name:'Silversteel sword',icon:['sword','#d5e6ef'],adventurerPrice:480},
+  silversteelArmour:{name:'Silversteel armour',icon:['armour','#d5e6ef'],adventurerPrice:560},
+  moonstoneBlade:  {name:'Moonstone blade',  icon:['sword','#8fcbe6'],adventurerPrice:620},
+  moonstoneArmour: {name:'Moonstone armour', icon:['armour','#8fcbe6'],adventurerPrice:680},
+  smallHide:  {name:'Small hide',     icon:['hide','#b08a6a'],sellPrice:2},
+  spiderSilk: {name:'Spider silk',    icon:['silk','#e4e0ec'],sellPrice:5},
+  thickHide:  {name:'Thick hide',     icon:['hide','#8a5f45'],sellPrice:10},
+  trollHide:  {name:'Troll hide',     icon:['hide','#6f8a6a'],sellPrice:20},
+  shadowCloth:{name:'Shadow cloth',   icon:['hide','#6a5a8a'],sellPrice:32},
+  dragonHide: {name:'Dragon hide',    icon:['hide','#c5485e'],sellPrice:50},
   water:      {name:'Water',          icon:['drop','#6fb3d9']},
   berryBeer:  {name:'Berry beer',      icon:['mug','#d9566a'], price:15,glass:1},
   strongBeer:   {name:'Strong berry beer',icon:['mug','#93304a'], price:30,glass:1},
@@ -109,6 +121,7 @@ const SKILLS = [
     {id:'ironRod',  name:'Iron fishing rod',     lvl:7, sec:12,xp:105,in:{ironBar:3,wood:1},out:{ironRod:1}},
     {id:'ironKettle',  name:'Iron kettle',     lvl:8, sec:15,xp:128,in:{ironBar:5},out:{ironKettle:1}},
     {id:'sword', name:'Sword',            lvl:12,sec:14,xp:144,in:{ironBar:4,wood:1},out:{sword:1}},
+    {id:'ironArmour',name:'Iron armour',lvl:14,sec:16,xp:168,in:{ironBar:5},out:{ironArmour:1}},
     {id:'steelBar',name:'Forge steel bar',lvl:20,sec:8,xp:88,in:{ironBar:2,coal:3},out:{steelBar:1}},
     {id:'silverBar',name:'Smelt silver bar',lvl:25,sec:8,xp:96,in:{silverOre:2,coal:1},out:{silverBar:1}},
     {id:'silverRing',name:'Silver ring',lvl:28,sec:10,xp:135,in:{silverBar:2},out:{silverRing:1}},
@@ -118,9 +131,14 @@ const SKILLS = [
     {id:'steelPan',name:'Steel pan',lvl:36,sec:15,xp:260,in:{steelBar:6},out:{steelPan:1}},
     {id:'steelSword',name:'Steel sword',lvl:38,sec:16,xp:260,in:{steelBar:3,wood:1},out:{steelSword:1}},
     {id:'steelKettle',name:'Steel kettle',lvl:40,sec:18,xp:280,in:{steelBar:8},out:{steelKettle:1}},
+    {id:'steelArmour',name:'Steel armour',lvl:42,sec:18,xp:290,in:{steelBar:5},out:{steelArmour:1}},
     {id:'goldBar',name:'Smelt gold bar',lvl:45,sec:10,xp:145,in:{goldOre:2,coal:1},out:{goldBar:1}},
     {id:'goldRing',name:'Gold ring',lvl:48,sec:12,xp:190,in:{goldBar:1},out:{goldRing:1}},
-    {id:'amulet',name:'Moonstone amulet',lvl:65,sec:16,xp:300,in:{moonstone:1,goldBar:1},out:{amulet:1}}]},
+    {id:'silversteelSword',name:'Silversteel sword',lvl:52,sec:16,xp:265,in:{steelBar:3,silverBar:3,wood:1},out:{silversteelSword:1}},
+    {id:'silversteelArmour',name:'Silversteel armour',lvl:55,sec:18,xp:305,in:{steelBar:4,silverBar:4},out:{silversteelArmour:1}},
+    {id:'amulet',name:'Moonstone amulet',lvl:65,sec:16,xp:300,in:{moonstone:1,goldBar:1},out:{amulet:1}},
+    {id:'moonstoneBlade',name:'Moonstone blade',lvl:70,sec:18,xp:350,in:{moonstone:2,steelBar:3,wood:1},out:{moonstoneBlade:1}},
+    {id:'moonstoneArmour',name:'Moonstone armour',lvl:75,sec:20,xp:400,in:{moonstone:3,steelBar:4},out:{moonstoneArmour:1}}]},
   {id:'brewing', name:'Brewing', place:'kettle', requires:'kettle', actions:[
     {id:'fetchWater',name:'Fetch water',lvl:1, sec:4, xp:4,place:'well',requires:'bucket',in:{},out:{water:1}},   // how much depends on your bucket
     {id:'berryBeer',name:'Berry beer',      lvl:1, sec:6, xp:22,in:{water:1,berries:3,wood:1},out:{berryBeer:1}},
@@ -145,8 +163,35 @@ const SKILLS = [
     {id:'honeySalmon',name:'Honey salmon',lvl:58,sec:15,xp:385,in:{salmon:2,honey:1,wood:1},out:{honeySalmon:2}},
     {id:'saffronStew',name:'Saffron stew',lvl:65,sec:16,xp:440,in:{saffron:1,truffles:1,mushrooms:2,wood:1},out:{saffronStew:2}},
     {id:'sturgeonFeast',name:'Sturgeon feast',lvl:78,sec:18,xp:560,in:{sturgeon:2,saffron:1,wood:2},out:{sturgeonFeast:2}},
-    {id:'beefStew',name:'Beef stew',lvl:15,sec:14,xp:128,in:{},out:{},later:'Coming with the farm'}]}
+    {id:'beefStew',name:'Beef stew',lvl:15,sec:14,xp:128,in:{},out:{},later:'Coming with the farm'}]},
+  {id:'combat', name:'Combat', place:'cave', fights:true, actions:[       // gold = what a monster has on it. What it leaves behind goes to the hide rack
+    {id:'caveRats',    name:'Cave rats',    lvl:1, sec:6, xp:20, gold:2, in:{},out:{smallHide:1}},
+    {id:'bats',        name:'Bats',         lvl:5, sec:7, xp:31, gold:3, in:{},out:{smallHide:1}},
+    {id:'giantSpiders',name:'Giant spiders',lvl:10,sec:8, xp:48, gold:5, in:{},out:{spiderSilk:1}},
+    {id:'goblins',     name:'Goblins',      lvl:20,sec:10,xp:88, gold:9, in:{},out:{thickHide:1}},
+    {id:'wolves',      name:'Wolves',       lvl:30,sec:11,xp:125,gold:14,in:{},out:{thickHide:1}},
+    {id:'caveTrolls',  name:'Cave trolls',  lvl:45,sec:12,xp:170,gold:22,in:{},out:{trollHide:1}},
+    {id:'wraiths',     name:'Wraiths',      lvl:60,sec:13,xp:215,gold:32,in:{},out:{shadowCloth:1}},
+    {id:'dragonWhelps',name:'Dragon whelps',lvl:75,sec:14,xp:272,gold:45,in:{},out:{dragonHide:1}}]}
 ];
+// WEAR: what your character can wear, the weakest first. lvl = combat level. gold:.05 = 5% more gold from an expedition
+const SLOTS = {weapon:'Weapon',armour:'Armour',jewel:'Jewel'};
+const WEAR = {
+  sword:           {slot:'weapon',lvl:5, power:2},
+  steelSword:      {slot:'weapon',lvl:20,power:5},
+  silversteelSword:{slot:'weapon',lvl:40,power:7},
+  moonstoneBlade:  {slot:'weapon',lvl:65,power:10},
+  ironArmour:       {slot:'armour',lvl:5, health:10},
+  steelArmour:      {slot:'armour',lvl:20,health:25},
+  silversteelArmour:{slot:'armour',lvl:40,health:35},
+  moonstoneArmour:  {slot:'armour',lvl:65,health:50},
+  silverRing:{slot:'jewel',lvl:1,gold:.05},
+  goldRing:  {slot:'jewel',lvl:1,gold:.1},
+  amulet:    {slot:'jewel',lvl:1,gold:.15}
+};
+const WEAPON_SPEED = .02;                 // every point of power on your weapon makes your own fights this much faster
+const MY_POWER = l=>2+l/5, MY_HEALTH = l=>20+l;       // on an expedition, by combat level, without what you wear
+const floorXp = floor=>5+3*floor;         // combat xp for every floor you clear yourself
 // RUBBISH: what you sometimes pull out of the water instead of a fish. Less often with every fishing level.
 const RUBBISH_CHANCE = {start:.25,perLevel:.0025,min:.05};
 const RUBBISH = [
@@ -187,7 +232,8 @@ const STORES = {
   wood:   {name:'Wood shed',  items:['firewood','birchLogs','pineLogs','oakLogs','walnutLogs','chestnutLogs','yewLogs','ancientLogs']},
   pantry: {name:'Pantry',     items:['berries','mushrooms','herbs','grapes','apples','truffles','honey','saffron']},
   fish:   {name:'Fish crate', items:['roach','perch','trout','eel','pike','salmon','sturgeon','oldBoot']},
-  forge:  {name:'Forge store',items:['coal','ironOre','scrapIron','silverOre','goldOre','moonstone','ironBar','steelBar','silverBar','goldBar','sword','silverRing','steelSword','goldRing','amulet']},
+  forge:  {name:'Forge store',items:['coal','ironOre','scrapIron','silverOre','goldOre','moonstone','ironBar','steelBar','silverBar','goldBar','sword','silverRing','steelSword','goldRing','amulet','ironArmour','steelArmour','silversteelSword','silversteelArmour','moonstoneBlade','moonstoneArmour']},
+  hides:  {name:'Hide rack',  items:['smallHide','spiderSilk','thickHide','trollHide','shadowCloth','dragonHide']},
   basin:  {name:'Water basin',items:['water']},
   cellar: {name:'Beer cellar',items:['berryBeer','strongBeer','herbalBeer','wine','cider','port','mead','goldenAle']},
   kitchen:{name:'Kitchen shelf',items:['roastedMushrooms','mushroomSoup','herbSoup','applePie','truffleDish','honeyCake','saffronStew','grilledPerch','fishSoup','smokedEel','bakedPike','honeySalmon','sturgeonFeast']},
@@ -238,7 +284,8 @@ const PERKS = {
   mining:[[20,'Clean ore',{save:{smithing:.1}}],[40,'Knows the tunnels',{caveGold:.2}],[60,'Whetstones',{speed:{chopping:.1,foraging:.1}}],[80,'Gold fever',{caveGold:.25}],[99,'Heart of the mountain',{speed:{all:.1}}]],
   smithing:[[20,'Sharp edges',{speed:{chopping:.1,mining:.1}}],[40,'Proper armour',{partyHealth:.2}],[60,'Copper pipes',{speed:{brewing:.1}}],[80,'Fine blades',{partyPower:.2}],[99,'Master smith',{speed:{all:.1}}]],
   brewing:[[20,'A good name',{price:.05}],[40,'Word gets around',{heroes:.5}],[60,'Refreshed',{speed:{foraging:.1,mining:.1,fishing:.1}}],[80,'Famous beer',{guests:.1}],[99,'Master brewer',{price:.15}]],
-  cooking:[[20,'Packed lunch',{partyHealth:.15}],[40,'A full stomach',{yield:{chopping:.1,foraging:.1,mining:.1,fishing:.1}}],[60,'Hearty meals',{partyPower:.15}],[80,'A table for two',{price:.1}],[99,'Master chef',{double:{all:.1}}]]
+  cooking:[[20,'Packed lunch',{partyHealth:.15}],[40,'A full stomach',{yield:{chopping:.1,foraging:.1,mining:.1,fishing:.1}}],[60,'Hearty meals',{partyPower:.15}],[80,'A table for two',{price:.1}],[99,'Master chef',{double:{all:.1}}]],
+  combat:[[20,'Thick skin',{partyHealth:.1}],[40,'Stories at the bar',{guests:.1}],[60,'Knows where to look',{caveGold:.2}],[80,'Living legend',{heroes:.25}],[99,'Master fighter',{speed:{all:.1}}]]
 };
 // TREASURES: a small chance while you work. after = how many seconds of that work it takes on average, and it is certain after three times that.
 // skill + lvl: the action must be this level or higher. floor: that floor of the cave or deeper, after counts floors. guest: after counts guests.
@@ -369,6 +416,7 @@ const QUESTS = [
   {id:'builtToLast', name:'Built to last',   text:'Smith 5 iron or steel tools.', max:5,    progress:()=>S.stats.tools,      reward:'Chopping and mining are 10% faster',power:{speed:{chopping:.1,mining:.1}}},
   {id:'freshCatch',  name:'Fresh catch',     text:'Catch 100 fish.',                 max:100,  progress:fishCaught,             power:{yield:{fishing:.25}}},
   {id:'tallTales',   name:'Tall tales',      text:'Send 5 parties into the cave.',   max:5,    progress:()=>S.stats.parties,    reward:'+10% gold from the cave',       power:{caveGold:.1}},
+  {id:'monsterHunter',name:'Monster hunter', text:'Win 100 fights yourself, under Combat.',max:100,progress:()=>fightsWon(),power:{partyPower:.05}},
   {id:'practice',    name:'Practice makes perfect',text:'Earn 3 stars with one recipe.',max:3,progress:()=>Math.max(...ACTIONS.map(stars)),power:{save:{brewing:.05,cooking:.05}}},
   {id:'everyCoin',   name:'Worth every coin',text:'Sell 50 apple ciders.',           max:50,   progress:()=>S.sold.cider||0,    reward:'Guests pay 10% more',           power:{price:.1}},
   {id:'oneMoreChair',name:'One more chair',  text:'Clear floor 15 of the cave.',     max:15,   progress:()=>S.bestFloor,        reward:'A fourth seat in your party',   power:{seat:1}},
@@ -415,7 +463,9 @@ const UNLOCKS = {
   smithing:{max:25,progress:()=>guestsServed(),title:'The smith doesn\'t know you yet',text:'Serve 25 drinks or dishes and the smith will come by.',unit:'served',
     open:'The smith pulls up a chair',story:'A broad man with soot on his arms empties his glass in one go. "Good beer," he grunts. "Bring me iron ore and coal, and I will teach you to smith. Start with a better pan for your kitchen."'},
   expedition:{max:10,progress:()=>dishesServed(),title:'Nobody dares to go deeper',text:'Serve 10 dishes to your guests.',unit:'dishes served',
-    open:'A brave guest speaks up',story:'"What is at the bottom of that cave of yours?" asks a guest with a full stomach. The tavern goes quiet. "Pay me a few coins and I will go and look. You can keep what I find." Word gets around. Sell the drinks adventurers like, and they stay at the bar until you need them.'}
+    open:'A brave guest speaks up',story:'"What is at the bottom of that cave of yours?" asks a guest with a full stomach. The tavern goes quiet. "Pay me a few coins and I will go and look. You can keep what I find." Word gets around. Sell the drinks adventurers like, and they stay at the bar until you need them.'},
+  combat:{max:1,progress:()=>open('expedition')?1:0,title:'You are not a fighter yet',text:'Open the expeditions.',unit:'opened',
+    open:'Why stay behind the bar?',story:'If guests dare to go into the cave, so do you. You roll up your sleeves and pick up a stick. Fight monsters under Combat, and go along on expeditions for free. The smith can make you a sword and armour, and you put them on under Character.'}
 };
 const UNLOCK_ORDER = Object.keys(UNLOCKS);
 const DOUBLE = {skills:['chopping','foraging','mining','fishing'],from:5,perLevel:1,max:50}; // chance in % of double yield

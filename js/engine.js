@@ -125,6 +125,17 @@ const hasTool = k=>{                       // you have this one, or a better one
 };
 const bucketSize = ()=>GEAR[currentTool('bucket')]?.water||GEAR.smallBucket.water;
 
+/* ---------- WHAT YOU WEAR ---------- */
+const WEAR_ORDER = Object.keys(WEAR);
+const wearStat = stat=>Object.values(S.wear).reduce((n,k)=>n+(WEAR[k]?.[stat]||0),0);
+const betterThanWorn = k=>WEAR_ORDER.indexOf(k)>WEAR_ORDER.indexOf(S.wear[WEAR[k].slot]);
+const keptForYou = k=>open('combat')&&WEAR[k]&&betterThanWorn(k)?1:0;            // adventurers do not buy the last one when it is better than what you wear
+const fightsWon = ()=>skillOf('combat').actions.reduce((n,a)=>n+(S.done[a.id]||0),0);
+const wearText = k=>{
+  const {power:p,health,gold} = WEAR[k];
+  return [p&&`+${p} power, and you fight ${pct(p*WEAPON_SPEED)} faster`,health&&`+${health} health`,gold&&`+${pct(gold)} gold from expeditions you join`].filter(Boolean).join(', ');
+};
+
 /* ---------- STOCK AND GOLD ---------- */
 const woodsFor = skill=>S.wood[skill]==='any'?WOODS:[S.wood[skill]];         // 'any' burns the cheapest first
 const itemsFor = (k,skill)=>k==='wood'?woodsFor(skill):[k];
@@ -150,7 +161,7 @@ const paidFor = k=>ITEMS[k].price?priceOf(k):ITEMS[k].adventurerPrice;       // 
 
 /* ---------- ACTIONS ---------- */
 const toolSpeed = a=>a.requires?GEAR[currentTool(a.requires)]?.fast||0:0;
-const duration = a=>a.sec/(1+toolSpeed(a)+stars(a)*STAR_SPEED+power('speed',a.skill.id));       // all speed adds up
+const duration = a=>a.sec/(1+toolSpeed(a)+stars(a)*STAR_SPEED+power('speed',a.skill.id)+(a.skill.fights?wearStat('power')*WEAPON_SPEED:0));       // all speed adds up
 const ingredients = a=>{                   // what it really costs you, with less wood when you have the perk
   const less = a.in.wood&&power('wood',a.skill.id);
   if(!less)return a.in;
@@ -173,7 +184,7 @@ const rubbishChance = ()=>Math.max(RUBBISH_CHANCE.min,RUBBISH_CHANCE.start-(leve
 const pullUpRubbish = a=>a.skill.id==='fishing'&&Math.random()<rubbishChance()?pick(RUBBISH):null;        // null = a real fish
 const soldAsExtra = a=>gathers(a)&&planOf('extra')&&ITEMS[outOf(a)]?.sellPrice;       // the grocer's boy takes what does not fit
 const isFull = a=>{                       // what a recipe uses up from the same store makes room first
-  if(soldAsExtra(a)||orderFor(outOf(a)))return false;
+  if(a.skill.fights||soldAsExtra(a)||orderFor(outOf(a)))return false;         // you can always fight, and leave behind what does not fit
   const s = storeOf(outOf(a));
   if(!s)return false;
   const freed = Object.entries(ingredients(a)).reduce((n,[k,q])=>n+(STORES[s].items.includes(k)?q:0),0);
@@ -223,7 +234,7 @@ function makeOnce(a,ev,learned=1){         // uses the ingredients and gives wha
         S.stats.crumbs -= gold;
         earn(gold);
         ev.extra += extra; ev.extraGold += gold;
-        if(!room&&!rubbish)learned *= FULL_XP;
+        if(!room&&!rubbish&&!a.skill.fights)learned *= FULL_XP;
       }
       n -= extra;
     }
@@ -236,6 +247,7 @@ function makeOnce(a,ev,learned=1){         // uses the ingredients and gives wha
     }
     ev.made[k] = (ev.made[k]||0)+n;
   }
+  if(a.gold){earn(a.gold); ev.fightGold += a.gold}
   const had = stars(a);
   S.done[a.id] = (S.done[a.id]||0)+1;
   if(stars(a)>had)ev.stars[a.id] = stars(a);
@@ -400,7 +412,7 @@ function adventurerStays(drink,ev){         // whoever bought this drink may be 
 }
 const WEAPONS = Object.keys(ITEMS).filter(k=>ITEMS[k].adventurerPrice).sort((a,b)=>ITEMS[b].adventurerPrice-ITEMS[a].adventurerPrice);
 function adventurer(ev){                   // buys the best thing the smith has made
-  const k = WEAPONS.find(k=>S.items[k]>0);
+  const k = WEAPONS.find(k=>S.items[k]>keptForYou(k));
   if(k)sellOne(k,ev);
 }
 function returnGlasses(step,ev){
@@ -422,9 +434,14 @@ const waitingTotal = ()=>Object.values(S.waiting).reduce((n,x)=>n+x,0);
 const partySize = ()=>PARTY_SIZE+power('seat');
 const heroKnown = k=>characterLevel()>=HEROES[k].reputation;
 const heroGrowth = k=>Math.min(HERO_MAX,Math.max(1,1+(characterLevel()-HEROES[k].reputation)*HERO_GROWTH));
-// Somebody in a party is {kind, ...what that kind needs}. For now there is one kind: a hired adventurer, {kind:'hero',id:'knight'}
+// Somebody in a party is {kind, ...what that kind needs}: a hired adventurer, {kind:'hero',id:'knight'}, or you, {kind:'me'}
 const hired = id=>({kind:'hero',id});
+const isMe = m=>m.kind==='me';
 const MEMBER_KINDS = {
+  me:()=>{
+    const l = level('combat');
+    return {name:S.me.name||'You',look:S.me,power:Math.round(MY_POWER(l)+wearStat('power')),health:Math.round(MY_HEALTH(l)+wearStat('health')),gold:wearStat('gold')};
+  },
   hero:({id})=>{
     const h = HEROES[id], growth = heroGrowth(id);
     return {...h,art:id,power:Math.round(h.power*growth),health:Math.round(h.health*growth)};
@@ -449,6 +466,7 @@ function finishFloor(ev){                  // one floor of the expedition is ove
   r.loot[found] += Math.floor(floorOre(f)*(1+partyStat(r.party,'ore'))+Math.random());
   r.health = Math.min(partyStat(r.party,'health'),r.health+partyStat(r.party,'heal'));
   look(w=>w.floor&&f>=w.floor,1,ev);
+  if(r.party.some(isMe))gainXp('combat',floorXp(f)*(1+power('xp')),ev);
   r.floor++;
   r.rest = FLOOR_SEC;
 }
@@ -479,6 +497,7 @@ function openNextPlace(){                  // gives the id of the place that ope
   const k = nextUnlock(), u = UNLOCKS[k];
   if(!u||u.progress()<u.max)return null;
   S.unlocked[k] = true;
+  if(k==='combat')joinParty();
   return k;
 }
 
@@ -488,6 +507,22 @@ function changeMe(x){                      // gives your character. It needs a n
   if(!name)return null;
   S.me = {name,...checkLook(x)};
   return S.me;
+}
+
+function wearItem(k){                      // what you wore there goes back to your stock
+  const w = Object.hasOwn(WEAR,k)&&WEAR[k];
+  if(!w||!open('combat')||level('combat')<w.lvl||!S.items[k]||S.wear[w.slot]===k)return null;
+  S.items[k]--;
+  takeOff(w.slot);
+  S.wear[w.slot] = k;
+  return k;
+}
+function takeOff(slot){                    // gives what you took off
+  const k = S.wear[slot];
+  if(!k)return null;
+  S.items[k] = (S.items[k]||0)+1;
+  S.wear[slot] = null;
+  return k;
 }
 
 // your work
@@ -611,10 +646,17 @@ function hire(k){                          // gives your party
   S.party.push(hired(k));
   return S.party;
 }
+function joinParty(){                      // you go along yourself, for free. You keep doing that until you say otherwise
+  if(!open('combat')||S.party.some(isMe)||S.party.length>=partySize())return null;
+  S.party.unshift({kind:'me'});
+  S.along = true;
+  return S.party;
+}
 function sendBack(i){                      // an adventurer goes back to the bar, and you get the gold back. Gives who it was
   if(S.run||!S.party[i])return null;
   const m = S.party.splice(i,1)[0];
   if(m.kind==='hero')S.waiting[m.id] = (S.waiting[m.id]||0)+1;
+  if(isMe(m))S.along = false;
   S.gold += member(m).wage;
   return m;
 }
@@ -622,12 +664,12 @@ function startRun(){                       // into the cave
   if(S.run||!S.party.length)return null;
   S.stats.parties++;
   S.run = {party:S.party,paid:partyWage(S.party),floor:1,health:partyStat(S.party,'health'),rest:FLOOR_SEC,loot:{gold:0,coal:0,ironOre:0}};
-  S.party = [];
+  S.party = S.along?[{kind:'me'}]:[];
   return S.run;
 }
 
 /* ---------- TIME ---------- */
-const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null});
+const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null,fightGold:0});
 // Jumps from one event to the next, so it works for 0.1 seconds and for 12 hours offline.
 // Returns everything that happened.
 function simulate(sec){

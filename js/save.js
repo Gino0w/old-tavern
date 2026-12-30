@@ -22,6 +22,7 @@ function newGame(){
     pot:{dish:null,rest:0}, potFound:false,                  // what simmers in the slow pot, and seconds left
     furniture:{}, room:{}, roomFound:false,                  // the pieces you own, and which one stands on each spot
     garden:[1,2,3].map(()=>({crop:null,left:0,n:0})), orders:Array.from({length:ORDERS},()=>({item:null,n:0,have:0,who:0,wait:0})),
+    wear:{weapon:null,armour:null,jewel:null}, along:false,   // what you wear, and if you go along on expeditions
     waiting:{}, met:{}, toward:{}, party:[], run:null, lastRun:null, bestFloor:0
   };
 }
@@ -34,6 +35,8 @@ function firstGame(){                      // a new game, or a filled tavern in 
   s.made.firewood = 100; s.sold.berryBeer = 45;              // one quest ready to collect, one almost done
   for(const k in STORES)s.store[k] = 4;
   s.waiting = {drifter:2,miner:1,knight:1};
+  for(const k in WEAR)s.items[k] = 1;                        // something to try on
+  s.party = [{kind:'me'}]; s.along = true;
   return {...s,intro:true,gold:10000,kettle:1,glasses:3,pan:1};
 }
 
@@ -42,10 +45,11 @@ const num = (x,d=0)=>Number.isFinite(x)&&x>=0?x:d;           // a valid number, 
 const whole = x=>Math.floor(num(x));
 const checkLoot = x=>({gold:whole(x?.gold),coal:whole(x?.coal),ironOre:whole(x?.ironOre)});
 const checkMember = x=>{                    // null when it is nobody. Up to 1.7 a party was a list of names, like 'knight'
+  if(x?.kind==='me')return {kind:'me'};
   const id = typeof x==='string'?x:x?.kind==='hero'?x.id:null;
   return typeof id==='string'&&Object.hasOwn(HEROES,id)?hired(id):null;
 };
-const checkParty = x=>Array.isArray(x)?x.map(checkMember).filter(Boolean).slice(0,PARTY_SIZE+1):[];
+const checkParty = x=>Array.isArray(x)?x.map(checkMember).filter((m,i,all)=>m&&(!isMe(m)||all.findIndex(y=>y&&isMe(y))===i)).slice(0,PARTY_SIZE+1):[];      // you are only one person
 
 const CELLAR_WAS = [0,2,4,5,7];             // the old cellar, turned into a level for every store
 const beforeTheGarden = d=>d?.unlocked?.shop===true&&!d.garden;                       // a save from before update 1.3
@@ -155,7 +159,9 @@ function restore(d){                       // turns any save into a valid one
   const dish = Object.hasOwn(ACT,d.pot?.dish)&&ACT[d.pot.dish];
   if(dish&&dish.skill.id==='cooking'&&!dish.later)s.pot = {dish:dish.id,rest:Math.min(num(d.pot.rest,dish.sec*POT_SLOW),dish.sec*POT_SLOW)};
 
-  // the expedition
+  // what you wear, and the expedition
+  for(const slot in SLOTS)if(Object.hasOwn(WEAR,d.wear?.[slot])&&WEAR[d.wear[slot]].slot===slot)s.wear[slot] = d.wear[slot];
+  s.along = d.along===true;
   for(const k in HEROES){
     s.waiting[k] = Math.min(whole(d.waiting?.[k]),Math.max(...PLANS.map(p=>p.waiting||0))+PARTY_SIZE+1);
     if(d.met?.[k]===true||s.waiting[k])s.met[k] = true;
@@ -193,7 +199,20 @@ function restore(d){                       // turns any save into a valid one
 }
 
 /* ---------- IN THIS BROWSER ---------- */
-function save(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch{}}
+// Only one tab may play, or they save over each other. The tab that opened last writes its own number down, and the others stop.
+const TAB_KEY = SAVE_KEY+'-tab', TAB_ID = Date.now().toString(36)+Math.random().toString(36).slice(2);
+let saveProblem = null;                    // 'elsewhere' = another tab is playing now, 'failed' = this browser does not let us save
+function claimSave(){try{localStorage.setItem(TAB_KEY,TAB_ID)}catch{}}
+function playedElsewhere(){
+  try{const t = localStorage.getItem(TAB_KEY); if(t&&t!==TAB_ID)saveProblem = 'elsewhere'}catch{}
+  return saveProblem==='elsewhere';
+}
+function save(){                           // true when it worked
+  if(playedElsewhere())return false;
+  try{localStorage.setItem(SAVE_KEY,JSON.stringify(S)); saveProblem = null}
+  catch{saveProblem = 'failed'}
+  return !saveProblem;
+}
 function load(){try{return JSON.parse(localStorage.getItem(SAVE_KEY))}catch{return null}}
 try{localStorage.removeItem('oude-taverne-v1')}catch{}        // drop the save of the old Dutch version
 
