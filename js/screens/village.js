@@ -167,7 +167,15 @@ function showCollection(){
   const found = list=>`You found ${list.filter(f=>S.finds[f]).length} of ${list.length}`, monsters = Object.keys(FINDS).filter(f=>FINDS[f].monster);
   const wide = 'style="grid-column:1/-1;margin:0"';
   setHtml($('finds'),`<p class="hint" ${wide}>${found(TREASURES)} treasures. They turn up by themselves while you work, and each one helps you forever.</p>`+TREASURES.map(findCard).join('')
-    +(open('combat')?`<h2 ${wide}>From monsters</h2><p class="hint" ${wide}>${found(monsters)}. Every monster has three things it rarely leaves behind. After ${FIND_SURE} times as many fights you are certain to have it.</p>`+monsters.map(findCard).join(''):''));
+    +(open('combat')?`<h2 ${wide}>From monsters</h2><p class="hint" ${wide}>${found(monsters)}. Every monster has three things it rarely leaves behind. After ${FIND_SURE} times as many fights you are certain to have it.</p>`+monsters.map(findCard).join('')
+      +`<h2 ${wide}>Legends</h2><p class="hint" ${wide}>You brought home ${LEGEND_LIST.filter(k=>S.legends[k]).length} of ${LEGEND_LIST.length}. They only lie in the cave, and they only count when you get them home. Your legend trail is at ${trailPct(S.trail)}. When it is full, the next chest holds a legend.</p>`+LEGEND_LIST.map(legendCard).join(''):''));
+}
+const LEGEND_LIST = GEAR_KINDS.flat().map(k=>k+'Legend');
+const legendPlaces = k=>Object.values(DUNGEONS).filter(d=>GEAR_KINDS.some(kind=>d.tiers.some(t=>kind[Math.min(t,kind.length-1)]===plainOf(k))));
+function legendCard(k){                    // you see what it is called only when you have had it
+  const where = andList(legendPlaces(k).map(d=>lowerFirst(d.name)));
+  return S.legends[k]?`<div class="find legend">${icon(k)}<b>${ITEMS[k].name}</b><p>Legendary ${ITEMS[plainOf(k)].name.toLowerCase()}${S.legends[k]>1?`, found ${fmt(S.legends[k])}×`:''}</p><p class="dbl">${wearText(k)}</p></div>`
+    :`<div class="find none">${unknownIcon}<b>Legendary ${ITEMS[plainOf(k)].name.toLowerCase()}</b><p>In ${where}.</p></div>`;
 }
 function findCard(f){
   const x = FINDS[f], set = SETS.find(s=>s.needs.includes(f)), whole = set&&set.needs.every(k=>S.finds[k]);

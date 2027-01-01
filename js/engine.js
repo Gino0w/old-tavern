@@ -11,7 +11,7 @@ const makerOf = k=>ACTIONS.find(a=>a.out[k]);               // the first action 
 const plainOf = k=>ITEMS[k]?.of||k;       // a fine sword is still a sword
 const sourceOf = k=>{                      // the skill and level you need for an item. Rubbish comes up while fishing
   const a = makerOf(plainOf(k));
-  if(WEAR[k]?.cost)return {skill:WEAR[k].skill,lvl:WEAR[k].lvl};               // a robe comes from the grocer, but you need the level to wear it
+  if(WEAR[k]?.cost||WEAR[k]?.found)return {skill:WEAR[k].skill,lvl:WEAR[k].lvl};               // a robe comes from the grocer, but you need the level to wear it
   return a?{skill:a.skill.id,lvl:a.lvl}:RUBBISH.some(r=>r.out[k])?{skill:'fishing',lvl:1}:null;
 };
 
@@ -20,14 +20,21 @@ const WOOD_SKILLS = SKILLS.filter(s=>s.actions.some(a=>a.in.wood)).map(s=>s.id);
 
 /* ---------- LEVELS ---------- */
 // same shape as Melvor but gentler: up to level 50 the xp per level doubles every 10 levels, after that every 7, just like Melvor
-const XP = [0,0];
-for(let l=1,s=0;l<120;l++){
-  s += Math.floor(l+300*2**(Math.min(l,50)/10+Math.max(0,l-50)/7));
-  XP[l+1] = Math.floor(s/4);
-}
+// From level 5 every next level also takes a bit longer on top of that, up to three times as long from level 50
+const SLOWER = {from:5,to:50,max:3};
+const slower = l=>1+(SLOWER.max-1)*Math.min(1,Math.max(0,(l-SLOWER.from)/(SLOWER.to-SLOWER.from)));
+const xpTable = factor=>{
+  const t = [0,0];
+  for(let l=1,s=0;l<120;l++){
+    s += Math.floor((l+300*2**(Math.min(l,50)/10+Math.max(0,l-50)/7))*factor(l));
+    t[l+1] = Math.floor(s/4);
+  }
+  return t;
+};
+const XP = xpTable(slower), OLD_XP = xpTable(()=>1);        // OLD_XP is from before 2.0. Only to turn an old save into a new one
 const MAX_LEVEL = 99;
 const xpFor = l=>XP[l];
-const totalXp = ()=>SKILLS.reduce((n,s)=>n+(S.xp[s.id]||0),0);
+const totalXp = ()=>SKILLS.reduce((n,s)=>n+(S.xp[s.id]||0),S.headstart||0);      // headstart = so nobody lost reputation in 2.0
 const characterLevel = ()=>{               // your reputation
   const x = totalXp();
   let l = 1;
@@ -62,6 +69,7 @@ function power(kind,skill){                // sum of your quests, perks, treasur
   for(const t in S.treat)if(S.treatLeft[t]>0)add(TREATS[S.treat[t]].power);
   for(const p of PLANS)if(S.plans[p.id])add(p.power);
   for(const s in S.room)add(FURNITURE[S.room[s]].power);
+  for(const s in S.wear)if(WEAR[S.wear[s]]?.gives)add(WEAR[S.wear[s]].gives);
   if(S.festivals&&!skill)n += (FESTIVAL.power[kind]||0)*S.festivals;
   return n;
 }
@@ -93,7 +101,7 @@ function powerText(p){
   const t = andList(parts);
   return t&&t[0].toUpperCase()+t.slice(1);
 }
-const planText = p=>[powerText(p.power),p.extra&&`When a store is full, he buys what you gather for ${pct(p.extra)} of the price. You learn half as much then, but you never have to stop, also when you are away`,p.keep&&`Guests leave ${p.keep} of your own drink and dish for you instead of ${TREAT_KEEP}, enough for ${p.keep*TREAT_SEC/3600} hours`,
+const planText = p=>[powerText(p.power),p.extra&&`When a store is full, he buys what you gather for ${pct(p.extra)} of the price, and you get ${pct(FULL_XP)} of the xp instead of ${pct(PRACTICE_XP)}`,p.keep&&`Guests leave ${p.keep} of your own drink and dish for you instead of ${TREAT_KEEP}, enough for ${p.keep*TREAT_SEC/3600} hours`,
   p.waiting&&`${p.waiting} of each kind of adventurer can wait at the bar`,p.offline&&`Your tavern keeps going for ${p.offline} hours while you are away instead of ${MAX_OFFLINE/3600}`].filter(Boolean).join('. ');
 const rewardText = q=>q.reward||powerText(q.power);
 const whereText = w=>w.floor?`In the cave, on floor ${w.floor} or deeper`:w.guest?'Something a guest may leave behind'   // where you can find a treasure
@@ -128,7 +136,9 @@ const hasTool = k=>{                       // you have this one, or a better one
 const bucketSize = ()=>GEAR[currentTool('bucket')]?.water||GEAR.smallBucket.water;
 
 /* ---------- WHAT YOU WEAR ---------- */
-const WEAR_ORDER = Object.keys(WEAR);
+const wearValue = k=>WEAR[k].power||WEAR[k].health||WEAR[k].gold*100;
+const WEAR_ORDER = Object.keys(WEAR).sort((a,b)=>wearValue(a)-wearValue(b));        // the weakest first, for every kind
+const rarityOf = k=>WEAR[k]&&(WEAR[k].rarity||'basic');
 const wearStat = stat=>Object.values(S.wear).reduce((n,k)=>n+(WEAR[k]?.[stat]||0),0);
 const canWear = k=>!WEAR[k].skill||open(WEAR[k].skill)&&level(WEAR[k].skill)>=WEAR[k].lvl;
 // You are a fighter or a mage. Your weapon decides, or else your armour or robe, or else what you are best at
@@ -137,12 +147,13 @@ const weaponFor = skill=>WEAR[S.wear.weapon]?.skill===skill?WEAR[S.wear.weapon].
 const hasRobe = k=>S.items[k]>0||S.wear.armour===k;
 function keptForYou(k){                    // of every kind (a sword, a staff, armour) nobody buys the best one, or the best one you can already wear
   if(!open('combat')||!WEAR[k])return 0;
+  if(rarityOf(k)==='legendary')return S.items[k]||0;            // a legend is never for sale
   const {slot,skill} = WEAR[k], kind = WEAR_ORDER.filter(x=>WEAR[x].slot===slot&&WEAR[x].skill===skill), worn = kind.indexOf(S.wear[slot]);
   const better = kind.filter((x,i)=>i>worn&&S.items[x]>0);
   return k===better.at(-1)||k===better.filter(canWear).at(-1)?1:0;
 }
 // Quality: every one you make can turn out better
-const qualityChance = (a,q)=>Math.max(0,QUALITY[q].chance+QUALITY[q].perLevel*(level(a.skill.id)-a.lvl));
+const qualityChance = (a,q)=>QUALITY[q].cave?0:Math.max(0,QUALITY[q].chance+QUALITY[q].perLevel*(level(a.skill.id)-a.lvl));
 function rollQuality(a,k,n){               // gives how many of each: {sword:3,swordFine:1}
   const got = {};
   for(let i=0;i<n;i++){
@@ -153,9 +164,10 @@ function rollQuality(a,k,n){               // gives how many of each: {sword:3,s
 }
 const fightsWon = ()=>skillOf('combat').actions.reduce((n,a)=>n+(S.done[a.id]||0),0);
 const spellsCast = ()=>skillOf('magic').actions.reduce((n,a)=>n+(S.done[a.id]||0),0);
+const lowerPower = p=>{const t = powerText(p); return t[0].toLowerCase()+t.slice(1)};
 const wearText = k=>{
-  const {power:p,health,gold,skill} = WEAR[k];
-  return [p&&`+${p} power, and you ${skill==='magic'?'cast spells':'fight'} ${pct(p*WEAPON_SPEED)} faster`,health&&`+${health} health`,gold&&`+${pct(gold)} gold from expeditions you join`].filter(Boolean).join(', ');
+  const {power:p,health,gold,skill,gives} = WEAR[k];
+  return [p&&`+${p} power, and you ${skill==='magic'?'cast spells':'fight'} ${pct(p*WEAPON_SPEED)} faster`,health&&`+${health} health`,gold&&`+${pct(gold)} gold from expeditions you join`,gives&&lowerPower(gives)].filter(Boolean).join(', ');
 };
 
 /* ---------- STOCK AND GOLD ---------- */
@@ -206,9 +218,11 @@ const doubleChance = a=>{                  // each level above the action's requ
 };
 const rubbishChance = ()=>Math.max(RUBBISH_CHANCE.min,RUBBISH_CHANCE.start-(level('fishing')-1)*RUBBISH_CHANCE.perLevel);
 const pullUpRubbish = a=>a.skill.id==='fishing'&&Math.random()<rubbishChance()?pick(RUBBISH):null;        // null = a real fish
-const soldAsExtra = a=>gathers(a)&&planOf('extra')&&ITEMS[outOf(a)]?.sellPrice;       // the grocer's boy takes what does not fit
+const soldAsExtra = a=>practises(a)&&planOf('extra')&&ITEMS[outOf(a)]?.sellPrice;       // the grocer's boy takes what does not fit
+const practises = a=>gathers(a)&&!a.skill.trains&&!!storeOf(outOf(a))&&!a.out.water;      // here you can always go on. A full store only gives a little xp
+const noRoom = a=>practises(a)&&storeFull(storeOf(outOf(a)));
 const isFull = a=>{                       // what a recipe uses up from the same store makes room first
-  if(a.skill.trains||soldAsExtra(a)||orderFor(outOf(a)))return false;         // you can always fight or cast a spell, and leave behind what does not fit
+  if(practises(a)||a.skill.trains||orderFor(outOf(a)))return false;         // you can always fight or cast a spell, and leave behind what does not fit
   const s = storeOf(outOf(a));
   if(!s)return false;
   const freed = Object.entries(ingredients(a)).reduce((n,[k,q])=>n+(STORES[s].items.includes(k)?q:0),0);
@@ -242,6 +256,8 @@ function gainXp(skill,n,ev){               // every bit of xp comes in here, so 
 function makeOnce(a,ev,learned=1){         // uses the ingredients and gives what it makes. learned = part of the xp you get. Gives true when it was double
   const skill = a.skill.id;
   const rubbish = pullUpRubbish(a), out = rubbish?rubbish.out:a.out;
+  const full = noRoom(a);
+  if(full){learned *= planOf('extra')?FULL_XP:PRACTICE_XP; ev.practised++}
   const times = !rubbish&&Math.random()*100<doubleChance(a)?2:1;
   const cost = ingredients(a), kept = Math.random()<saveChance(a);
   if(kept)ev.kept++;
@@ -258,7 +274,6 @@ function makeOnce(a,ev,learned=1){         // uses the ingredients and gives wha
         S.stats.crumbs -= gold;
         earn(gold);
         ev.extra += extra; ev.extraGold += gold;
-        if(!room&&!rubbish&&!a.skill.trains)learned *= FULL_XP;
       }
       n -= extra;
     }
@@ -275,15 +290,34 @@ function makeOnce(a,ev,learned=1){         // uses the ingredients and gives wha
   }
   if(a.gold){earn(a.gold); ev.fightGold += a.gold}
   const had = stars(a);
-  S.done[a.id] = (S.done[a.id]||0)+1;
+  if(!full)S.done[a.id] = (S.done[a.id]||0)+1;                 // no stars for what you throw away
   if(stars(a)>had)ev.stars[a.id] = stars(a);
-  gainXp(skill,xpOf(a)*learned,ev);
+  gainXp(skill,full?withChance(xpOf(a)*learned):xpOf(a)*learned,ev);
   return times>1;
+}
+// What happens when you just go on, in seconds from now: the next level, the store full, and when you have to stop. null = not on the way. It is a guess, because luck and guests are not in it
+function forecast(a){
+  const sec = duration(a), skill = a.skill.id, l = level(skill), out = outOf(a), s = storeOf(out), cost = ingredients(a), practice = planOf('extra')?FULL_XP:PRACTICE_XP;
+  const made = s?amountOf(a,out)*(1+doubleChance(a)/100)*(1+power('yield',skill))*(skill==='fishing'?1-rubbishChance():1):0;
+  const used = s?Object.entries(cost).reduce((n,[k,q])=>n+(STORES[s].items.includes(k)?q:0),0)*(1-saveChance(a)):0;
+  const counts = s&&!a.skill.trains&&!ITEMS[out]?.price&&!orderFor(out)&&made>used;          // guests buy drinks and dishes, so nobody knows when those are full
+  const full = counts?Math.max(0,Math.ceil((storeMax(s)-storeUsed(s))/(made-used)))*sec:null;
+  const enough = Object.keys(cost).length?Math.floor(Math.min(...Object.entries(cost).map(([k,n])=>stockOf(k,skill)/n))/(1-saveChance(a)))*sec:null;
+  const goesOn = practises(a), stop = Math.min(enough??Infinity,goesOn?Infinity:full??Infinity);
+  let next = null;
+  if(l<MAX_LEVEL){
+    const need = Math.max(0,xpFor(l+1)-(S.xp[skill]||0)), rate = xpOf(a)/sec;
+    next = need/rate;
+    if(goesOn&&full!==null&&next>full)next = full+(need-full*rate)/(rate*practice);
+    if(next>stop)next = null;
+  }
+  return {next,full,enough};
 }
 function finishAction(a,ev){               // what you are doing yourself
   if(!canMake(a)){stopAction(a,ev);return}
-  if(makeOnce(a,ev))ev.doubled++;
-  look(w=>w.action===a.id||w.skill===a.skill.id&&a.lvl>=w.lvl,a.sec,ev);
+  const full = noRoom(a);
+  if(makeOnce(a,ev)&&!full)ev.doubled++;
+  if(!full)look(w=>w.action===a.id||w.skill===a.skill.id&&a.lvl>=w.lvl,a.sec,ev);
   S.rest = duration(a);
   if(!canMake(a))stopAction(a,ev);
 }
@@ -469,7 +503,7 @@ const isMe = m=>m.kind==='me';
 const MEMBER_KINDS = {
   me:()=>{
     const style = myStyle(), l = level(style);
-    return {name:S.me.name||'You',look:S.me,style,power:Math.round(MY_POWER(l)+wearStat('power')),health:Math.round(MY_HEALTH[style](l)+wearStat('health')),heal:Math.round(MY_HEAL[style](l)),gold:wearStat('gold')};
+    return {name:S.me.name||'You',look:S.me,style,power:Math.round(MY_POWER(l)+wearStat('power')+S.hero.might*TRAITS.might.each),health:Math.round(MY_HEALTH[style](l)+wearStat('health')+S.hero.vigour*TRAITS.vigour.each),heal:Math.round(MY_HEAL[style](l)),gold:wearStat('gold')};
   },
   hero:({id})=>{
     const h = HEROES[id], growth = heroGrowth(id);
@@ -488,26 +522,91 @@ const packFor = party=>Object.fromEntries(Object.entries(S.pack).filter(([,k])=>
 const packText = k=>Object.entries(PACK[k]).map(([stat,x])=>stat==='heal'?`+${x} health after every floor`:`+${pct(x)} ${stat}`).join(', ');
 const isBoss = floor=>floor%5===0;
 const monsterOn = floor=>{const list = deepOf(MONSTERS,floor); return isBoss(floor)?deepOf(BOSSES,floor):list[floor%list.length]};
+// Your adventurer level. Only going along yourself gives xp for it
+const heroLevel = ()=>{let l = 1; while(l<MAX_LEVEL&&S.hero.xp>=heroNeed(l+1))l++; return l};
+const heroPoints = ()=>heroLevel()-1-Object.keys(TRAITS).reduce((n,t)=>n+S.hero[t],0);
+function gainHeroXp(n,ev){
+  const before = heroLevel();
+  S.hero.xp += Math.round(n*(1+power('xp')));
+  if(heroLevel()>before)ev.heroLevel = heroLevel();
+}
+const placeOpen = id=>heroLevel()>=DUNGEONS[id].hero;
+// What you find to wear. Luck makes everything above basic more likely
+const luckOf = ()=>1+(S?S.hero.luck:0)*TRAITS.luck.each;            // the wiki has no game, so there it is the normal luck
+const dropChance = (odds,r)=>(r==='basic'?1:luckOf())/odds[r];       // for every monster
+function rollRarity(odds){                 // for the chest: always something, and rare things stay as rare compared to each other
+  const list = Object.keys(odds).map(r=>[r,dropChance(odds,r)]);
+  let x = Math.random()*list.reduce((n,[,w])=>n+w,0);
+  for(const [r,w] of list)if((x -= w)<0)return r;
+  return list[0][0];
+}
+// The legend trail, in parts of 1. It goes up by your chance of a legend, found or not, so it is the same in every place. Only bringing a legend home empties it
+const chestLegend = odds=>dropChance(odds,'legendary')/Object.keys(odds).reduce((n,r)=>n+dropChance(odds,r),0);
+const floorTrail = id=>DUNGEONS[id].kills*dropChance(DUNGEONS[id].odds,'legendary')/TRAIL_SURE;
+const tripTrail = id=>(DUNGEONS[id].to-DUNGEONS[id].from+1)*floorTrail(id)+chestLegend(DUNGEONS[id].odds)/TRAIL_SURE;      // for a whole trip
+const follow = n=>{S.trail = Math.min(1,S.trail+n)};
+const trailFull = ()=>S.trail>=1-1e-9;
+const legendsIn = id=>[...new Set(GEAR_KINDS.flatMap(kind=>DUNGEONS[id].tiers.map(t=>kind[Math.min(t,kind.length-1)]+'Legend')))];
+const QUALITY_OF = Object.fromEntries(Object.entries(QUALITY).map(([q,x])=>[x.rarity,q]));
+function findGear(place,ev,r){
+  const p = DUNGEONS[place];
+  const kind = pick(GEAR_KINDS), fresh = r==='legendary'?legendsIn(place).filter(x=>!S.legends[x]&&!S.run.loot[x]):[];
+  const k = fresh.length?pick(fresh):kind[Math.min(pick(p.tiers),kind.length-1)]+(QUALITY_OF[r]||'');            // a legend you do not have yet comes first
+  addLoot(k,1);
+  ev.gear.push(k);
+  return k;
+}
 const addLoot = (k,n)=>{S.run.loot[k] = (S.run.loot[k]||0)+n};
-const bringsGold = ()=>(1+runStat('gold'))*(1+power('caveGold'));
+const bringsGold = ()=>DUNGEONS[S.run.place].gold*(1+runStat('gold'))*(1+power('caveGold'));
+const floorHit = (f,strength)=>{           // in an ambush your power does not help you
+  const hit = floorDamage(f,strength), ambush = Math.random()<AMBUSH;
+  return Math.round((ambush?Math.max(hit,rawDamage(f)*AMBUSH_HIT):hit)*(.8+Math.random()*.4));
+};
+function scout(party,place,pack,retreat,n=400){        // tries it out n times, to tell you how dangerous it is. Gives parts of 1
+  const strength = partyStat(party,'power',pack), max = partyStat(party,'health',pack), heal = partyStat(party,'heal',pack), {from,to} = DUNGEONS[place];
+  let done = 0, home = 0;
+  for(let i=0;i<n;i++)for(let f=from,hp=max;;f++){
+    hp -= floorHit(f,strength);
+    if(hp<=0)break;
+    if(f>=to){done++; break}
+    hp = Math.min(max,hp+heal);
+    if(hp<=max*retreat){home++; break}
+  }
+  return {done:done/n,home:home/n,lost:1-(done+home)/n};
+}
+const woundTime = place=>Math.max(WOUND_MIN/(TEST?60:1),(DUNGEONS[place].to-DUNGEONS[place].from+1)*placeSec(place)*WOUND_PART);
 function finishFloor(ev){                  // one floor of the expedition is over
   const r = S.run, f = r.floor, luck = ()=>.8+Math.random()*.4;
   ev.floor = true;
-  r.health -= Math.round(floorDamage(f,runStat('power'))*luck());
-  if(r.health<=0){endRun(ev);return}
+  r.health -= floorHit(f,runStat('power'));
+  if(r.health<=0){r.lost = true; endRun(ev); return}
   const chest = isBoss(f)?f*10*Math.random():0;
   addLoot('gold',Math.round((floorGold(f)+chest)*luck()*bringsGold()));
+  const p = DUNGEONS[r.place], me = r.party.some(isMe);
   for(let i=0;i<lootTimes(f);i++){          // what lies deeper is there in small amounts at first
     const k = pick(lootOn(f));
-    addLoot(k,Math.floor(floorOre(f-CAVE_LOOT[k])*(1+runStat('ore'))+Math.random()));
+    addLoot(k,Math.floor(floorOre(f-CAVE_LOOT[k])*p.loot*(1+runStat('ore'))+Math.random()));
   }
   r.health = Math.min(runStat('health'),r.health+runStat('heal'));
   if(f%MEET_EVERY===0)meet(ev);
   look(w=>w.floor&&f>=w.floor,1,ev);
-  if(r.party.some(isMe))gainXp(myStyle(),floorXp(f)*(1+power('xp')),ev);
+  if(me){                                   // only who goes along learns, and finds something to wear
+    gainXp(myStyle(),floorXp(f)*p.loot/2*(1+power('xp')),ev);
+    gainHeroXp(p.xp,ev);
+    for(const x in p.odds)for(let i=0;i<p.kills;i++)if(Math.random()<dropChance(p.odds,x))findGear(r.place,ev,x);
+    follow(floorTrail(r.place));
+  }
   r.floor++;
-  r.rest = floorSec(r.floor);
+  if(f>=p.to){                              // the last floor: the chest, and then home
+    r.done = true;
+    if(me){gainHeroXp(p.xp*(p.to-p.from+1)*FINISH_XP,ev); follow(chestLegend(p.odds)/TRAIL_SURE); findGear(r.place,ev,trailFull()&&!hasLegend(r.loot)?'legendary':rollRarity(p.odds))}
+    endRun(ev);
+    return;
+  }
+  if(r.health<=runStat('health')*r.retreat){r.back = true; endRun(ev); return}         // what you agreed before they left
+  r.rest = placeSec(r.place);
 }
+const hasLegend = loot=>Object.keys(loot).some(k=>loot[k]&&rarityOf(k)==='legendary');
 function meet(ev){                         // something on the way that asks for a skill
   const r = S.run, f = r.floor, id = pick(Object.keys(MEETINGS)), m = MEETINGS[id];
   const you = r.party.some(isMe)&&open(m.skill)&&level(m.skill)>=meetLevel(f), ok = you||r.party.some(x=>HEROES[x.id]?.can===id);
@@ -518,12 +617,17 @@ function meet(ev){                         // something on the way that asks for
   if(m.heal)r.health = Math.min(runStat('health'),r.health+Math.round(runStat('health')*m.heal));
   if(you)gainXp(m.skill,meetLevel(f)*MEET_XP*(1+power('xp')),ev);
 }
-function endRun(ev){                       // they flee home, or you call them back. You keep everything they found
-  const r = S.run, floors = r.floor-1;
-  earn(r.loot.gold);
-  for(const k in r.loot)if(k!=='gold')S.items[k] = (S.items[k]||0)+r.loot[k];
-  S.lastRun = {floors,paid:r.paid,loot:r.loot,met:r.met,record:floors>S.bestFloor};
-  S.bestFloor = Math.max(S.bestFloor,floors);
+function endRun(ev){                       // they are home, with everything they found. Or they lost, and then it is gone
+  const r = S.run, floors = r.floor-DUNGEONS[r.place].from, deepest = floors>0?r.floor-1:0;
+  if(r.lost){if(r.party.some(isMe))S.wound = woundTime(r.place)}
+  else earn(r.loot.gold);
+  if(!r.lost)for(const k in r.loot)if(k!=='gold'){
+    S.items[k] = (S.items[k]||0)+r.loot[k];
+    if(rarityOf(k)==='legendary')S.legends[k] = (S.legends[k]||0)+r.loot[k];            // for the collection
+  }
+  if(!r.lost&&hasLegend(r.loot))S.trail = 0;
+  S.lastRun = {place:r.place,done:r.done===true,lost:r.lost===true,back:r.back===true,floors,paid:r.paid,loot:r.loot,met:r.met,record:deepest>S.bestFloor};
+  S.bestFloor = Math.max(S.bestFloor,deepest);
   S.run = null;
   ev.run = S.lastRun;
 }
@@ -730,13 +834,33 @@ function sendBack(i){                      // an adventurer goes back to the bar
   return m;
 }
 function startRun(){                       // into the cave
-  if(S.run||!S.party.length)return null;
-  const party = S.party, pack = packFor(party);
+  if(S.run||!S.party.length||!placeOpen(S.place)||S.wound>0&&S.party.some(isMe))return null;
+  const place = S.place, party = S.party, pack = packFor(party);
   for(const t in pack)S.items[pack[t]] -= party.length;
   S.stats.parties++;
-  S.run = {party,paid:partyWage(party),floor:1,health:partyStat(party,'health',pack),rest:floorSec(1),loot:{gold:0},pack,met:[]};
+  S.run = {party,paid:partyWage(party),place,floor:DUNGEONS[place].from,health:partyStat(party,'health',pack),rest:placeSec(place),retreat:S.retreat,loot:{gold:0},pack,met:[]};
   S.party = S.along?[{kind:'me'}]:[];
   return S.run;
+}
+function chooseRetreat(x){                 // when they turn back by themselves. Also while they are on their way
+  if(!Object.hasOwn(RETREAT,x))return null;
+  if(S.run)S.run.retreat = +x;
+  S.retreat = +x;
+  return S.retreat;
+}
+function choosePlace(id){                  // where the next party goes
+  if(!Object.hasOwn(DUNGEONS,id)||!placeOpen(id))return null;
+  return S.place = id;
+}
+function spendPoint(t){                    // gives how many you have there now
+  if(!Object.hasOwn(TRAITS,t)||heroPoints()<1)return null;
+  return ++S.hero[t];
+}
+const resetCost = ()=>heroLevel()*RESET_COST;
+function resetPoints(){                    // gives what you paid. All your points come back
+  if(S.run||!Object.keys(TRAITS).some(t=>S.hero[t])||!pay(resetCost()))return null;
+  for(const t in TRAITS)S.hero[t] = 0;
+  return resetCost();
 }
 function choosePack(k){                    // a drink or a dish for the party. The same one again takes it out
   if(!Object.hasOwn(PACK,k)||!open('expedition'))return null;
@@ -752,12 +876,13 @@ function callBack(ev){                     // they come home now, with what they
 }
 
 /* ---------- TIME ---------- */
-const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},better:[],perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null,fightGold:0});
+const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},better:[],perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null,fightGold:0,practised:0,gear:[],heroLevel:0});
 // Jumps from one event to the next, so it works for 0.1 seconds and for 12 hours offline.
 // Returns everything that happened.
 function simulate(sec){
   const ev = newEvents();
   growGarden(sec,ev);
+  S.wound = Math.max(0,S.wound-sec);
   waitForOrders(sec);
   while(sec>1e-9){
     takeTreats(ev);

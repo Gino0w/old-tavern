@@ -6,10 +6,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>The old tavern</title>
-<meta name="claude:search" content="An idle game in the style of Melvor Idle. You chop wood, forage, fish, mine iron, smith tools, brew beer and cook food, and guests buy your stock in an old village tavern. Places unlock step by step, tools and stores can be upgraded, the tavern grows with every upgrade, and progress continues offline. Has skill levels with perks for other skills, stars for every recipe, treasures to collect, quests with power-ups, a reputation that brings more guests, expeditions and automatic saving. Shows a drawn tavern at sunset above a dark brown screen, with a colour for each skill.">
+<meta name="claude:search" content="An idle game in the style of Melvor Idle. You chop wood, forage, fish, mine, brew beer, cook and smith, and guests buy it in an old village tavern. You level your own adventurer, go on expeditions of ten minutes to eight hours and find basic, rare, super rare and legendary gear. Places unlock step by step and progress continues offline. Shows a drawn tavern at sunset above a dark brown screen, with a colour for each skill.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="css/fonts.css?v=1.9">
-<link rel="stylesheet" href="css/style.css?v=1.9">
+<link rel="stylesheet" href="css/fonts.css?v=2.0">
+<link rel="stylesheet" href="css/style.css?v=2.0">
 </head>
 <body>
 
@@ -91,7 +91,7 @@
 <button id="stop" hidden>Stop</button><div class="bar"><i id="nowB"></i></div>
 </div></section>
 
-<p class="goal wrap" id="goal"></p>
+<div class="wrap" id="goalBox"><div class="goal"><p id="goal"></p><button class="go" id="goalGo">Go</button></div></div>
 <main class="wrap">
 <div id="home">
 <section id="characterLevel"><h2>Your reputation</h2><div class="charLevel"><b id="kL"></b><span id="kX"></span><div class="bar"><i id="kB"></i></div><p id="kG"></p><p id="kN"></p></div></section>
@@ -119,7 +119,7 @@
 <div class="store" id="hearth" hidden><b>Hearth</b><span id="hearthText"></span><button class="go" id="hearthBtn"></button></div>
 <details class="perks" id="potCard" hidden><summary id="potS"></summary><div class="bar"><i id="potB"></i></div><p class="hint" id="potP"></p><div class="wood" id="potD" role="group" aria-label="Dish for the slow pot"></div></details>
 <div class="wood" id="wood" role="group" aria-label="Wood to use" hidden></div>
-<div id="list"></div>
+<div id="list"></div><p class="hint" id="moreLocked" hidden></p>
 </section>
 </main>
 </div>
@@ -144,17 +144,17 @@
 <dialog id="back" aria-labelledby="backT"><h2 id="backT">Welcome back</h2><ul id="backL"></ul><button class="go" id="backOk">Keep playing</button></dialog>
 
 <!-- The order matters: each file uses things from the files above it. Raise ?v= with every update, also in wiki.html, so browsers never mix old and new files -->
-<script src="js/data.js?v=1.9"></script>
-<script src="js/changes.js?v=1.9"></script>
-<script src="js/engine.js?v=1.9"></script>
-<script src="js/save.js?v=1.9"></script>
-<script src="js/art.js?v=1.9"></script>
-<script src="js/screens/base.js?v=1.9"></script>
-<script src="js/screens/character.js?v=1.9"></script>
-<script src="js/screens/skills.js?v=1.9"></script>
-<script src="js/screens/tavern.js?v=1.9"></script>
-<script src="js/screens/village.js?v=1.9"></script>
-<script src="js/screens/expedition.js?v=1.9"></script>
-<script src="js/main.js?v=1.9"></script>
+<script src="js/data.js?v=2.0"></script>
+<script src="js/changes.js?v=2.0"></script>
+<script src="js/engine.js?v=2.0"></script>
+<script src="js/save.js?v=2.0"></script>
+<script src="js/art.js?v=2.0"></script>
+<script src="js/screens/base.js?v=2.0"></script>
+<script src="js/screens/character.js?v=2.0"></script>
+<script src="js/screens/skills.js?v=2.0"></script>
+<script src="js/screens/tavern.js?v=2.0"></script>
+<script src="js/screens/village.js?v=2.0"></script>
+<script src="js/screens/expedition.js?v=2.0"></script>
+<script src="js/main.js?v=2.0"></script>
 </body>
 </html>

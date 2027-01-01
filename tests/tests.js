@@ -95,11 +95,12 @@ test('Every recipe can be made, and nothing goes below zero',()=>{
 
 /* ---------- STORES ---------- */
 about('Stores');
-test('A full store stops you',()=>{
+test('A full store does not stop you, but you only practise',()=>{
   fresh(); S.items.firewood = 49; doing('firewood');
-  const ev = simulate(60);
-  same([S.items.firewood,S.active],[50,null],'Firewood, and what you are doing');
-  same(ev.stopped,'your wood shed is full','The reason');
+  simulate(3.01); const xp = S.xp.chopping, ev = simulate(3*4000);
+  same([S.items.firewood,S.active,ev.practised,S.done.firewood],[50,'firewood',4000,1],'Firewood, what you are doing, how often, and no stars');
+  near(S.xp.chopping-xp,4000*8*PRACTICE_XP,.1,'The xp for practising');
+  everythingOpen(1); S.items.water = 50; doing('fetchWater'); S.guest = 1e9; same([simulate(60).stopped,S.active],['your water basin is full',null],'Fetching water does stop');
 });
 test('A bigger store has more room',()=>{
   fresh(); S.store.wood = 1; doing('firewood');
@@ -109,7 +110,7 @@ test('A bigger store has more room',()=>{
 test("The grocer's boy buys what does not fit, and you keep going",()=>{
   fresh(); S.plans.boy = true; S.items.firewood = 50; doing('firewood');
   simulate(300);
-  same([S.items.firewood,S.active,S.gold],[50,'firewood',10],'Firewood, what you are doing, and gold');
+  same([S.items.firewood,S.active,S.gold],[50,'firewood',5],'Firewood, what you are doing, and gold');
 });
 
 /* ---------- GUESTS ---------- */
@@ -227,19 +228,19 @@ test('It waits when something runs out, and goes on by itself',()=>{
 /* ---------- EXPEDITION ---------- */
 about('Expedition');
 const team = (...ids)=>ids.map(hired);       // a party of adventurers
-const walkIn = party=>{S.run = {party,paid:partyWage(party),floor:1,health:partyStat(party,'health'),rest:FLOOR_SEC,loot:{gold:0},pack:{},met:[]}};
+const walkIn = (party,place='tunnels')=>{S.run = {party,place,paid:partyWage(party),floor:DUNGEONS[place].from,health:partyStat(party,'health'),rest:placeSec(place),retreat:0,loot:{gold:0},pack:{},met:[]}};
 test('A party comes back with gold',()=>{
   everythingOpen(20); walkIn(team('drifter','drifter','drifter'));
   const ev = simulate(1800);
   same(S.run,null,'The party in the cave');
-  check(ev.run&&S.lastRun.floors>0,'They did not clear a floor');
+  check(ev.run&&ev.run.place==='tunnels'&&S.lastRun.floors>0,'They did not clear a floor');
   same(S.gold,S.lastRun.loot.gold,'Your gold is what they found');
   same(S.bestFloor,S.lastRun.floors,'Best floor');
 });
 test('A stronger party comes further',()=>{
   const average = party=>{
     let n = 0;
-    for(let i=0;i<100;i++){everythingOpen(40); walkIn([...party]); simulate(7200); n += S.lastRun.floors}
+    for(let i=0;i<100;i++){everythingOpen(40); walkIn([...party],'halls'); while(S.run)finishFloor(newEvents()); n += S.lastRun.floors}
     return n/100;
   };
   const weak = average(team('drifter','drifter','drifter')), strong = average(team('knight','knight','knight'));
@@ -470,7 +471,7 @@ test('A party goes into the cave once, and nobody can join or leave on the way',
   everythingOpen(); refused(startRun,'An empty party');
   S.gold = 1e6; S.waiting = {drifter:3}; hire('drifter'); hire('drifter');
   startRun();
-  same([S.run.party,S.run.paid,S.run.floor,S.run.health,S.run.rest],[team('drifter','drifter'),2*HEROES.drifter.wage,1,partyStat(team('drifter','drifter'),'health'),FLOOR_SEC],'The party in the cave');
+  same([S.run.party,S.run.paid,S.run.floor,S.run.health,S.run.rest],[team('drifter','drifter'),2*HEROES.drifter.wage,1,partyStat(team('drifter','drifter'),'health'),placeSec('tunnels')],'The party in the cave');
   same([S.party,S.stats.parties],[[],1],'The next party, and parties sent');
   refused(()=>hire('drifter'),'Joining on the way'); refused(()=>sendBack(0),'Leaving on the way'); S.party = team('drifter'); refused(startRun,'A second party');
 });
@@ -529,7 +530,8 @@ for(const v in OLD_SAVES)test(`A save from ${v} keeps everything`,()=>{
   S = restore(copy(old));
   check(S.gold>=old.gold,`Gold went from ${old.gold} to ${S.gold}`);
   for(const k in old.items)check(S.items[k]>=Math.floor(old.items[k]),`${k} went from ${old.items[k]} to ${S.items[k]}`);
-  for(const k in old.xp)same(S.xp[k],Math.floor(old.xp[k]),`Xp in ${k}`);
+  for(const k in old.xp)same([level(k),S.xp[k]>=old.xp[k]],[levelFor(old.xp[k],l=>OLD_XP[l]),true],`Level in ${k}`);
+  same(characterLevel(),levelFor(Object.values(old.xp).reduce((n,x)=>n+Math.floor(x),0),l=>OLD_XP[l]*CHARACTER_FACTOR),'Reputation');
   for(const what of ['unlocked','claimed','furniture','finds','plans'])for(const k in old[what])if(old[what][k])check(S[what][k],`You lost ${k} (${what})`);
   for(const k in GEAR)if(old[ownedKey(k)])check(S[ownedKey(k)]>0,`You lost your ${GEAR[k].name}`);
   for(const k in old.done)if(getsStars(ACT[k]))check(S.done[k]>=old.done[k],`The stars of ${k} went back`);
@@ -550,7 +552,7 @@ test('A party from an older save is still there, at the table and in the cave',(
   const d = {...copy(OLD_SAVES['1.7']),party:['knight','ghost','miner'],run:{party:['thief','healer','thief'],paid:290,floor:6,health:41,rest:4,loot}};
   S = restore(copy(d));
   same(S.party,team('knight','miner'),'The party you were putting together');
-  same(S.run,{party:team('thief','healer','thief'),paid:290,floor:6,health:41,rest:4,loot,pack:{},met:[]},'The party in the cave');
+  same(S.run,{party:team('thief','healer','thief'),paid:290,place:'halls',floor:6,health:41,rest:4,retreat:.25,loot,pack:{},met:[]},'The party in the cave');
   const once = copy(S);
   same(fromCode(toCode(S)),once,'Saving and loading again');
   S.guest = S.adventurerIn = 1e9; S.active = null; const gold = S.gold; simulate(3600);
@@ -623,20 +625,20 @@ test('You keep fighting and learning when the hide rack is full',()=>{
     same([S.active,S.items.smallHide,S.xp.combat],['caveRats',50,200],`With a full rack${boy?" and the grocer's boy":''}`);
   }
 });
-test('Combat to level 99 takes about 44 hours without bonuses',()=>{
+test('Combat to level 99 takes about 130 hours without bonuses',()=>{
   let hours = 0;
   for(let l=1;l<99;l++){
     const best = Math.max(...skillOf('combat').actions.filter(a=>a.lvl<=l).map(a=>a.xp/a.sec));
     hours += (xpFor(l+1)-xpFor(l))/best/3600;
   }
-  near(hours,44,.1,'Hours');
+  near(hours,130,.1,'Hours');
 });
 test('You only wear what you have and are good enough for',()=>{
   everythingOpen(1); refused(()=>wearItem('sword'),'A sword you do not have');
-  S.items.sword = S.items.goldRing = S.items.berries = 1;
-  refused(()=>wearItem('sword'),'A sword at combat level 1'); refused(()=>wearItem('berries'),'Berries'); refused(()=>takeOff('weapon'),'Taking off nothing');
+  S.items.sword = S.items.steelSword = S.items.goldRing = S.items.berries = 1;
+  refused(()=>wearItem('steelSword'),'A steel sword at combat level 1'); refused(()=>wearItem('berries'),'Berries'); refused(()=>takeOff('weapon'),'Taking off nothing');
   same(wearItem('goldRing'),'goldRing','A ring');
-  S.xp.combat = xpFor(5); same(wearItem('sword'),'sword','A sword at combat level 5');
+  same(wearItem('sword'),'sword','A plain sword at combat level 1');
   same([S.items.sword,S.items.goldRing,S.wear],[0,0,{weapon:'sword',armour:null,jewel:'goldRing'}],'What you wear is out of your stock');
   S.unlocked.combat = false; S.items.silverRing = 1; refused(()=>wearItem('silverRing'),'Before you can fight');
 });
@@ -661,7 +663,7 @@ test('You go along for free, keep your work and earn combat xp',()=>{
   everythingOpen(1); same(joinParty(),[ME],'The party'); refused(joinParty,'Joining twice');
   startRun(); beginAction('firewood'); simulate(600);
   check(S.lastRun.floors>0&&S.lastRun.paid===0,'You did not clear a floor for free');
-  let xp = 0; for(let f=1;f<=S.lastRun.floors;f++)xp += floorXp(f);
+  let xp = 0; for(let f=1;f<=S.lastRun.floors;f++)xp += Math.round(floorXp(f)*DUNGEONS.tunnels.loot/2);
   same(S.xp.combat,xp,'Combat xp'); same(S.made.firewood,50,'You keep chopping until the shed is full');
   same(S.party,[ME],'You are ready for the next one');
   same(sendBack(0),ME,'Staying home'); same([S.along,S.party],[false,[]],'At home');
@@ -672,19 +674,19 @@ test('With you there is room for two adventurers, without you for three',()=>{
   sendBack(0); check(hire('drifter'),'No third adventurer without you'); refused(joinParty,'Joining a full party');
 });
 test('With you the party comes as far as the design says',()=>{
-  const average = (l,wear,party)=>{
+  const average = (l,wear,party,place)=>{
     let n = 0;
     for(let i=0;i<200;i++){
       everythingOpen(l); const none = {...S.xp}; for(const k in none)if(k!=='combat')S.xp[k] = 0;
-      S.wear = {weapon:null,armour:null,jewel:null,...wear}; walkIn(party);
+      S.wear = {weapon:null,armour:null,jewel:null,...wear}; walkIn(party,place);
       while(S.run)finishFloor(newEvents());
       n += S.lastRun.floors;
     }
     return n/200;
   };
-  const alone = average(1,{},[ME]), later = average(65,{weapon:'moonstoneBlade',armour:'moonstoneArmour'},[ME]);
+  const alone = average(1,{},[ME]), later = average(65,{weapon:'moonstoneBlade',armour:'moonstoneArmour'},[ME],'halls');
   check(alone>=1&&alone<=3,`Alone at level 1: floor ${alone}`);
-  check(later>=11&&later<=16,`Alone at level 65: floor ${later}`);
+  check(later>=5&&later<=9,`Alone in the goblin halls at level 65: ${later} floors`);
 });
 test('What you wear and going along are saved, and nonsense is not',()=>{
   everythingOpen(20); S.items.sword = S.items.amulet = 1; wearItem('sword'); wearItem('amulet'); joinParty(); startRun();
@@ -715,7 +717,7 @@ test('Your weapon decides if you fight or cast, and armour and robes do not mix'
   wearItem('sword'); wearItem('ironArmour'); wearItem('goldRing'); same(myStyle(),'combat','With a sword');
   wearItem('oakStaff'); same([myStyle(),S.wear,S.items.sword,S.items.ironArmour],['magic',{weapon:'oakStaff',armour:null,jewel:'goldRing'},1,1],'With a staff');
   wearItem('linenRobe'); wearItem('ironArmour'); same([myStyle(),S.wear.weapon,S.items.oakStaff,S.items.linenRobe],['combat',null,1,1],'With armour again');
-  S.xp.magic = 0; refused(()=>wearItem('oakStaff'),'A staff at magic level 1');
+  S.xp.magic = 0; S.items.silverStaff = 1; refused(()=>wearItem('silverStaff'),'A silver staff at magic level 1');
 });
 test('A staff makes spells faster, a sword fights, and neither helps the other',()=>{
   everythingOpen(65); S.items.moonstoneStaff = 1; const cast = duration(ACT.frost), fight = duration(ACT.goblins); wearItem('moonstoneStaff');
@@ -749,15 +751,17 @@ test('What does not go together or make sense in a save is put right',()=>{
 
 /* ---------- LONGER EXPEDITIONS ---------- */
 about('Longer expeditions');
-const onFloor = (floor,party,pack={})=>{walkIn(party); Object.assign(S.run,{floor,pack,health:9999,rest:floorSec(floor)})};
-test('Every floor takes longer than the one before',()=>{
-  everythingOpen(1); same([1,2,3,21].map(f=>floorSec(f)/FLOOR_SEC),[1,1.5,2,11],'Times the first floor');
-  onFloor(4,team('champion')); simulate(floorSec(4)-.01); same(S.run.floor,4,'Just before the end'); simulate(.02); same([S.run.floor,Math.round(S.run.rest)],[5,floorSec(5)],'The next floor');
+const onFloor = (floor,party,pack={})=>{walkIn(party); Object.assign(S.run,{floor,pack,health:9999,place:placeOf(floor),rest:placeSec(placeOf(floor))})};
+test('Every place takes longer than the one before, and the party comes home after its last floor',()=>{
+  same(Object.values(DUNGEONS).map(d=>(d.to-d.from+1)*d.sec/60),[10,45,180,480],'Minutes');
+  Object.values(DUNGEONS).forEach((d,i,all)=>check(!i||d.from===all[i-1].to+1&&d.hero>all[i-1].hero,`${d.name} does not follow the one before`));
+  everythingOpen(1); onFloor(4,team('champion')); simulate(placeSec('tunnels')-.01); same(S.run.floor,4,'Just before the end'); simulate(.02); same([S.run.floor,Math.round(S.run.rest)],[5,placeSec('tunnels')],'The next floor');
+  simulate(placeSec('tunnels')); same([S.run,S.lastRun.done,S.bestFloor],[null,true,5],'After the last floor');
 });
 test('Rare ore only lies deep in the cave, and all of it comes home',()=>{
   const seen = f=>{const all = {}; for(let i=0;i<300;i++){everythingOpen(1); onFloor(f,team('champion','champion','champion')); finishFloor(newEvents()); for(const k in S.run.loot)all[k] = true} return Object.keys(all).sort().join()};
   same([seen(7),seen(8),seen(20)],['coal,gold,ironOre','coal,gold,ironOre,silverOre','coal,gold,goldOre,ironOre,moonstone,silverOre'],'Found');
-  everythingOpen(1); onFloor(20,team('drifter')); S.run.loot = {gold:50,moonstone:3,oakLogs:4}; same(callBack(newEvents()).floors,19,'Floors');
+  everythingOpen(1); onFloor(20,team('drifter')); S.run.loot = {gold:50,moonstone:3,oakLogs:4}; same(callBack(newEvents()).floors,4,'Floors');
   same([S.run,S.gold,S.items.moonstone,S.items.oakLogs],[null,50,3,4],'At home'); refused(()=>callBack(newEvents()),'Calling nobody back');
 });
 test('On the way you need the level, and have to be there yourself',()=>{
@@ -767,7 +771,7 @@ test('On the way you need the level, and have to be there yourself',()=>{
   same(go(99,team('miner')),[[true,false],[false,false],[false,false],[false,false]],'A miner without you');
 });
 test('Something lies on the way after every third floor only, and always gives something',()=>{
-  for(const f of [1,2,4,5]){everythingOpen(99); onFloor(f,[ME]); finishFloor(newEvents()); same(S.run.met,[],`After floor ${f}`)}
+  for(const f of [1,2,4,5]){everythingOpen(99); onFloor(f,[ME]); finishFloor(newEvents()); same((S.run||S.lastRun).met,[],`After floor ${f}`)}
   for(let f=3;f<=99;f+=3)for(const id in MEETINGS){const m = MEETINGS[id], loot = m.loot?.(f); check(m.heal||Object.entries(loot).every(([k,n])=>(k==='gold'||ITEMS[k])&&Number.isInteger(n)&&n>0),`Floor ${f}, ${id}: ${show(loot)}`)}
 });
 test('The party takes one for everybody, or goes without',()=>{
@@ -800,7 +804,7 @@ test('What you keep still goes to an order first',()=>{
 });
 test('An expedition with nonsense in it is put right',()=>{
   const s = restore({v:2,pack:{drink:'applePie',dish:'__proto__'},run:{party:['knight'],floor:3,rest:1e9,health:9,loot:{gold:5,moonstone:'x',ghost:3},pack:{drink:7,dish:'applePie'},met:[{id:'ghost'},{id:'ore',floor:3,ok:1},4,null]}});
-  same([s.pack,s.run.rest,s.run.loot,s.run.pack,s.run.met],[{},floorSec(3),{gold:5,moonstone:0},{dish:'applePie'},[{id:'ore',floor:3,ok:false}]],'After loading');
+  same([s.pack,s.run.rest,s.run.loot,s.run.pack,s.run.met],[{},placeSec('tunnels'),{gold:5,moonstone:0},{dish:'applePie'},[{id:'ore',floor:3,ok:false}]],'After loading');
 });
 
 /* ---------- QUALITY, SELLING AND RARE LOOT ---------- */
@@ -817,7 +821,7 @@ test('A better one is stronger and worth more, but never beats the next metal',(
     check(v(k)<v(k+'Fine')&&v(k+'Fine')<v(k+'Master')&&(!next||v(k+'Master')<=v(next)),`The ${stat} of ${k}`);
     check(!next||ITEMS[next].adventurerPrice>ITEMS[k].adventurerPrice,`${next} is worth less than ${k}`);
   });
-  check(!WEAR.linenRobeFine,'A robe has a quality');
+  for(const k in PLAIN_WEAR)for(const q in QUALITY){const w = WEAR[k+q]; check(w&&ITEMS[k+q].adventurerPrice>0&&RARITY[w.rarity]&&wearText(k+q),`${k+q} is not complete`); check(!w.cost,`The grocer sells ${k+q}`)}
 });
 test('What you smith goes to the weapon rack, the plain ones to an order first',()=>{
   everythingOpen(99); S.guest = S.adventurerIn = 1e9; S.xp.smithing = xpFor(12); Object.assign(S.orders[0],{item:'sword',n:3,have:0,who:0,wait:0}); Object.assign(S.items,{ironBar:4000,firewood:1000}); S.store.weapons = 8; S.store.forge = 8;
@@ -845,6 +849,99 @@ test('Rare loot comes as often as the wiki says, once, and for certain after thr
 });
 test('An old save gets a weapon rack as big as its forge store, and keeps every sword',()=>{
   const d = copy(OLD_SAVES['1.7']); d.store.forge = 6; d.items.sword = 300; S = restore(d); same([S.store.weapons,S.items.sword],[6,300],'Rack and swords'); healthy('After loading');
+});
+
+/* ---------- RARITIES AND YOUR ADVENTURER LEVEL ---------- */
+about('Rarities and your adventurer level');
+test('Every place gives the rarities it promises, and luck makes the rare ones more likely',()=>{
+  for(const id in DUNGEONS){
+    everythingOpen(1); const n = {}; for(let i=0;i<40000;i++){const r = rollRarity(DUNGEONS[id].odds); n[r] = (n[r]||0)+1}
+    const o = DUNGEONS[id].odds, sum = Object.values(o).reduce((a,x)=>a+1/x,0);
+    for(const r of ['basic','rare','super'])near(n[r]/40000,1/o[r]/sum,.15,`The chest: ${r} in ${id}`);
+  }
+  S.hero.luck = 50; let rare = 0; for(let i=0;i<20000;i++)if(rollRarity(DUNGEONS.tunnels.odds)!=='basic')rare++; near(rare/20000,.01108/.03608,.05,'The chest with 50 luck'); near(1/dropChance(DUNGEONS.tunnels.odds,'rare'),100,.001,'One in so many with 50 luck');
+  let found = 0; for(let i=0;i<4000;i++){everythingOpen(60); onFloor(2,[ME]); const ev = newEvents(); finishFloor(ev); found += ev.gear.length} near(found/4000,6*(1/40+1/200+1/2000+1/25000),.1,'On one floor');
+});
+test('The smith never makes a legend, and nobody buys one',()=>{
+  everythingOpen(99); check(!Object.keys(rollQuality(ACT.sword,'sword',50000)).some(k=>k.endsWith('Legend')),'The smith made one');
+  S.items.swordLegend = 2; for(let i=0;i<9;i++)adventurer(newEvents()); refused(sellSpare,'Selling a legend'); same(S.items.swordLegend,2,'Left');
+});
+test('A legend gives something extra, only while you wear it',()=>{
+  everythingOpen(99); S.items.amuletLegend = 1; const before = power('xp'); wearItem('amuletLegend'); near(power('xp')-before,LEGENDS.amulet[1].xp,.01,'Extra xp'); takeOff('jewel'); near(power('xp'),before,.001,'After taking it off');
+  same(Object.keys(LEGENDS).sort(),Object.keys(PLAIN_WEAR).sort(),'A legend for every kind');
+});
+test('Only who goes along learns and finds something to wear',()=>{
+  const end = party=>{everythingOpen(60); onFloor(5,party); const ev = newEvents(); finishFloor(ev); return [S.hero.xp,gearIn(S.lastRun.loot)]}, gearIn = l=>Object.keys(l).filter(k=>WEAR[k]).length>0;
+  same(end(team('champion')),[0,false],'Without you'); same(end([ME]),[30+75,true],'With you');
+});
+test('You spend a point once, and can get them all back',()=>{
+  everythingOpen(20); S.hero.xp = heroNeed(3); same([heroLevel(),heroPoints()],[3,2],'Level and points'); const p = member(ME);
+  spendPoint('might'); spendPoint('might'); refused(()=>spendPoint('luck'),'A third point'); refused(()=>spendPoint('xp'),'Nonsense'); same(member(ME).power,p.power+1,'Power');
+  costs(3*RESET_COST,resetPoints,'Starting again'); same(heroPoints(),2,'Points back');
+});
+test('A place opens at its level, and the points and the place are saved',()=>{
+  everythingOpen(20); refused(()=>choosePlace('halls'),'Too early'); S.hero.xp = heroNeed(8); same(choosePlace('halls'),'halls','At level 8'); spendPoint('luck');
+  const s = fromCode(toCode(S)); same([s.place,s.hero],['halls',S.hero],'After saving');
+  const t = restore({v:2,pace:2,hero:{xp:heroNeed(3),might:99,vigour:'x',luck:-4},place:'deep'}); same([t.hero.might,t.hero.vigour,t.hero.luck,t.place],[2,0,0,'tunnels'],'After nonsense');
+});
+test('An old save keeps the depth it reached, and a new pace is only counted once',()=>{
+  const s = restore({v:2,bestFloor:17,xp:{chopping:30000}}); same([levelFor(s.xp.chopping,xpFor),levelFor(s.hero.xp,heroNeed)],[levelFor(30000,l=>OLD_XP[l]),20],'Levels');
+  const t = restore(copy(s)); same([t.xp.chopping,t.headstart],[s.xp.chopping,s.headstart],'The second time');
+  for(const x of [0,79,80,5000,32000,500000,2961770,9e6]){const l = levelFor(x,k=>OLD_XP[k]); same(levelFor(newPace(x),xpFor),l,`With ${x} xp`)}
+});
+
+test('You can lose: the bag is gone, you recover, and you keep what you wear and learned',()=>{
+  everythingOpen(20); S.items.sword = 1; wearItem('sword'); onFloor(4,[ME]); Object.assign(S.run,{health:1,loot:{gold:500,coal:9,amuletLegend:1}}); S.hero.xp = 40; const ev = newEvents(); finishFloor(ev);
+  same([S.run,S.gold,S.items.coal||0,S.items.amuletLegend||0,S.wear.weapon,S.hero.xp,ev.run.lost],[null,0,0,0,'sword',40,true],'What is left'); same(S.wound,WOUND_MIN,'Seconds to recover');
+  joinParty(); refused(startRun,'Going again at once'); same(fromCode(toCode(S)).wound,WOUND_MIN,'After saving'); simulate(WOUND_MIN); check(startRun(),'You can not go after you recovered');
+  everythingOpen(20); onFloor(4,team('drifter')); S.run.health = 1; finishFloor(newEvents()); same([S.wound,S.lastRun.lost],[0,true],'When you stayed home');
+});
+test('The party turns back when you said so, and brings the bag',()=>{
+  const go = retreat=>{everythingOpen(20); S.run = null; onFloor(3,team('champion')); Object.assign(S.run,{retreat,health:Math.round(runStat('health')*.3)}); const ev = newEvents(); finishFloor(ev); return ev.run&&[ev.run.back,ev.run.lost,S.gold>0]};
+  same([go(.5),go(0)],[[true,false,true],null],'At half health, and never'); refused(()=>chooseRetreat(.3),'Nonsense'); same(chooseRetreat('0.5'),.5,'Your choice'); same(fromCode(toCode(S)).retreat,.5,'After saving');
+});
+test('What the scout says is what happens',()=>{
+  everythingOpen(20); S.hero.xp = heroNeed(3); const party = [ME,...team('drifter')], told = scout(party,'tunnels',{},0,4000); let lost = 0;
+  const me = copy([S.xp,S.hero]);
+  for(let i=0;i<1500;i++){[S.xp,S.hero] = copy(me); walkIn([...party]); S.run.retreat = 0; while(S.run)finishFloor(newEvents()); lost += S.lastRun.lost} check(Math.abs(lost/1500-told.lost)<.08,`The scout said ${told.lost}, it was ${lost/1500}`);
+});
+
+test('A legend counts for the collection only when it comes home, and stays there',()=>{
+  const go = lost=>{everythingOpen(60); onFloor(3,[ME]); S.run.loot.sword = S.run.loot.swordLegend = 1; if(lost){S.run.health = 1; S.wear = {weapon:null,armour:null,jewel:null}; finishFloor(newEvents())}else callBack(newEvents()); return copy(S.legends)};
+  same([go(true),go(false)],[{},{swordLegend:1}],'Lost, and home'); wearItem('swordLegend'); same(fromCode(toCode(S)).legends,{swordLegend:1},'After saving');
+  same(restore({v:2,pace:2,wear:{weapon:'swordLegend'},legends:{ghost:4}}).legends,{swordLegend:1},'From before the collection');
+  const all = Object.keys(WEAR).filter(k=>rarityOf(k)==='legendary'); same(all.sort(),GEAR_KINDS.flat().map(k=>k+'Legend').sort(),'Every legend can be found');
+});
+
+test('The time it takes is a good guess: the next level, a full store and the ingredients',()=>{
+  const until = (id,ok)=>{let t = 0; while(S.active===id&&!ok()&&t<1e6){simulate(1); t++} return t};
+  const setUp = (id,skill,l,items={})=>{everythingOpen(1); S.xp[skill] = xpFor(l); Object.assign(S.items,items); S.party = []; doing(id)};
+  setUp('firewood','chopping',1); let f = forecast(ACT.firewood); near(until('firewood',()=>level('chopping')>1),f.next,.15,'The next level'); same(f.enough,null,'Needs nothing');
+  setUp('firewood','chopping',30); S.items.firewood = storeMax('wood')-60; f = forecast(ACT.firewood); near(until('firewood',()=>storeFull('wood')),f.full,.25,'The wood shed full'); check(f.next>f.full,'The level comes later');
+  const slow = f.next; S.items.firewood = 0; check(forecast(ACT.firewood).next<slow,'A full store makes the level slower');
+  setUp('berryBeer','brewing',30,{berries:90,water:50,firewood:200}); f = forecast(ACT.berryBeer); check(f.enough>0&&f.next===null,'It stops before the next level'); near(until('berryBeer',()=>false),f.enough,.3,'Enough for');
+  for(const id in ACT)if(!ACT[id].later){everythingOpen(99); const x = forecast(ACT[id]); check([x.next,x.full,x.enough].every(n=>n===null||n>=0&&Number.isFinite(n)),'A strange time for '+id)}
+});
+test('The legend trail fills with every floor, also when you lose, and only a legend at home empties it',()=>{
+  everythingOpen(60); onFloor(3,[ME]); S.legends = {}; finishFloor(newEvents()); near(S.trail,floorTrail('tunnels'),1e-9,'One floor');
+  const was = S.trail; S.run.health = 1; S.wear = {weapon:null,armour:null,jewel:null}; finishFloor(newEvents()); same([S.lastRun.lost,S.trail],[true,was],'After losing');
+  S.wound = 0; onFloor(3,[hired('drifter')]); finishFloor(newEvents()); same(S.trail,was,'Without you');
+  onFloor(3,[ME]); S.run.loot.swordLegend = 1; callBack(newEvents()); same(S.trail,0,'With a legend at home');
+  for(const id in DUNGEONS){const o = DUNGEONS[id].odds, n = DUNGEONS[id].to-DUNGEONS[id].from+1; near(tripTrail(id)*TRAIL_SURE,n*DUNGEONS[id].kills*dropChance(o,'legendary')+dropChance(o,'legendary')/Object.keys(o).reduce((x,r)=>x+dropChance(o,r),0),1e-9,'A whole trip in '+id)}
+});
+test('A full trail gives a legend in the next chest, a new one first, and never without a chest',()=>{
+  for(let i=0;i<60;i++){
+    everythingOpen(60); S.legends = Object.fromEntries(legendsIn('tunnels').slice(1).map(k=>[k,1])); S.trail = 1; onFloor(5,[ME]); finishFloor(newEvents());
+    same([S.lastRun.done,S.legends[legendsIn('tunnels')[0]]>=1,S.trail],[true,true,0],'The one you did not have');
+  }
+  everythingOpen(60); S.trail = 1; onFloor(3,[ME]); callBack(newEvents()); same(S.trail,1,'Home without the chest');
+  same([restore({v:2,pace:2,trail:.4}).trail,restore({v:2,pace:2,trail:9}).trail,restore({v:2,pace:2,trail:'x'}).trail,restore({v:2}).trail],[.4,1,0,0],'From a save');
+  same(fromCode(toCode(S)).trail,1,'In a save code');
+});
+
+test('Before the first expedition you can choose: a sword or a staff',()=>{
+  check(UNLOCK_ORDER.indexOf('smithing')<UNLOCK_ORDER.indexOf('magic')&&UNLOCK_ORDER.indexOf('magic')<UNLOCK_ORDER.indexOf('expedition')&&UNLOCK_ORDER.indexOf('expedition')<UNLOCK_ORDER.indexOf('combat'),`The order is ${UNLOCK_ORDER}`);
+  for(const k of ['sword','oakStaff'])same([makerOf(k).lvl<=UNLOCKS.expedition.max,WEAR[k].lvl],[true,1],k);
 });
 
 /* ---------- LEVEL LABELS ---------- */

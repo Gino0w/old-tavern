@@ -1,8 +1,8 @@
 /* SCREENS, CHARACTER: your own character, and the pop-up where you choose a name and a look. */
 
 /* ---------- THE SCREEN ---------- */
-const wearRow = k=>`<div class="rec" data-wear="${k}">${icon(k)}<div><b>${ITEMS[k].name}</b> <span class="lvBox"></span><p><span class="fx">${wearText(k)}</span><span class="st"></span></p></div><button class="go" data-puton="${k}"></button></div>`;
-const characterList = ()=>'<div class="slot me" id="meCard"></div><p class="hint" id="wearHint"></p><div class="part" id="wearList">'
+const wearRow = k=>`<div class="rec" data-wear="${k}">${icon(k)}<div><b style="color:${RARITY[rarityOf(k)].color}">${ITEMS[k].name}</b> ${gearTag(k)} <span class="lvBox"></span><p><span class="fx">${wearText(k)}</span><span class="st"></span></p></div><button class="go" data-puton="${k}"></button></div>`;
+const characterList = ()=>'<div class="slot me" id="meCard"></div><div class="slot" id="heroCard"></div><p class="hint" id="wearHint"></p><div class="part" id="wearList">'
   +Object.entries(SLOTS).map(([slot,name])=>`<h2>${name}</h2>`+WEAR_ORDER.filter(k=>WEAR[k].slot===slot).map(wearRow).join('')).join('')+'</div>';
 function showWear(){
   const fights = open('combat');
@@ -19,7 +19,17 @@ function showWear(){
     b.disabled = !on&&(!ready||!have);
   });
 }
+function showHero(){                       // your adventurer level, and the points you can spend
+  $('heroCard').hidden = !open('combat');
+  const l = heroLevel(), n = heroPoints(), spent = l-1-n, next = Object.values(DUNGEONS).find(d=>d.hero>l);
+  setHtml($('heroCard'),`<div class="title"><h2>Adventurer level ${l}</h2><span>${n?`<b class="dbl">${n} ${n===1?'point':'points'} to spend</b>`:''}</span></div>`
+    +`<div class="bar"><i style="width:${l>=MAX_LEVEL?'100%':percent(S.hero.xp-heroNeed(l),heroNeed(l+1)-heroNeed(l))}"></i></div>`
+    +`<p>${l>=MAX_LEVEL?'This is the highest level.':`${fmt(heroNeed(l+1)-S.hero.xp)} xp to level ${l+1}. You only earn it on expeditions you join yourself.`}${next?` At level ${next.hero} you can enter ${lowerFirst(next.name)}.`:''}</p>`
+    +`<div class="traits">${Object.entries(TRAITS).map(([t,x])=>`<div><b>${x.name} ${S.hero[t]}</b><small>${S.hero[t]?x.text(S.hero[t]):x.text(1)+' a point'}</small><button class="go" data-trait="${t}" aria-label="One more point in ${x.name}" ${n?'':'disabled'}>+1</button></div>`).join('')}</div>`
+    +(spent?`<button class="plain" data-resetpoints ${S.run||S.gold<resetCost()?'disabled':''}>Spend them again for ${fmt(resetCost())} gold</button>`:''));
+}
 function showMe(){
+  showHero();
   const x = totalXp(), l = characterLevel(), me = member({kind:'me'});
   showWear();
   setHtml($('meCard'),`${meIcon(S.me)}<div><h2>${S.me.name||'No name yet'}</h2><p>Reputation ${l}</p><div class="bar"><i style="width:${levelWidth(x,l,CHARACTER_FACTOR)}"></i></div>`

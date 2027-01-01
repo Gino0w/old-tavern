@@ -10,6 +10,7 @@ $('potD').innerHTML = skillOf('cooking').actions.filter(a=>!a.later).map(a=>
   `<button data-pot="${a.id}">${icon(outOf(a))}<span>${a.name}<small></small></span></button>`).join('');
 
 /* ---------- SKILL SCREEN ---------- */
+const PERKS_FROM = 10, LOCKED_SHOWN = 2;      // perks from this level, and how many recipes you see ahead
 const actionRow = a=>`<div class="rec" data-a="${a.id}">${a.later?svg(ITEM_ART.bowl('#8a4a35')):actionIcon(a)}`
   +`<div><b>${a.name}</b> <span class="lvBox"></span><p></p></div><button class="go" data-go="${a.id}"></button></div>`;
 
@@ -61,20 +62,26 @@ function actionButton(a){
   return S.active===a.id?'Active':'Start';
 }
 function showActions(){
+  let ahead = 0;
   all('#list [data-a]').forEach(row=>{
     const a = ACT[row.dataset.a], b = row.querySelector('button'), locked = !!a.later||level(a.skill.id)<a.lvl;
+    row.hidden = locked&&++ahead>LOCKED_SHOWN;
     row.classList.toggle('lock',locked);
+    row.classList.toggle('on',S.active===a.id);
     row.classList.toggle('last',alreadyHave(a));               // tools you have go to the bottom
     setHtml(row.querySelector('.lvBox'),a.later?'':levelLabel(a.skill.id,a.lvl));
     setHtml(row.querySelector('p'),actionText(a,locked));
     setText(b,actionButton(a));
     b.disabled = locked||S.active===a.id||!canMake(a);
   });
+  $('moreLocked').hidden = ahead<=LOCKED_SHOWN;
+  setText($('moreLocked'),`And ${ahead-LOCKED_SHOWN} more at higher levels.`);
 }
 function showSkillLevel(){
   const l = level(tab), x = S.xp[tab]||0;
+  const a = ACT[S.active], next = a&&a.skill.id===tab?forecast(a).next:null, time = next===null?'':` · ${next<86400*9?aboutTime(next):'more than a week'}`;
   setText($('xpL'),'Level '+l);
-  setText($('xpR'),l<MAX_LEVEL?`${fmt(Math.max(0,xpFor(l+1)-x))} xp to level ${l+1}`:'Highest level');
+  setText($('xpR'),l<MAX_LEVEL?`${fmt(Math.max(0,xpFor(l+1)-x))} xp to level ${l+1}${time}`:'Highest level');
   $('xpB').style.width = levelWidth(x,l);
   $('xpB').style.setProperty('--c',TAB_COLORS[tab]);
 }
@@ -89,7 +96,7 @@ function storeNote(s,used){                // the small line in the card of a st
   if(s==='hides'||s==='essence')return used<storeMax(s)||planOf('extra')?'':`Full. You leave ${s} behind, but you still learn.`;
   if(s==='weapons')return used<storeMax(s)?'':'Full. Adventurers buy from it, or sell the spare ones in the shop.';
   if(s==='cellar'||s==='kitchen')return used>=storeMax(s)?STORES[s].items.some(k=>S.keep[k]&&S.items[k])?'Full. Guests do not buy what you keep, so make it bigger or stop keeping something.':'Full. Use or sell something, or make it bigger.':tab==='stock'?'Tap Keep and guests no longer buy it. You and your party can still use it.':'';
-  if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?"Full. The grocer's boy buys what you gather extra.":'Full. Use or sell something, or make it bigger.';
+  if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?"Full. The grocer's boy buys what you gather extra.":'Full. You keep practising for a little xp. Use or sell something, or make it bigger.';
   if(S.dirty&&!used)return `${S.dirty===1?'1 glass is':fmt(S.dirty)+' glasses are'} dirty. Fetch water, or nobody can drink.`;
   return '';
 }

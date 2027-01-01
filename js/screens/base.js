@@ -84,16 +84,20 @@ function showMenu(){
   }
   all('#tabs button').forEach(b=>{
     const id = b.dataset.t, bar = b.querySelector('i');
-    b.hidden = !!TAB_NEEDS[id]&&!TAB_NEEDS[id]();
+    b.hidden = tooEarly(id)||!!TAB_NEEDS[id]&&!TAB_NEEDS[id]();
     if(id===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
     b.classList.toggle('locked',!open(id));
     b.classList.toggle('busy',id==='expedition'?!!S.run:!!S.active&&ACT[S.active].skill.id===id);
-    b.classList.toggle('ready',id==='quests'&&(openQuests().some(questDone)||S.orders.some(orderDone))||id==='garden'&&plotsReady()>0);
+    b.classList.toggle('ready',isReady(id));
     setText(b.querySelector('small'),menuStatus(id));
     if(bar)bar.style.width = levelWidth(S.xp[id]||0,level(id));
   });
   $('burger').classList.toggle('dot',!!document.querySelector('#tabs .ready:not([hidden])'));
+  all('#tabs h2').forEach((h,i)=>h.hidden = MENU[i][1].every(tooEarly));
 }
+// A new player only sees what is open, and the next thing that opens
+const tooEarly = id=>!!UNLOCKS[id]&&!open(id)&&id!==nextUnlock();
+const isReady = id=>id==='quests'?openQuests().some(questDone)||S.orders.some(orderDone):id==='garden'?plotsReady()>0:id==='character'?open('combat')&&heroPoints()>0:false;
 
 /* ---------- THINGS THAT ARE DRAWN ONCE ---------- */
 $('tabs').innerHTML = MENU.map(([title,ids])=>`<h2>${title}</h2>`+ids.map(menuButton).join('')).join('');
@@ -139,6 +143,26 @@ function goalText(){
   return store?`Next goal: save ${fmt(nextSize(store).cost)} gold for a bigger ${STORES[store].name.toLowerCase()}.`:'';
 }
 
+function goalTab(t){                       // the screen where you can work on the goal
+  if(/Quests/.test(t))return 'quests';
+  if(/under Brewing|fetch water|Fetch water/.test(t))return 'brewing';
+  const skill = SKILLS.find(s=>new RegExp(`\\b(in|under) ${s.name}\\b`,'i').test(t));
+  if(skill&&open(skill.id))return skill.id;
+  if(/pond/.test(t)&&currentTool('rod'))return 'fishing';
+  if(/mine coal/.test(t))return 'mining';
+  if(/Expedition|expedition/.test(t))return 'expedition';
+  if(/bigger|is full/.test(t))return 'stock';
+  if(/shop|gold for/.test(t)&&open('shop'))return 'shop';
+  return null;
+}
+function showGoal(){
+  const t = goalText(), to = goalTab(t);
+  setText($('goal'),t);
+  $('goalBox').hidden = !t;
+  $('goalGo').hidden = !to||to===tab;
+  $('goalGo').dataset.t = to||'';
+}
+
 /* ---------- LOG AND POP-UPS ---------- */
 function toast(t){                         // a short message that goes away by itself
   if(document.hidden)return;
@@ -149,10 +173,11 @@ function toast(t){                         // a short message that goes away by 
   setTimeout(()=>p.remove(),5000);
 }
 const newsQueue = [];                      // pop-ups wait for each other
-const news = (title,text,art='')=>newsQueue.push([title,text,art]);
+const news = (title,text,art='',ok='Nice')=>newsQueue.push([title,text,art,ok]);
 function showNews(){
   if(document.querySelector('dialog[open]')||!newsQueue.length)return;
-  const [title,text,art] = newsQueue.shift();
+  const [title,text,art,ok] = newsQueue.shift();
+  setText($('newsOk'),ok);
   $('newsA').innerHTML = art;
   setText($('newsT'),title);
   setText($('newsP'),text);
@@ -184,13 +209,20 @@ function handleEvents(ev){                 // tell what just happened
   for(const k of ev.orders){const t = `The order of ${ITEMS[k].name.toLowerCase()} is ready`; log(t+'.'); toast(t)}
   for(const f of ev.finds)log(`Treasure found: ${FINDS[f].name.toLowerCase()}!`);
   if(ev.charLevel)log(`Your reputation is now ${ev.charLevel}!`);
+  if(ev.heroLevel){const t = `You are now an adventurer of level ${ev.heroLevel}. Spend your point under Character`; log(t+'.'); toast(t)}
+  for(const k of ev.gear){
+    const r = rarityOf(k), t = `${RARITY[r].name} find: ${ITEMS[k].name}`;
+    log(t+'.');
+    if(r==='legendary')news(ITEMS[k].name,`A legendary ${ITEMS[plainOf(k)].name.toLowerCase()}! ${ev.run&&!ev.run.lost?'You brought it home, and it is yours.':'It is in the bag now, but it is only yours when you get home.'} ${wearText(k)}.`,icon(k));
+    else if(r!=='basic')toast(t);
+  }
   if(ev.rubbish)log(ev.rubbish.text);
   if(ev.better.length<4)for(const k of ev.better){
     const t = `You made ${aName(ITEMS[k].name.toLowerCase())}`;
     log(t+'!'); if(ITEMS[k].quality==='Master')toast('★ '+t);
   }
   if(ev.doubled&&S.active&&!document.hidden)showDouble();
-  if(ev.run)log(`Your party ${runText(ev.run)}.`);
+  if(ev.run){log(`Your party ${runText(ev.run)}.`); if(ev.run.lost&&ev.run.place)news('Nobody is standing',`Your party ${runText(ev.run)}. You keep what you wear, what you learned and your legend trail.`,MENU_ICON.expedition(),'Back to the tavern')}
   if(ev.stopped)message = `Stopped: ${ev.stopped}.`;
 }
 
@@ -203,11 +235,11 @@ function addAway(ev,sec){
   away.sec += sec;
   away.capped = away.capped||capped;
   for(const part of ['made','arrived'])for(const k in ev[part])t[part][k] = (t[part][k]||0)+ev[part][k];
-  for(const k of ['fightGold','sold','gold','doubled','kept','treats','grown','pot','extra','extraGold'])t[k] += ev[k];
-  for(const k of ['perks','finds','orders','better'])t[k].push(...ev[k]);
+  for(const k of ['fightGold','sold','gold','doubled','kept','treats','grown','pot','extra','extraGold','practised'])t[k] += ev[k];
+  for(const k of ['perks','finds','orders','better','gear'])t[k].push(...ev[k]);
   Object.assign(t.levels,ev.levels);
   Object.assign(t.stars,ev.stars);
-  for(const k of ['charLevel','run','stopped'])t[k] = ev[k]||t[k];
+  for(const k of ['charLevel','heroLevel','run','stopped'])t[k] = ev[k]||t[k];
 }
 function welcomeBack({ev,sec,capped}){
   const r = [];
@@ -228,6 +260,9 @@ function welcomeBack({ev,sec,capped}){
   if(ev.pot)r.push(`Your slow pot was ready ${fmt(ev.pot)}×`);
   if(ev.treats)r.push(`You had ${ev.treats} of your own drinks and dishes`);
   if(ev.run)r.push(`Your party ${runText(ev.run)}`);
+  for(const k of ev.gear)r.push(`<span style="color:${RARITY[rarityOf(k)].color}">${RARITY[rarityOf(k)].name} find: ${ITEMS[k].name}</span>`);
+  if(ev.heroLevel)r.push(`You are now an adventurer of level ${ev.heroLevel}`);
+  if(ev.practised)r.push(`Your store was full ${fmt(ev.practised)}×, so you ${planOf('extra')?"learned a little less":'only practised for a little xp'}`);
   if(ev.stopped)r.push(`Stopped: ${ev.stopped}`);
   if(!r.length)r.push('Nothing happened. Start an action before you leave.');
   r.unshift(`You were away for ${timeText(Math.floor(sec/60))}${capped?` (${maxOffline()/3600} hours is the maximum)`:''}.`);
@@ -259,7 +294,7 @@ function render(){
   showGold();
   showMenu();
   setText($('pageT'),tabName(tab));
-  setText($('goal'),goalText());
+  showGoal();
   $('slot').hidden = !locked;
   $('stores').hidden = locked;
   $('list').hidden = locked;
@@ -273,7 +308,7 @@ function render(){
   else if(tab==='room')showRoom();
   else if(tab==='garden')showGarden();
   else if(tab==='collection')showCollection();
-  $('perks').hidden = locked||!!TAB_NAMES[tab];
+  $('perks').hidden = locked||!!TAB_NAMES[tab]||level(tab)<PERKS_FROM;
   if(!TAB_NAMES[tab]){showSkillLevel(); showPerks(); showActions()}
   showWood();
   showPot();

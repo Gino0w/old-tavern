@@ -9,7 +9,7 @@ $('gear').innerHTML = GEAR_ORDER.map(k=>
 $('skl').innerHTML = MENU[1][1].map(skillOf).map(s=>
   `<div class="skill" style="--c:${TAB_COLORS[s.id]}"><button class="r" data-open="${s.id}">${MENU_ICON[s.id]()}<b>${s.name}</b><span></span><div class="bar"><i></i></div><small></small></button><button class="quick" data-start="${s.id}"></button></div>`).join('');
 $('stock').innerHTML = Object.keys(STORES).map(id=>`<div class="shelf" data-shelf="${id}">${storeCard(id)}<div class="stock">`
-  +(id==='basin'||id==='rack'?'':STORES[id].items.map(k=>`<div data-k="${k}">${icon(k)}<b></b>${ITEMS[k].name}<span class="lvBox"></span>${ITEMS[k].price?`<button class="plain" data-keep="${k}" aria-label="Keep ${ITEMS[k].name.toLowerCase()}"></button><small></small>`:''}</div>`).join(''))+'</div></div>').join('');
+  +(id==='basin'||id==='rack'?'':STORES[id].items.map(k=>`<div data-k="${k}"><button class="about" data-about="${k}" aria-label="About ${ITEMS[k].name.toLowerCase()}"></button>${icon(k)}<b></b>${ITEMS[k].name}<span class="lvBox"></span>${ITEMS[k].price?`<button class="plain" data-keep="${k}" aria-label="Keep ${ITEMS[k].name.toLowerCase()}"></button><small></small>`:''}</div>`).join(''))+'</div></div>').join('');
 
 /* ---------- REPUTATION, STOCK AND EQUIPMENT ---------- */
 const nextHero = ()=>Object.values(HEROES).find(h=>h.reputation>characterLevel());
@@ -43,7 +43,8 @@ function showCharacter(){
     row.querySelector('i').style.width = isOpen?levelWidth(xp,n):'0';
     showQuick(row.nextElementSibling,isOpen&&ACT[S.last[id]]);
   });
-  setText($('skT'),`${fmt(sum)} levels · ${fmt(totalStars())}/${fmt(maxStars())} ★`);
+  all('#skl .skill').forEach(x=>x.hidden = tooEarly(x.querySelector('.r').dataset.open));
+  setText($('skT'),`${fmt(sum)} ${sum===1?'level':'levels'}${totalStars()?` · ${fmt(totalStars())} ★`:''}`);
 }
 function showQuick(b,a){                   // starts what you did last in this skill, without opening it first
   b.hidden = !a;
@@ -129,16 +130,47 @@ function showDrawing(){
   $('pot').style.display = currentTool('kettle')?'':'none';
   $('pot').setAttribute('transform',`translate(590 300) scale(${.8+S.hearth*.22})`);
 }
+const aboutTime = sec=>sec<60?'under 1 min':timeText(Math.round(sec/60));
+function forecastText(a){                  // one short line: the next level, and what gets in the way first
+  const f = forecast(a), r = [], far = 86400*2;
+  if(f.next!==null&&f.next<far)r.push(`Level ${level(a.skill.id)+1} in ${aboutTime(f.next)}`);
+  if(f.enough!==null&&(f.full===null||f.enough<=f.full)){if(f.enough<far)r.push(`enough for ${aboutTime(f.enough)}`)}
+  else if(f.full!==null&&f.full<far)r.push(`${STORES[storeOf(outOf(a))].name.toLowerCase()} full in ${aboutTime(f.full)}`);
+  const t = r.join(' · ');
+  return t&&t[0].toUpperCase()+t.slice(1);
+}
+function aboutItem(k){                     // where something comes from and what it is good for. Only what you can do already, the rest stays a surprise
+  const it = ITEMS[k], plain = plainOf(k), can = a=>open(a.skill.id)&&level(a.skill.id)>=a.lvl, r = [];
+  const from = rarityOf(k)==='legendary'&&WEAR[k]?['the cave, and nowhere else']:ACTIONS.filter(a=>a.out[plain]&&!a.later).map(a=>`${a.skill.name}, level ${a.lvl}`);
+  if(CROPS[k])from.push('your garden');
+  if(CAVE_LOOT[k])from.push(`expeditions, from floor ${CAVE_LOOT[k]}`);
+  if(WEAR[plain]?.cost&&k===plain)from.push('the shop');
+  if(from.length)r.push(`Comes from: ${[...new Set(from)].join('; ')}.`);
+  const recipes = ACTIONS.filter(a=>a.in[k]&&!a.later), use = recipes.filter(can).map(a=>a.name.toLowerCase()), later = recipes.length-use.length;
+  if(WOODS.includes(k))use.push(`everything that needs wood${BURN[k]>1?`, and it burns ${BURN[k]}× as long`:''}`);
+  if(k==='water')use.push('rinsing glasses');
+  if(TREATS[k])use.push('your own table');
+  if(PACK[k]&&open('expedition'))use.push('the party on an expedition');
+  if(WEAR[k])use.push('wearing it yourself');
+  r.push(use.length?`Good for: ${andList(use)}.${later?` And ${later} more at higher levels.`:''}`:later?`Good for ${later===1?'something':later+' things'} you learn at a higher level.`:'');
+  if(WEAR[k])r.push(`Gives you ${wearText(k)}.`);
+  const fan = fanOf(k);
+  if(fan&&heroKnown(Object.keys(HEROES).find(h=>HEROES[h]===fan)))r.push(`The favourite drink of the ${fan.name.toLowerCase()}.`);
+  r.push(rarityOf(k)==='legendary'&&WEAR[k]?'Nobody ever buys it.':it.price?`Guests pay ${paidFor(k)} gold.`:it.adventurerPrice?`Adventurers pay ${paidFor(k)} gold.`:it.sellPrice?`The shop pays ${it.sellPrice} gold.`:'');
+  return r.filter(Boolean).join('\n');
+}
 function showCurrent(){
   const a = S.active&&ACT[S.active];
   $('nowB').style.setProperty('--c',a?TAB_COLORS[a.skill.id]:'var(--gold)');
   $('stop').hidden = !a;
-  if(lastActive===S.active)return;
-  lastActive = S.active;
+  if(a&&!noRoom(a))setText($('nowP'),forecastText(a)||PLACES[a.place||a.skill.place].text);
+  const full = !!a&&noRoom(a), now = S.active+(full?' full':'');
+  if(lastActive===now)return;
+  lastActive = now;
   if(a)message = '';
   const place = a?PLACES[a.place||a.skill.place]:BAR;
   setText($('nowT'),a?a.name:'You are behind the bar');
-  setText($('nowP'),a?place.text:message||'Choose what to do below.');
+  if(!a||full)setText($('nowP'),full?`Your ${STORES[storeOf(outOf(a))].name.toLowerCase()} is full. You keep practising for a little xp`:message||'Choose something to do.');
   $('hero').style.transform = `translate(${place.x}px,${place.y}px)`;
   $('heroIn').setAttribute('class',a?'bob':'');
   $('tool').innerHTML = a?TOOL[a.id]||TOOL[a.skill.id]:'';

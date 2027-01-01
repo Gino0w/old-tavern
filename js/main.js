@@ -4,7 +4,7 @@
 function checkUnlocks(){                   // opens the next place, one pop-up at a time
   showNews();
   if(document.querySelector('dialog[open]'))return;
-  if(S.intro&&!S.meFound){openMe(); return}
+  if(S.intro&&!S.meFound&&open('shop')){openMe(); return}        // first play, then choose a name
   const u = UNLOCKS[openNextPlace()];
   if(!u)return;
   news(u.open,u.story);
@@ -32,11 +32,12 @@ function tick(){                           // runs ten times per second
     if(sec>60||away.sec>300)welcomeBack(away);               // no report for a quick look at another tab
     away = null;
   }
-  if(sec>60||ev.sold||ev.stopped||ev.cleaned||ev.floor||ev.treats||ev.finds.length||ev.grown||ev.orders.length||Object.keys(ev.made).length){render(); save()}
+  if(sec>60||ev.sold||ev.stopped||ev.cleaned||ev.floor||ev.treats||ev.finds.length||ev.gear.length||ev.heroLevel||ev.grown||ev.orders.length||Object.keys(ev.made).length){render(); save()}
   $('nowB').style.width = S.active?Math.max(0,1-S.rest/duration(ACT[S.active]))*100+'%':'0';
   if(tab==='table')showTable();
   if(tab==='garden')showGarden();
   if(tab==='quests')showOrders();
+  if(S.wound>0&&tab==='expedition')showExpedition();
   if(tab==='cooking')showPot();
   if(gardenOpen()&&!S.gardenFound){
     S.gardenFound = true;
@@ -50,7 +51,7 @@ function tick(){                           // runs ten times per second
     S.potFound = true;
     news('A pot for the back of the stove','At the bottom of a cupboard you find a heavy old pot. Put a dish in it, and it simmers by itself while you do something else, also when you are away. It is slow, but it never gets tired. You find it at the top of the Cooking screen.',svg(slowPotArt(true)));
   }
-  if($('floorB')&&S.run)$('floorB').style.width = Math.max(0,1-S.run.rest/floorSec(S.run.floor))*100+'%';
+  if($('floorB')&&S.run)$('floorB').style.width = Math.max(0,1-S.run.rest/placeSec(S.run.place))*100+'%';
   checkUnlocks();
 }
 
@@ -124,6 +125,7 @@ function sendParty(){
   if(!startRun())return;
   log('Your party walks into the cave.');
   update();
+  scrollTo(0,0);
 }
 function callHome(){
   const ev = newEvents();
@@ -177,6 +179,7 @@ $('skl').onclick = e=>{
   const b = e.target.closest('[data-open]');
   if(b)openTab(b.dataset.open);
 };
+$('goalGo').onclick = e=>{const id = e.target.closest('button')?.dataset.t; if(id)openTab(id)};
 $('burger').onclick = ()=>showDrawer(!document.body.classList.contains('menuOpen'));
 $('shade').onclick = ()=>showDrawer(false);
 addEventListener('keydown',e=>{if(e.key==='Escape')showDrawer(false)});
@@ -203,6 +206,10 @@ $('list').onclick = e=>{                   // each button says what it does in a
   else if(d.claim)claimQuest(d.claim);
   else if(d.invite){hire(d.invite); update()}
   else if(d.remove){sendBack(+d.remove); update()}
+  else if(d.retreat){chooseRetreat(d.retreat); update()}
+  else if(d.place){choosePlace(d.place); update()}
+  else if(d.trait){spendPoint(d.trait); update()}
+  else if('resetpoints' in d){const cost = resetPoints(); if(cost){log(`You spend your points again, for ${fmt(cost)} gold.`); update()}}
   else if('send' in d)sendParty();
   else if('callback' in d)callHome();
   else if(d.pack){choosePack(d.pack); update()}
@@ -231,10 +238,12 @@ $('lvl').onclick = ()=>openTab('home');
 document.addEventListener('click',e=>{      // on the Stock and the Expedition screen
   const k = e.target.closest('[data-keep]')?.dataset.keep;
   if(k&&keepItem(k))update();
+  const about = e.target.closest('[data-about]')?.dataset.about;
+  if(about){news(ITEMS[about].name,aboutItem(about),icon(about),'Close'); showNews()}
 });
 
 // pop-ups
-$('introOk').onclick = ()=>$('intro').close();
+$('introOk').onclick = ()=>{$('intro').close(); openTab('chopping')};
 $('intro').onclose = ()=>{S.intro = true; save()};
 $('newsOk').onclick = ()=>$('news').close();
 $('backOk').onclick = ()=>$('back').close();

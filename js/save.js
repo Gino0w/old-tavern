@@ -4,8 +4,9 @@ const SAVE_KEY = TEST?'old-tavern-test':'old-tavern-v2';
 
 function newGame(){
   return {
-    v:2, savedAt:Date.now(), intro:false,
+    v:2, pace:2, savedAt:Date.now(), intro:false,            // pace = which xp table this save uses
     me:{name:'',...FIRST_LOOK}, meFound:false,               // your character, and if you have seen the pop-up to make it
+    headstart:0, hero:{xp:0,might:0,vigour:0,luck:0}, place:'tunnels', retreat:.25, wound:0, legends:{}, trail:0,           // your adventurer level and its points, and where the party goes
     gold:0, items:{}, xp:{}, sold:{}, made:{}, seen:{},
     active:null, rest:0,                                     // what you are doing, and seconds left
     last:{},                                                 // what you started last, for every skill
@@ -31,7 +32,8 @@ function firstGame(){                      // a new game, or a filled tavern in 
   if(!TEST)return s;
   for(const k in UNLOCKS)s.unlocked[k] = true;
   for(const k in HEROES)s.items[HEROES[k].drink] = 30;
-  for(const k of SKILLS)s.xp[k.id] = 11000;
+  for(const k of SKILLS)s.xp[k.id] = xpFor(35);
+  s.hero.xp = heroNeed(22);
   s.made.firewood = 100; s.sold.berryBeer = 45;              // one quest ready to collect, one almost done
   for(const k in STORES)s.store[k] = 4;
   s.waiting = {drifter:2,miner:1,knight:1};
@@ -45,6 +47,7 @@ const num = (x,d=0)=>Number.isFinite(x)&&x>=0?x:d;           // a valid number, 
 const whole = x=>Math.floor(num(x));
 const checkLoot = x=>({gold:whole(x?.gold),...Object.fromEntries(Object.keys(x||{}).filter(k=>Object.hasOwn(ITEMS,k)).map(k=>[k,whole(x[k])]))});
 const checkPack = x=>Object.fromEntries(['drink','dish'].filter(t=>Object.hasOwn(PACK,x?.[t])&&TREATS[x[t]].kind===t).map(t=>[t,x[t]]));
+const checkRetreat = x=>typeof x==='number'&&Object.hasOwn(RETREAT,x)?x:.25;
 const checkMet = x=>Array.isArray(x)?x.filter(m=>typeof m?.id==='string'&&Object.hasOwn(MEETINGS,m.id)).map(m=>({id:m.id,floor:whole(m.floor),ok:m.ok===true})).slice(0,99):[];
 const checkMember = x=>{                    // null when it is nobody. Up to 1.7 a party was a list of names, like 'knight'
   if(x?.kind==='me')return {kind:'me'};
@@ -53,6 +56,13 @@ const checkMember = x=>{                    // null when it is nobody. Up to 1.7
 };
 const checkParty = x=>Array.isArray(x)?x.map(checkMember).filter((m,i,all)=>m&&(!isMe(m)||all.findIndex(y=>y&&isMe(y))===i)).slice(0,PARTY_SIZE+1):[];      // you are only one person
 
+// 2.0 made the levels longer. An old save keeps every level, and how far it was on the way to the next one
+const levelFor = (x,need)=>{let l = 1; while(l<MAX_LEVEL&&x>=need(l+1))l++; return l};
+function newPace(x,factor=1){              // factor = for reputation, which costs more than a skill
+  const old = l=>OLD_XP[l]*factor, now = l=>XP[l]*factor, l = levelFor(x,old);
+  return l>=MAX_LEVEL?now(l)+Math.round(x-old(l)):now(l)+Math.ceil((x-old(l))/(old(l+1)-old(l))*(now(l+1)-now(l)));
+}
+const headstartFor = (was,is)=>Math.max(0,newPace(was,CHARACTER_FACTOR)-is);
 const CELLAR_WAS = [0,2,4,5,7];             // the old cellar, turned into a level for every store
 const beforeTheGarden = d=>d?.unlocked?.shop===true&&!d.garden;                       // a save from before update 1.3
 const beforeTheStars = d=>d?.unlocked?.foraging===true&&!d.done;                      // a save from before update 1.2
@@ -73,7 +83,8 @@ function restore(d){                       // turns any save into a valid one
     s.made[k] = d.made?whole(d.made[k]):s.items[k]+s.sold[k];     // older saves get credit for what they can still show
     if(s.items[k]||s.sold[k]||d.seen?.[k])s.seen[k] = true;
   }
-  for(const k of SKILLS)s.xp[k.id] = whole(d.xp?.[k.id]);
+  for(const k of SKILLS)s.xp[k.id] = d.pace===2?whole(d.xp?.[k.id]):newPace(whole(d.xp?.[k.id]));
+  s.headstart = d.pace===2?whole(d.headstart):headstartFor(SKILLS.reduce((n,k)=>n+whole(d.xp?.[k.id]),0),SKILLS.reduce((n,k)=>n+s.xp[k.id],0));
   for(const k in GEAR){
     s[ownedKey(k)] = whole(d[ownedKey(k)]);
     if(isTool(k)&&s[k]>1){                 // from when tools still broke: you keep one and get gold for the rest
@@ -176,16 +187,29 @@ function restore(d){                       // turns any save into a valid one
   s.pack = checkPack(d.pack);
   for(const k in ITEMS)if(ITEMS[k].price&&d.keep?.[k]===true)s.keep[k] = true;
   s.bestFloor = whole(d.bestFloor);
+  s.retreat = checkRetreat(d.retreat);
+  for(const k in WEAR)if(rarityOf(k)==='legendary'){
+    const n = Math.max(whole(d.legends?.[k]),s.items[k]+(Object.values(s.wear).includes(k)?1:0));
+    if(n)s.legends[k] = n;
+  }
+  s.trail = Math.min(1,num(d.trail));
+  s.wound = Math.min(num(d.wound),woundTime('deep'));
+  s.hero.xp = d.hero?whole(d.hero.xp):heroNeed(DUNGEONS[placeOf(Math.max(1,s.bestFloor))].hero);      // who was deep in the cave already, may go back there
+  let left = levelFor(s.hero.xp,heroNeed)-1;
+  for(const t in TRAITS){s.hero[t] = Math.min(left,whole(d.hero?.[t])); left -= s.hero[t]}
+  if(Object.hasOwn(DUNGEONS,d.place)&&s.hero.xp>=heroNeed(DUNGEONS[d.place].hero))s.place = d.place;
   const party = checkParty(d.run?.party);
+  const runFloor = Math.max(1,whole(d.run?.floor)), runPlace = Object.hasOwn(DUNGEONS,d.run?.place)?d.run.place:placeOf(runFloor), {from,to} = DUNGEONS[runPlace];
   if(party.length)s.run = {
     party,
-    paid:whole(d.run.paid),
-    floor:Math.max(1,whole(d.run.floor)),
+    paid:whole(d.run.paid), place:runPlace,
+    floor:Math.min(to,Math.max(from,runFloor)),
     health:Math.min(num(d.run.health,1),9999),
-    rest:Math.min(num(d.run.rest,FLOOR_SEC),floorSec(Math.max(1,whole(d.run.floor)))),
+    rest:Math.min(num(d.run.rest,placeSec(runPlace)),placeSec(runPlace)), retreat:checkRetreat(d.run.retreat),
     loot:checkLoot(d.run.loot), pack:checkPack(d.run.pack), met:checkMet(d.run.met)
   };
   if(d.lastRun)s.lastRun = {
+    place:Object.hasOwn(DUNGEONS,d.lastRun.place)?d.lastRun.place:null, done:d.lastRun.done===true, lost:d.lastRun.lost===true, back:d.lastRun.back===true,
     paid:whole(d.lastRun.paid),
     floors:whole(d.lastRun.floors),
     record:d.lastRun.record===true,

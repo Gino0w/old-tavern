@@ -1,5 +1,19 @@
 # Changelog
 
+## 2.0 (1 January 2027)
+
+- **You can lose now:** nothing from an expedition is yours until you are home. When everybody falls, the bag is gone and you have to recover. You always keep what you wear and the xp you earned. Before you leave you see how dangerous it is, and you choose when the party turns back.
+- **Four places to go:** the rat tunnels, the goblin halls, the sunken crypt and the dragon's deep. They take from ten minutes to eight hours, and each one is a lot harder than the one before. The chest at the end always has something to wear.
+- **Your adventurer level:** go along yourself to earn it. Every level gives a point for Might, Vigour or Luck, and higher levels open new places.
+- **Basic, rare, super rare and legendary:** every monster in the cave can leave something to wear behind, and you see the odds of each. Legends have their own name and give something extra. There are 19 of them, for the fighter and for the mage, and you find them on the Collection screen.
+- **The legend trail:** no more endless bad luck. Every monster you fight yourself fills the trail, also when you lose. When it is full, the next chest holds a legend for certain. Legends you do not have yet come first.
+- **A longer road:** higher levels take more time than before. Everything you have stays: your levels, your reputation and your stock.
+- **Never standing still:** when a store is full you keep practising for a little xp, also when you are away. The grocer's boy still buys what does not fit, but you learn less from it and he pays less.
+- **Easier to start:** you begin in the forest right away, you only see what is open and what comes next, and your next goal has a button that takes you there. New places now open one by one, with more time in between. The smith and Magic come first, so you can choose between a sword and a staff before your first expedition.
+- **How long it takes:** while you work you see when you reach the next level, and when a store is full or your ingredients run out.
+- **What is it for?** Tap anything in your Stock to see where it comes from, what it is good for and what it is worth.
+- **Keep:** tap Keep next to a drink or dish, and guests no longer buy it.
+
 ## 1.9 (30 December 2026)
 
 - **Magic:** a new skill that opens at reputation 10. Learn eight spells, from a spark to a starfall. Every spell leaves essence, which you can sell.

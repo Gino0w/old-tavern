@@ -1,5 +1,5 @@
 /* GAME DATA: add items, recipes, prices and quests here */
-const VERSION = '1.9';                  // the same number is in version.json, so an open game sees that there is a newer one
+const VERSION = '2.0';                  // the same number is in version.json, so an open game sees that there is a newer one
 // price = what a guest pays. sellPrice = what the grocer gives for it.
 const ITEMS = {
   firewood:    {name:'Firewood',            icon:['log','#b5714a'],sellPrice:1},
@@ -134,7 +134,7 @@ const SKILLS = [
     {id:'ironKettle',  name:'Iron kettle',     lvl:8, sec:15,xp:128,in:{ironBar:5},out:{ironKettle:1}},
     {id:'sword', name:'Sword',            lvl:12,sec:14,xp:144,in:{ironBar:4,wood:1},out:{sword:1}},
     {id:'ironArmour',name:'Iron armour',lvl:14,sec:16,xp:168,in:{ironBar:5},out:{ironArmour:1}},
-    {id:'oakStaff',name:'Oak staff',lvl:16,sec:15,xp:160,in:{oakLogs:3,ironBar:1},out:{oakStaff:1}},
+    {id:'oakStaff',name:'Oak staff',lvl:12,sec:15,xp:160,in:{oakLogs:3,ironBar:1},out:{oakStaff:1}},
     {id:'steelBar',name:'Forge steel bar',lvl:20,sec:8,xp:88,in:{ironBar:2,coal:3},out:{steelBar:1}},
     {id:'silverBar',name:'Smelt silver bar',lvl:25,sec:8,xp:96,in:{silverOre:2,coal:1},out:{silverBar:1}},
     {id:'silverRing',name:'Silver ring',lvl:28,sec:10,xp:135,in:{silverBar:2},out:{silverRing:1}},
@@ -203,11 +203,11 @@ const SKILLS = [
 // A sword and armour are for combat, a staff and a robe for magic. They do not go together. cost = what the grocer asks for it
 const SLOTS = {weapon:'Weapon',armour:'Armour or robe',jewel:'Jewel'};
 const PLAIN_WEAR = {
-  sword:           {slot:'weapon',skill:'combat',lvl:5, power:2},
+  sword:           {slot:'weapon',skill:'combat',lvl:1, power:2},
   steelSword:      {slot:'weapon',skill:'combat',lvl:20,power:5},
   silversteelSword:{slot:'weapon',skill:'combat',lvl:40,power:7},
   moonstoneBlade:  {slot:'weapon',skill:'combat',lvl:65,power:10},
-  oakStaff:        {slot:'weapon',skill:'magic',lvl:5, power:2},
+  oakStaff:        {slot:'weapon',skill:'magic',lvl:1, power:2},
   silverStaff:     {slot:'weapon',skill:'magic',lvl:20,power:5},
   yewStaff:        {slot:'weapon',skill:'magic',lvl:40,power:7},
   moonstoneStaff:  {slot:'weapon',skill:'magic',lvl:65,power:10},
@@ -226,16 +226,32 @@ const PLAIN_WEAR = {
 // QUALITY: what the smith makes for you to wear sometimes turns out better. chance = at the level of the recipe, perLevel = more for every level above it
 // power and gold come on top, health:.1 = 10% more, price = times the normal price. A masterwork is never better than the plain one of the next metal
 const QUALITY = {
-  Fine:  {name:'Fine',      chance:.05, perLevel:.002, power:1,health:.1, gold:.02,price:1.5},
-  Master:{name:'Masterwork',chance:.002,perLevel:.0002,power:2,health:.25,gold:.05,price:3}
+  Fine:  {name:'Fine',      rarity:'rare', chance:.05, perLevel:.002, power:1,health:.1, gold:.02,price:1.5},
+  Master:{name:'Masterwork',rarity:'super',chance:.002,perLevel:.0002,power:2,health:.25,gold:.05,price:3},
+  Legend:{name:'Legendary', rarity:'legendary',cave:true,power:4,health:.6,gold:.1,price:10}
+};
+// RARITY: how special a piece is, from the first to the last. The smith makes the first three. A legendary only lies in the cave
+const RARITY = {
+  basic:    {name:'Basic',     color:'#cdbba6'},
+  rare:     {name:'Rare',      color:'#6fb6ef'},
+  super:    {name:'Super rare',color:'#c79bff'},
+  legendary:{name:'Legendary', color:'#ffb640'}
+};
+// LEGENDS: every kind has one legend, with its own name and something extra that only works while you wear it
+const LEGENDS = {
+  sword:['Ratcleaver',{speed:{combat:.05}}], steelSword:['The Last Round',{caveGold:.1}], silversteelSword:['Wolfsbane',{partyPower:.05}], moonstoneBlade:['Moonrender',{partyPower:.1}],
+  oakStaff:['Old Root',{speed:{magic:.05}}], silverStaff:['Whisperwood',{finds:.15}], yewStaff:['Stormcaller',{partyPower:.05}], moonstoneStaff:['Star of the Deep',{partyPower:.1}],
+  ironArmour:['The Barrel Coat',{partyHealth:.05}], steelArmour:['Gatekeeper',{partyHealth:.05}], silversteelArmour:['Hide of the Pack',{partyHealth:.08}], moonstoneArmour:['Nightwall',{partyHealth:.12}],
+  linenRobe:["The Brewer's Robe",{speed:{brewing:.1}}], silverRobe:['Mistweave',{xp:.03}], warmRobe:['Emberwrap',{partyHealth:.08}], moonstoneRobe:['Robe of a Thousand Nights',{xp:.06}],
+  silverRing:['Lucky Penny',{price:.05}], goldRing:['Ring of the Full House',{guests:.1}], amulet:['Heart of the Mountain',{xp:.05}]
 };
 const WEAR = {};                          // with the better ones in it: sword, swordFine, swordMaster, steelSword and so on. of = the plain one
 for(const k in PLAIN_WEAR){
   const w = WEAR[k] = PLAIN_WEAR[k];
-  if(!w.cost)for(const q in QUALITY){
-    const {name,power,health,gold,price} = QUALITY[q], it = ITEMS[k];
-    WEAR[k+q] = {...w,...(w.power&&{power:w.power+power}),...(w.health&&{health:Math.round(w.health*(1+health))}),...(w.gold&&{gold:+(w.gold+gold).toFixed(2)})};
-    ITEMS[k+q] = {name:name+' '+it.name.toLowerCase(),icon:it.icon,adventurerPrice:Math.round(it.adventurerPrice*price),of:k,quality:q};
+  for(const q in QUALITY){
+    const {name,rarity,power,health,gold,price} = QUALITY[q], it = ITEMS[k], legend = q==='Legend'&&LEGENDS[k];
+    WEAR[k+q] = {...w,...(w.power&&{power:w.power+power}),...(w.health&&{health:Math.round(w.health*(1+health))}),...(w.gold&&{gold:+(w.gold+gold).toFixed(2)}),rarity,...(legend&&{gives:legend[1]}),...(w.cost&&{cost:0,found:true})};
+    ITEMS[k+q] = {name:legend?legend[0]:name+' '+it.name.toLowerCase(),icon:it.icon,adventurerPrice:Math.round((it.adventurerPrice||w.cost/10)*price),of:k,quality:q};
   }
 }
 const WEAPON_SPEED = .02;                 // every point of power on your sword makes your own fights this much faster, and a staff your spells
@@ -256,7 +272,7 @@ const SHOP = {                 // what the grocer sells
   glass: {name:'Old glass',  price:10,text:'Every guest with a drink needs a clean one.'},
   smallBucket:{name:'Small bucket',price:10, water:2,text:'Carries 2 water from the well.'},
   bigBucket:{name:'Big bucket',price:120,water:4,text:'Carries 4 water from the well.'},
-  oldPan:  {name:'Old pan',price:30,text:'For cooking.',unlock:'brewing'},
+  oldPan:  {name:'Old pan',price:90,text:'For cooking.',unlock:'brewing'},
   barrel:  {name:'Old barrel',   price:300,text:'For wine and port.',unlock:'brewing'},
   axe:  {name:'Old axe',price:25,text:'For chopping trees. Firewood needs no axe.'},
   pickaxe:  {name:'Old pickaxe',price:40,text:'For mining in the cave.',unlock:'mining'},
@@ -310,8 +326,33 @@ const TEST = new URLSearchParams(location.search).has('test');   // index.html?t
 const PARTY_SIZE = 3;            // adventurers per expedition
 const HERO_EVERY = 4;            // every so many drinks sold, an adventurer stays. The first one of each kind stays right away
 const MAX_WAITING = 3;           // how many of each kind wait at the bar
-const FLOOR_SEC = TEST?1:10;     // seconds for the first floor
-const floorSec = floor=>FLOOR_SEC*(1+(floor-1)/2);       // and every next one takes half of that longer: the way down gets longer too
+// DUNGEONS: where a party can go. from, to = the floors of the cave. sec = for every floor. hero = the adventurer level you need
+// xp = adventurer xp for every floor. loot = times as much ore, gold = part of the gold. kills = monsters on every floor. odds = one in so many monsters leaves it behind. tiers = how good the metal is you find
+const DUNGEONS = {
+  tunnels:{name:'The rat tunnels',  from:1, to:5, sec:120, hero:1, xp:30,  loot:2, gold:1,  tiers:[0],  kills:6,  odds:{basic:40,rare:200,super:2000,legendary:25000},text:'Dark, narrow and full of teeth. A good place to learn.'},
+  halls:  {name:'The goblin halls', from:6, to:15,sec:270, hero:8, xp:110, loot:4, gold:.6, tiers:[0,1],kills:18, odds:{basic:100,rare:250,super:1500,legendary:15000},text:'Torches, drums and a king who does not like visitors.'},
+  crypt:  {name:'The sunken crypt', from:16,to:30,sec:720, hero:20,xp:480, loot:8, gold:.5, tiers:[1,2],kills:50, odds:{basic:300,rare:500,super:2000,legendary:12000},text:'Nobody down here is really asleep.'},
+  deep:   {name:"The dragon's deep",from:31,to:45,sec:1920,hero:35,xp:1900,loot:15,gold:.4,tiers:[2,3],kills:130,odds:{basic:800,rare:800,super:2500,legendary:10000},text:'It is warm down there. That is not a good sign.'}
+};
+// THE LEGEND TRAIL: every monster you fight yourself brings you closer. After this many times the normal luck the trail is full, and the next chest holds a legend
+const TRAIL_SURE = 2;
+const placeSec = id=>DUNGEONS[id].sec/(TEST?60:1);
+const placeOf = floor=>Object.keys(DUNGEONS).find(id=>floor<=DUNGEONS[id].to)||'deep';
+const FINISH_XP = .5;            // when you clear the last floor: this part of all the xp of that place on top
+// DANGER: you can lose. When the health of the party runs out, everything in the bag is gone and you have to recover before you can go again. What you wear is safe
+const AMBUSH = .12, AMBUSH_HIT = 2;      // chance on every floor of an ambush: then your power does not help, and they hit this many times as hard
+const SCRATCH = .15;             // you never get away with less than this part of the damage, however strong you are
+const RETREAT = {0:'Never turn back',.25:'Home at 25% health',.5:'Home at 50% health'};       // what you tell the party before they go
+const WOUND_PART = .25, WOUND_MIN = 300;           // how long you recover: part of the whole trip, and at least so many seconds
+const GEAR_KINDS = [['sword','steelSword','silversteelSword','moonstoneBlade'],['oakStaff','silverStaff','yewStaff','moonstoneStaff'],['ironArmour','steelArmour','silversteelArmour','moonstoneArmour'],['linenRobe','silverRobe','warmRobe','moonstoneRobe'],['silverRing','goldRing','amulet']];
+// ADVENTURER LEVEL: you only earn it by going along. Every level gives a point for one of these
+const heroNeed = l=>Math.round(12*(l-1)**2.6);      // all the xp together for a level
+const TRAITS = {
+  might: {name:'Might', each:.5, text:n=>`+${n*.5} power`},
+  vigour:{name:'Vigour',each:3,  text:n=>`+${n*3} health`},
+  luck:  {name:'Luck',  each:.02,text:n=>`${Math.round(n*2)}% more chance of something rare`}
+};
+const RESET_COST = 50;           // gold for every level, to spend your points again
 const HERO_GROWTH = .01, HERO_MAX = 1.3;   // 1% stronger for every reputation above what they ask, up to 30%
 const HEROES = {
   drifter: {name:'Drifter', drink:'berryBeer', reputation:5, wage:20, color:'#4f7a8a',power:3, health:20,text:'No fighter, but always thirsty.'},
@@ -324,7 +365,8 @@ const HEROES = {
 const MONSTERS = [['Cave rats','Bats','Giant spiders','Goblins'],['Goblins','Wolves','Giant spiders','Cave trolls'],['Cave trolls','Wraiths','Wolves','Shadows'],['Dragon whelps','Wraiths','Shadows','Stone giants']];     // every ten floors others
 const BOSSES = ['The cave troll','The goblin king','The wraith lord','The old dragon'];      // every 5th floor is a boss with a chest
 const deepOf = (list,floor)=>list[Math.min(list.length-1,Math.floor((floor-1)/10))];
-const floorDamage = (floor,power)=>Math.max(2,6+4*floor-power);
+const rawDamage = floor=>6+4*floor;
+const floorDamage = (floor,power)=>Math.max(2,SCRATCH*rawDamage(floor),rawDamage(floor)-power);
 const floorGold = floor=>(3+4*floor+floor*floor/2)*(1+(floor-1)/5);
 const floorOre = floor=>1+Math.floor(floor/4);
 // CAVE_LOOT: what lies in the cave, and from which floor. Every floor gives one of these, and one more for every 8 floors
@@ -436,9 +478,10 @@ const TREATS = {
 };
 // BIG PLANS: what you save your gold for. In this order, the next three are on sale. Each one is permanent.
 const PLANS_OPEN = 3;
-const FULL_XP = .5;                       // you learn half as much while your store is full and the grocer's boy takes everything
+const FULL_XP = .1;                       // part of the xp while your store is full and the grocer's boy takes everything
+const PRACTICE_XP = .03;                  // and without him: you keep practising, but there is nowhere to put what you gather
 const PLANS = [
-  {id:'boy',    name:"The grocer's boy",cost:1200,text:'He comes by with an empty cart and always has time.',extra:.1,power:{}},
+  {id:'boy',    name:"The grocer's boy",cost:1200,text:'He comes by with an empty cart and always has time.',extra:.05,power:{}},
   {id:'saw',    name:'Two-man saw',      cost:4000,  text:'You and the smith\'s son fell trees together.',power:{yield:{chopping:.5}}},
   {id:'baskets',name:'Bigger baskets',   cost:6000,  text:'Woven by a guest who could not pay his bill.',power:{yield:{foraging:.5}}},
   {id:'cart',   name:'Mine cart',        cost:9000,  text:'No more sacks on your back.',power:{yield:{mining:.5}}},
@@ -553,18 +596,18 @@ const UNLOCKS = {
     open:'The fire burns again',story:'The kettle hangs over the fire and the tavern smells of smoke and berries. Time for your first beer. There is an old well in front of the tavern, so get a bucket for water. And some glasses, or nobody can drink it.'},
   cooking:{max:1,progress:()=>currentTool('pan')?1:0,title:'The kitchen is empty',text:'Buy an old pan in the shop.',unit:'pan',
     open:'The kitchen opens',story:'The old pan is bent, but it fits the stove. From now on you serve food as well as beer. You find mushrooms in the forest from foraging level 5.'},
-  fishing:{max:5,progress:()=>level('foraging'),title:'You hear water somewhere',text:'Reach level 5 in foraging to find the pond.',unit:'level',
+  fishing:{max:8,progress:()=>level('foraging'),title:'You hear water somewhere',text:'Reach level 8 in foraging to find the pond.',unit:'level',
     open:'A pond behind the reeds',story:'You push the reeds aside and there it is: a quiet pond, right next to the tavern. A fish jumps. The grocer has an old fishing rod for sale. Not everything you pull up will be a fish, but the smith and the grocer can use the rest.'},
-  mining:{max:8, progress:()=>level('chopping'),title:'The cave is overgrown',text:'Reach level 8 in chopping to clear the entrance.',unit:'level',
+  mining:{max:12,progress:()=>level('chopping'),title:'The cave is overgrown',text:'Reach level 12 in chopping to clear the entrance.',unit:'level',
     open:'The cave is open',story:'One last blow and the branches fall away. Cold air rushes out to meet you. Coal and iron ore glitter in the walls. The grocer should have an old pickaxe lying around.'},
-  smithing:{max:25,progress:()=>guestsServed(),title:'The smith doesn\'t know you yet',text:'Serve 25 drinks or dishes and the smith will come by.',unit:'served',
+  smithing:{max:60,progress:()=>guestsServed(),title:'The smith doesn\'t know you yet',text:'Serve 60 drinks or dishes and the smith will come by.',unit:'served',
     open:'The smith pulls up a chair',story:'A broad man with soot on his arms empties his glass in one go. "Good beer," he grunts. "Bring me iron ore and coal, and I will teach you to smith. Start with a better pan for your kitchen."'},
-  expedition:{max:10,progress:()=>dishesServed(),title:'Nobody dares to go deeper',text:'Serve 10 dishes to your guests.',unit:'dishes served',
+  magic:{max:12,progress:()=>characterLevel(),title:'You cannot read the old signs yet',text:'Reach reputation 12.',unit:'reputation',
+    open:'A book behind the barrels',story:'It fell behind the barrels a long time ago. The cover is cracked, but the pages are warm to the touch. You read the first line out loud, and a spark jumps from your fingers. You can now practise Magic. The smith can make you a staff, and the grocer knows somebody who sews robes.'},
+  expedition:{max:12,progress:()=>level('smithing'),title:'Nobody dares to go deeper',text:'Reach level 12 in smithing, so nobody has to go unarmed.',unit:'level',
     open:'A brave guest speaks up',story:'"What is at the bottom of that cave of yours?" asks a guest with a full stomach. The tavern goes quiet. "Pay me a few coins and I will go and look. You can keep what I find." Word gets around. Sell the drinks adventurers like, and they stay at the bar until you need them.'},
   combat:{max:1,progress:()=>open('expedition')?1:0,title:'You are not a fighter yet',text:'Open the expeditions.',unit:'opened',
-    open:'Why stay behind the bar?',story:'If guests dare to go into the cave, so do you. You roll up your sleeves and pick up a stick. Fight monsters under Combat, and go along on expeditions for free. The smith can make you a sword and armour, and you put them on under Character.'},
-  magic:{max:10,progress:()=>characterLevel(),title:'You cannot read the old signs yet',text:'Reach reputation 10.',unit:'reputation',
-    open:'A book behind the barrels',story:'It fell behind the barrels a long time ago. The cover is cracked, but the pages are warm to the touch. You read the first line out loud, and a spark jumps from your fingers. You can now practise Magic. The smith can make you a staff, and the grocer knows somebody who sews robes.'}
+    open:'Why stay behind the bar?',story:'If guests dare to go into the cave, so do you. You roll up your sleeves and pick up a stick. Fight monsters under Combat, and go along on expeditions for free. The smith can make you a sword and armour, and you put them on under Character.'}
 };
 const UNLOCK_ORDER = Object.keys(UNLOCKS);
 const DOUBLE = {skills:['chopping','foraging','mining','fishing'],from:5,perLevel:1,max:50}; // chance in % of double yield
