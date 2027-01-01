@@ -88,6 +88,7 @@ function storeNote(s,used){                // the small line in the card of a st
   if(s==='rack')return '';
   if(s==='hides'||s==='essence')return used<storeMax(s)||planOf('extra')?'':`Full. You leave ${s} behind, but you still learn.`;
   if(s==='weapons')return used<storeMax(s)?'':'Full. Adventurers buy from it, or sell the spare ones in the shop.';
+  if(s==='cellar'||s==='kitchen')return used>=storeMax(s)?STORES[s].items.some(k=>S.keep[k]&&S.items[k])?'Full. Guests do not buy what you keep, so make it bigger or stop keeping something.':'Full. Use or sell something, or make it bigger.':tab==='stock'?'Tap Keep and guests no longer buy it. You and your party can still use it.':'';
   if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?"Full. The grocer's boy buys what you gather extra.":'Full. Use or sell something, or make it bigger.';
   if(S.dirty&&!used)return `${S.dirty===1?'1 glass is':fmt(S.dirty)+' glasses are'} dirty. Fetch water, or nobody can drink.`;
   return '';

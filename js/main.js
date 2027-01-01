@@ -228,6 +228,11 @@ document.addEventListener('click',e=>{      // these buttons are on more than on
 $('hearthBtn').onclick = biggerHearth;
 $('lvl').onclick = ()=>openTab('home');
 
+document.addEventListener('click',e=>{      // on the Stock and the Expedition screen
+  const k = e.target.closest('[data-keep]')?.dataset.keep;
+  if(k&&keepItem(k))update();
+});
+
 // pop-ups
 $('introOk').onclick = ()=>$('intro').close();
 $('intro').onclose = ()=>{S.intro = true; save()};

@@ -23,7 +23,7 @@ function newGame(){
     furniture:{}, room:{}, roomFound:false,                  // the pieces you own, and which one stands on each spot
     garden:[1,2,3].map(()=>({crop:null,left:0,n:0})), orders:Array.from({length:ORDERS},()=>({item:null,n:0,have:0,who:0,wait:0})),
     wear:{weapon:null,armour:null,jewel:null}, along:false,   // what you wear, and if you go along on expeditions
-    waiting:{}, met:{}, toward:{}, party:[], pack:{}, run:null, lastRun:null, bestFloor:0
+    waiting:{}, met:{}, toward:{}, party:[], pack:{}, keep:{}, run:null, lastRun:null, bestFloor:0
   };
 }
 function firstGame(){                      // a new game, or a filled tavern in the test version
@@ -174,6 +174,7 @@ function restore(d){                       // turns any save into a valid one
   }
   s.party = checkParty(d.party);
   s.pack = checkPack(d.pack);
+  for(const k in ITEMS)if(ITEMS[k].price&&d.keep?.[k]===true)s.keep[k] = true;
   s.bestFloor = whole(d.bestFloor);
   const party = checkParty(d.run?.party);
   if(party.length)s.run = {

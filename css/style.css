@@ -189,6 +189,9 @@ main{padding-block:16px 48px}
 .stock svg{width:36px;height:36px;display:block;margin:auto}
 .stock b{display:block;font-size:18px}
 .stock .empty{opacity:.6}
+.stock .plain{display:block;width:100%;min-height:40px;margin-top:6px;padding:4px;font-size:14px}
+[data-keep][aria-pressed=true]{background:var(--ink);color:var(--dark)}
+.stock small{display:block;color:var(--soft)}
 .charLevel{background:var(--panel);border-radius:12px;padding:14px 16px;margin-top:10px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:baseline}
 .charLevel b{font-size:26px;line-height:1.1}
 .charLevel span{text-align:end;color:var(--soft);font-size:15px}

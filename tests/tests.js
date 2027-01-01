@@ -784,6 +784,20 @@ test('Everything you can serve can also go along, and helps',()=>{
 test('Guests leave enough for the party',()=>{
   everythingOpen(1); S.claimed = {}; S.glasses = 9; S.items = {cider:5,water:99}; choosePack('cider'); simulate(3600); same(S.items.cider,PARTY_SIZE,'Cider left');
 });
+test('Guests leave everything you keep, and you and your party can still use it',()=>{
+  const begin = ()=>{everythingOpen(40); S.claimed = {}; S.glasses = 9; S.items = {cider:20,applePie:20,wine:5,water:99}};
+  begin(); refused(()=>keepItem('firewood'),'Keeping firewood'); refused(()=>keepItem('__proto__'),'Keeping nonsense');
+  same(keepItem('cider'),{cider:true},'What you keep'); simulate(3600);
+  same([S.items.cider,S.items.applePie,S.items.wine,S.waiting.knight||0],[20,0,0,0],'Left, and knights who came');
+  S.party = team('knight','knight'); choosePack('cider'); startRun(); same([S.items.cider,S.run.pack],[18,{drink:'cider'}],'The party takes it');
+  putOnTable('cider'); simulate(1); same(S.items.cider,17,'You drink one');
+  same(fromCode(toCode(S)).keep,{cider:true},'After saving'); same(restore({v:2,keep:{wine:1,firewood:true,mead:true}}).keep,{mead:true},'After nonsense');
+  same(keepItem('cider'),{},'Selling again'); S.pack = {}; S.treat = {}; simulate(3600); same(S.items.cider,0,'Guests buy it again');
+});
+test('What you keep still goes to an order first',()=>{
+  everythingOpen(1); S.guest = 1e9; Object.assign(S.orders[0],{item:'berryBeer',n:1,have:0,who:0,wait:0}); S.items = {water:5,berries:9,firewood:4}; keepItem('berryBeer');
+  doing('berryBeer'); simulate(13); same([S.orders[0].have,S.items.berryBeer],[1,1],'For the order, and kept');
+});
 test('An expedition with nonsense in it is put right',()=>{
   const s = restore({v:2,pack:{drink:'applePie',dish:'__proto__'},run:{party:['knight'],floor:3,rest:1e9,health:9,loot:{gold:5,moonstone:'x',ghost:3},pack:{drink:7,dish:'applePie'},met:[{id:'ghost'},{id:'ore',floor:3,ok:1},4,null]}});
   same([s.pack,s.run.rest,s.run.loot,s.run.pack,s.run.met],[{},floorSec(3),{gold:5,moonstone:0},{dish:'applePie'},[{id:'ore',floor:3,ok:false}]],'After loading');

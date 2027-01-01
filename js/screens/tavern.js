@@ -9,7 +9,7 @@ $('gear').innerHTML = GEAR_ORDER.map(k=>
 $('skl').innerHTML = MENU[1][1].map(skillOf).map(s=>
   `<div class="skill" style="--c:${TAB_COLORS[s.id]}"><button class="r" data-open="${s.id}">${MENU_ICON[s.id]()}<b>${s.name}</b><span></span><div class="bar"><i></i></div><small></small></button><button class="quick" data-start="${s.id}"></button></div>`).join('');
 $('stock').innerHTML = Object.keys(STORES).map(id=>`<div class="shelf" data-shelf="${id}">${storeCard(id)}<div class="stock">`
-  +(id==='basin'||id==='rack'?'':STORES[id].items.map(k=>`<div data-k="${k}">${icon(k)}<b></b>${ITEMS[k].name}<span class="lvBox"></span></div>`).join(''))+'</div></div>').join('');
+  +(id==='basin'||id==='rack'?'':STORES[id].items.map(k=>`<div data-k="${k}">${icon(k)}<b></b>${ITEMS[k].name}<span class="lvBox"></span>${ITEMS[k].price?`<button class="plain" data-keep="${k}" aria-label="Keep ${ITEMS[k].name.toLowerCase()}"></button><small></small>`:''}</div>`).join(''))+'</div></div>').join('');
 
 /* ---------- REPUTATION, STOCK AND EQUIPMENT ---------- */
 const nextHero = ()=>Object.values(HEROES).find(h=>h.reputation>characterLevel());
@@ -54,6 +54,7 @@ function showQuick(b,a){                   // starts what you did last in this s
   b.disabled = on||!can;
   b.classList.toggle('on',on);
 }
+const fanOf = k=>Object.values(HEROES).find(h=>h.drink===k);       // the adventurer who comes for this drink
 function showStock(){
   all('#stock [data-k]').forEach(d=>{
     const k = d.dataset.k, n = S.items[k]||0;
@@ -62,6 +63,11 @@ function showStock(){
     setText(d.querySelector('b'),fmt(n));
     setHtml(d.querySelector('.lvBox'),itemLabel(k,true));
     d.classList.toggle('empty',!n);
+    const b = d.querySelector('[data-keep]');
+    if(!b)return;
+    b.setAttribute('aria-pressed',!!S.keep[k]);
+    setText(b,S.keep[k]?'✓ Keep':'Keep');
+    setText(d.querySelector('small'),S.keep[k]&&open('expedition')&&fanOf(k)?`No new ${fanOf(k).name.toLowerCase()}s`:'');
   });
   if(open('brewing'))S.seen.water = true;
   all('[data-shelf]').forEach(d=>d.hidden = d.dataset.shelf==='rack'?!S.glasses:!STORES[d.dataset.shelf].items.some(k=>S.seen[k]));

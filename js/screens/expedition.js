@@ -11,7 +11,7 @@ const drinkName = k=>ITEMS[HEROES[k].drink].name.toLowerCase();
 
 const heroRow = ([k,h])=>`<div class="rec" data-hero="${k}">${heroIcon(k)}<div><b>${h.name}</b> <span class="lvBox"></span><p></p></div>`
   +`<button class="go sell" data-invite="${k}">Invite<small></small></button></div>`;
-const expeditionList = ()=>'<div class="slot" id="crew"></div><h2>Waiting at the bar</h2><p class="hint">Adventurers come for their favourite drink. Just sell it: every few drinks one of them stays. You do not have to keep any drinks yourself.</p>'+Object.entries(HEROES).map(heroRow).join('');
+const expeditionList = ()=>'<div class="slot" id="crew"></div><h2>Waiting at the bar</h2><p class="hint">Adventurers come for their favourite drink. Just sell it: every few drinks one of them stays.</p>'+Object.entries(HEROES).map(heroRow).join('');
 
 function runHtml(r){                       // while a party is in the cave
   const max = runStat('health'), withMe = goesAlong(r.party);
@@ -29,7 +29,8 @@ function packHtml(party){                  // what they eat and drink on the way
   };
   const buttons = row('drink')+row('dish'), short = Object.values(S.pack).filter(k=>(S.items[k]||0)<Math.max(1,n));
   return !buttons?'':`<div class="wood seeds pack" role="group" aria-label="Food and drink for the party"><b>Food and drink for the party</b>${buttons}</div>`
-    +`<p>${short.length?`Not enough ${andList(short.map(k=>ITEMS[k].name.toLowerCase()))} for everybody, so they go without.`:'One drink and one dish for everybody, every time you send a party. Guests leave enough for them.'}</p>`;
+    +`<p>${short.length?`Not enough ${andList(short.map(k=>ITEMS[k].name.toLowerCase()))} for everybody, so they go without.`:'One drink and one dish for everybody, every time you send a party. Guests leave enough for one trip. To save up for more, keep it all.'}</p>`
+    +Object.values(S.pack).map(k=>`<button class="plain" data-keep="${k}" aria-pressed="${!!S.keep[k]}">${S.keep[k]?'✓ Keeping':'Keep'} all ${ITEMS[k].name.toLowerCase()}${S.keep[k]?'. Tap to sell it again':''}</button>`).join(' ');
 }
 function partyHtml(party){                 // while you put a party together
   const who = party.map(member), withMe = goesAlong(party);
@@ -54,7 +55,7 @@ function showExpedition(){
     row.classList.toggle('lock',!known);
     setHtml(row.querySelector('.lvBox'),label('Reputation '+h.reputation,known));
     setText(row.querySelector('p'),known
-      ?`${h.text} Power ${m.power} · health ${m.health} · ${waiting?`${waiting} waiting`:`next one after ${drinksToGo(k)} more ${drinkName(k)} sold`}`
+      ?`${h.text} Power ${m.power} · health ${m.health} · ${waiting?`${waiting} waiting`:S.keep[h.drink]?`nobody new comes while you keep ${drinkName(k)}`:`next one after ${drinksToGo(k)} more ${drinkName(k)} sold`}`
       :`Drinks ${drinkName(k)}.`);
     setText(b.lastChild,known?`${fmt(h.wage)} gold`:'Not here yet');
     b.disabled = !known||!waiting||S.gold<h.wage||!!S.run||S.party.length>=partySize();

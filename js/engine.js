@@ -390,7 +390,7 @@ function waitForOrders(sec){
 }
 
 /* ---------- YOUR TABLE ---------- */
-const treatStock = k=>(Object.values(S.treat).includes(k)?treatKeep():0)+(Object.values(S.pack).includes(k)?partySize():0);       // guests leave this many for you and your party
+const treatStock = k=>S.keep[k]?Infinity:(Object.values(S.treat).includes(k)?treatKeep():0)+(Object.values(S.pack).includes(k)?partySize():0);       // guests leave this many for you and your party
 function takeTreats(ev){                   // the next one, when the last one is finished
   for(const t in S.treat){
     const k = S.treat[t];
@@ -601,6 +601,12 @@ function putInPot(id){                     // the same dish again takes it out
   if(!a||!on&&(!potOpen()||a.later||a.skill.id!=='cooking'||level('cooking')<a.lvl))return null;
   S.pot = on?{dish:null,rest:0}:{dish:id,rest:potTime(a)};
   return S.pot;
+}
+function keepItem(k){                      // guests no longer buy this drink or dish. The same one again puts it back on sale
+  if(!Object.hasOwn(ITEMS,k)||!ITEMS[k].price)return null;
+  if(S.keep[k])delete S.keep[k];
+  else S.keep[k] = true;
+  return S.keep;
 }
 function putOnTable(k){                    // your own drink or dish. The same one again takes it away
   if(!TREATS[k])return null;
