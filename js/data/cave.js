@@ -72,21 +72,21 @@ const PACK = {
   grilledPerch:{health:.1}, fishSoup:{health:.14}, smokedEel:{health:.18}, bakedPike:{health:.22}, honeySalmon:{health:.27}, sturgeonFeast:{health:.32}
 };
 // TREASURES: a small chance while you work. after = how many seconds of that work it takes on average, and it is certain after three times that.
-// skill + lvl: the action must be this level or higher. floor: that floor of the cave or deeper, after counts floors. guest: after counts guests.
+// skill + lvl: the action must be this level or higher. floor: that floor of the cave or deeper, after counts floors. guest: after counts the drinks and dishes you sell.
 const FINDS = {
   oldCoin:  {name:'Old coin',         where:{action:'fetchWater'},after:300,   story:'It shines at the bottom of your bucket. Somebody once made a wish here.',power:{xp:.03}},
   owlFeather:{name:'Owl feather',     where:{skill:'chopping',lvl:1},after:2400,story:'Soft, silent and longer than your hand.',power:{speed:{chopping:.05}}},
   clover:   {name:'Four-leaf clover', where:{skill:'foraging',lvl:1},after:2400,story:'You almost stepped on it.',power:{finds:.1}},
   fossil:   {name:'Fossil',           where:{skill:'mining',lvl:1},after:2400,  story:'A small creature, asleep in the stone for a very long time.',power:{yield:{mining:.1}}},
-  message:  {name:'Message in a bottle',where:{skill:'fishing',lvl:1},after:2400,story:'"Save me a seat at the bar," it says. There is no name on it.',power:{guests:.03}},
+  message:  {name:'Message in a bottle',where:{skill:'fishing',lvl:1},after:2400,story:'"Save me a seat at the bar," it says. There is no name on it.',power:{price:.02}},
   horseshoe:{name:'Old horseshoe',    where:{skill:'smithing',lvl:1},after:1800,story:'It was lying in the ashes of the forge. You nail it above the door.',power:{price:.03}},
   notebook: {name:"Brewer's notebook",where:{skill:'brewing',lvl:5},after:3000, story:'Half the pages are missing, but the other half is very good.',power:{save:{brewing:.05}}},
   spoon:    {name:"Grandmother's spoon",where:{skill:'cooking',lvl:1},after:2400,story:'The handle is worn down by a hundred years of stirring.',power:{speed:{cooking:.05}}},
-  lute:     {name:'Forgotten lute',   where:{guest:true},after:1500,             story:'A guest left it under the table and never came back for it.',power:{guests:.05}},
+  lute:     {name:'Forgotten lute',   where:{guest:true},after:1500,             story:'A guest left it under the table and never came back for it.',power:{price:.03}},
   mapLeft:  {name:'Torn map, left half',where:{skill:'mining',lvl:10},after:9000,story:'Tunnels, drawn by a careful hand. The other half is missing.',power:{}},
   mapRight: {name:'Torn map, right half',where:{floor:8},after:40,               story:'Your party found it on a nail, deep in the cave. The other half is missing.',power:{}},
   lantern:  {name:'Miner\'s lantern', where:{floor:12},after:40,                story:'It was still burning. Nobody has been down there for a hundred years.',power:{caveGold:.15}},
-  cat:      {name:'Tavern cat',       where:{skill:'chopping',lvl:15},after:14400,story:'She followed you out of the forest and acts as if she owns the place.',power:{guests:.05}},
+  cat:      {name:'Tavern cat',       where:{skill:'chopping',lvl:15},after:14400,story:'She followed you out of the forest and acts as if she owns the place.',power:{price:.03}},
   recipe:   {name:'Family recipe',    where:{skill:'foraging',lvl:15},after:14400,story:'Folded up small, in a tin box under a hedge.',power:{save:{cooking:.1}}},
   crystal:  {name:'Singing crystal',  where:{skill:'mining',lvl:25},after:18000, story:'It hums very softly when you work.',power:{xp:.05}},
   goldenHook:{name:'Golden fish hook',where:{skill:'fishing',lvl:25},after:18000,story:'It was still stuck in a very old, very proud pike.',power:{speed:{fishing:.15}}},
@@ -103,7 +103,7 @@ const MONSTER_LOOT = {
   caveRats:[['Gnawed coin','There are tiny teeth marks all around the edge.',{price:.01}],['Tail of the rat king','Longer than you are.',{speed:{combat:.03}}],['Crown of crumbs','Very small, very stale, and worn with pride.',{xp:.02}]],
   bats:[['Leather wing','Thin enough to read through.',{speed:{combat:.02}}],['Echo stone','Say something, and it answers a moment later.',{finds:.05}],['Night eye','You see a little better in the dark since you found it.',{speed:{magic:.05}}]],
   giantSpiders:[['Venom gland','Better not on the kitchen table.',{partyPower:.02}],['Silver thread','It does not break, whatever you hang on it.',{save:{smithing:.05}}],['Eye of the weaver','It has seen every corner of the cave.',{finds:.1}]],
-  goblins:[['Goblin earring','Not gold. The goblin did not know.',{price:.01}],['Stolen ledger','Somebody wrote down who still has to pay.',{price:.03}],['A very fine hat','Every guest asks where you got it.',{guests:.05}]],
+  goblins:[['Goblin earring','Not gold. The goblin did not know.',{price:.01}],['Stolen ledger','Somebody wrote down who still has to pay.',{price:.03}],['A very fine hat','Every guest asks where you got it.',{price:.03}]],
   wolves:[['Wolf fang','You wear it on a string.',{partyPower:.02}],['Winter coat','Warm, heavy and only a little smelly.',{partyHealth:.05}],['Howling horn','Blow it, and somebody brave comes running.',{heroes:.2}]],
   caveTrolls:[['Troll toenail','As hard as a shield, and about as big.',{partyHealth:.02}],['Heart of stone','It beats once a day.',{partyHealth:.05}],['Bridge toll','A sack of old coins. Everybody had to pay.',{caveGold:.1}]],
   wraiths:[['Cold candle','It gives light, but no warmth.',{speed:{magic:.02}}],['Whispering veil','It knows a few very old recipes.',{save:{brewing:.05,cooking:.05}}],['Soul lantern','Something in there is still curious.',{xp:.03}]],

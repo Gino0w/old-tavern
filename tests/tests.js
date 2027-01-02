@@ -29,7 +29,7 @@ function fresh(change={}){                 // a new game to test with
   return S;
 }
 function everythingOpen(l=99){             // all places open, all tools, and this level in every skill
-  fresh({gold:0,glasses:2,kettle:1,oldPan:1,barrel:1,axe:1,pickaxe:1,rod:1,smallBucket:1});
+  fresh({gold:0,kettle:1,oldPan:1,barrel:1,axe:1,pickaxe:1,rod:1,smallBucket:1});
   for(const k in UNLOCKS)S.unlocked[k] = true;
   for(const k of SKILLS)S.xp[k.id] = xpFor(l);
   for(const o of S.orders)o.wait = 1e9;    // no orders, unless a test wants them
@@ -48,7 +48,6 @@ function healthy(when){                    // things that must always be true, w
   check(totalXp()>=0,`${when}: all your xp together is ${totalXp()}`);      // only the headstart may be below 0
   for(const k in S.items)check(Number.isInteger(S.items[k]),`${when}: you have ${S.items[k]} ${k}`);
   check(Number.isInteger(S.gold),`${when}: you have ${S.gold} gold`);
-  check(S.glassesInUse.length+S.dirty<=S.glasses,`${when}: more used glasses than you own`);
 }
 
 /* ---------- MAKING THINGS ---------- */
@@ -67,13 +66,13 @@ test('80 xp is exactly enough for level 2, and you get a message',()=>{
   same(simulate(3).levels,{chopping:2},'Message after 10 times');
 });
 test('Brewing uses the ingredients',()=>{
-  everythingOpen(1); S.guest = 1e9;
+  everythingOpen(1);
   S.items = {water:5,berries:10,firewood:4};
   doing('berryBeer'); simulate(ACT.berryBeer.sec+.01);
   same([S.items.water,S.items.berries,S.items.firewood,S.items.berryBeer],[4,7,3,1],'Water, berries, firewood and beer');
 });
 test('You stop when the ingredients are gone',()=>{
-  everythingOpen(1); S.guest = 1e9;
+  everythingOpen(1);
   S.items = {water:5,berries:3,firewood:4};
   doing('berryBeer');
   const ev = simulate(60);
@@ -83,7 +82,7 @@ test('You stop when the ingredients are gone',()=>{
 test('Every recipe can be made, and nothing goes below zero',()=>{
   for(const a of ACTIONS){
     if(a.later)continue;
-    everythingOpen(); S.guest = 1e9;
+    everythingOpen();
     if(a.tool)S[a.tool] = 1;
     for(const k in a.in)S.items[k==='wood'?'firewood':k] = a.in[k];
     check(canMake(a),`${a.name} can not be made with exactly its ingredients`);
@@ -101,7 +100,7 @@ test('A full store does not stop you, but you only practise',()=>{
   simulate(3.01); const xp = S.xp.chopping, ev = simulate(3*4000);
   same([S.items.firewood,S.active,ev.practised,S.done.firewood],[50,'firewood',4000,1],'Firewood, what you are doing, how often, and no stars');
   near(S.xp.chopping-xp,4000*8*PRACTICE_XP,.1,'The xp for practising');
-  everythingOpen(1); S.items.water = 50; doing('fetchWater'); S.guest = 1e9; same([simulate(60).stopped,S.active],['your water basin is full',null],'Fetching water does stop');
+  everythingOpen(1); S.items.water = 50; doing('fetchWater'); same([simulate(60).stopped,S.active],['your water basin is full',null],'Fetching water does stop');
 });
 test('A bigger store has more room',()=>{
   fresh(); S.store.wood = 1; doing('firewood');
@@ -114,31 +113,40 @@ test("The grocer's boy buys what does not fit, and you keep going",()=>{
   same([S.items.firewood,S.active,S.gold],[50,'firewood',5],'Firewood, what you are doing, and gold');
 });
 
-/* ---------- GUESTS ---------- */
-about('Guests');
-test('A guest buys a drink and pays',()=>{
-  fresh({glasses:2}); S.items.berryBeer = 5;
-  simulate(12);
-  same([S.items.berryBeer,S.sold.berryBeer,S.gold],[4,1,15],'Beer left, beer sold and gold');
-  same(cleanGlasses(),1,'Clean glasses');
+/* ---------- SELLING DRINKS AND DISHES ---------- */
+about('Selling drinks and dishes');
+test('Drinks and dishes stay until you sell them, also when you are away',()=>{
+  everythingOpen(30); S.items = {berryBeer:5,applePie:3}; simulate(12*3600);
+  same([S.items.berryBeer,S.items.applePie,S.gold,S.sold.berryBeer||0],[5,3,0,0],'Beer, pie, gold and sold');
 });
-test('Without a clean glass nobody buys a drink',()=>{
-  fresh({glasses:0}); S.items.berryBeer = 5;
-  simulate(120);
-  same([S.items.berryBeer,S.gold],[5,0],'Beer left and gold');
+test('You sell them for the full price, and a better price counts',()=>{
+  fresh(); S.items.berryBeer = 5; S.items.roastedMushrooms = 1;
+  same([sellItem('berryBeer',1),sellItem('berryBeer',4),sellItem('roastedMushrooms',1)],[15,60,14],'The answers');
+  same([S.items.berryBeer,S.sold.berryBeer,S.gold,S.stats.earned],[0,5,89,89],'Left, sold, gold and earned');
+  refused(()=>sellItem('berryBeer',1),'Beer you do not have'); refused(()=>sellItem('__proto__',1),'Nonsense');
+  S.claimed.everyCoin = true; S.items.cider = 2; same(sellItem('cider',2),2*Math.round(125*1.1),'Cider with the quest');
 });
-test('A used glass is dirty until there is water',()=>{
-  fresh({glasses:1}); S.items.berryBeer = 1;
-  simulate(12+DRINK_SEC+1);
-  same([S.dirty,cleanGlasses()],[1,0],'Dirty and clean glasses without water');
-  S.items.water = 1; simulate(1);
-  same([S.dirty,S.items.water],[0,0],'Dirty glasses and water after rinsing');
+test('What you sell counts for the smith, the quests, the adventurers and the lute',()=>{
+  everythingOpen(20); S.unlocked.smithing = false; S.items.berryBeer = 1+HERO_EVERY; S.items.herbSoup = 60;
+  const ev = newEvents(), before = UNLOCKS.smithing.progress(); sellItem('berryBeer',1+HERO_EVERY,ev); sellItem('herbSoup',50,ev);
+  same([before,UNLOCKS.smithing.progress(),dishesServed()],[0,51+HERO_EVERY,50],'Sold, and dishes');
+  same([S.waiting.drifter,ev.arrived.drifter],[2,2],'Drifters at the bar'); check(S.luck.lute>0||S.finds.lute,'The lute does not come closer');
 });
-test('Food needs no glass',()=>{
-  fresh({glasses:0}); S.items.roastedMushrooms = 1;
-  simulate(12);
-  same(S.gold,14,'Gold');
+test('There are no glasses any more',()=>{
+  fresh({gold:1e6}); refused(()=>buyItem('glass'),'A glass'); check(!SHOP.glass&&!STORES.rack,'There are still glasses');
 });
+test('You get back what you paid for glasses and their rack, once, and your tavern stays as nice as it was',()=>{
+  S = restore({v:2,pace:PACE,ownTools:true,gold:100,glasses:5,glassesInUse:[3,9],dirty:1,guest:4,keep:{cider:true},items:{cider:7},store:{wood:1,rack:3}});
+  same([S.gold,storeUpgrades(),S.items.cider,S.stats.earned],[100+50+40+150+600,4,7,S.stats.earned],'Gold, upgrades and cider'); healthy('After loading');
+  const again = restore(copy(S)); same([again.gold,again.stats.rack,'glasses' in again],[S.gold,3,false],'After loading again');
+});
+test('With a private cellar your own drink lasts twice as long',()=>{
+  everythingOpen(40); S.items = {cider:3}; putOnTable('cider'); S.plans.private = true; simulate(1); near(S.treatLeft.drink,2*TREAT_SEC,.01,'Seconds left');
+  near(restore(copy(S)).treatLeft.drink,S.treatLeft.drink,.001,'After loading'); simulate(2*TREAT_SEC-2); same(S.items.cider,2,'Ciders left');
+});
+
+/* ---------- ADVENTURERS WHO COME BY ---------- */
+about('Adventurers who come by');
 test('An adventurer buys a sword every minute',()=>{
   fresh(); S.items.sword = 2;
   simulate(60);
@@ -186,11 +194,11 @@ test('What does not fit in the pantry waits on the plot',()=>{
 /* ---------- ORDERS ---------- */
 about('Orders from the village');
 test('What you make goes to the order first',()=>{
-  everythingOpen(1); S.guest = 1e9;
+  everythingOpen(1);
   Object.assign(S.orders[0],{item:'berryBeer',n:1,have:0,who:0,wait:0});
   S.items = {water:5,berries:9,firewood:4};
   doing('berryBeer'); const ev = simulate(13);
-  same([S.orders[0].have,S.items.berryBeer,ev.orders],[1,1,['berryBeer']],'For the order, for your guests, and the message');
+  same([S.orders[0].have,S.items.berryBeer,ev.orders],[1,1,['berryBeer']],'For the order, for your stock, and the message');
 });
 test('An order pays double',()=>{
   everythingOpen(1);
@@ -208,7 +216,7 @@ test('A new order comes after the wait',()=>{
 /* ---------- SLOW POT ---------- */
 about('Slow pot');
 test('It cooks five times as slow, next to your other work',()=>{
-  everythingOpen(8); S.guest = 1e9;
+  everythingOpen(8);
   S.items = {mushrooms:20,firewood:20};
   S.pot = {dish:'roastedMushrooms',rest:potTime(ACT.roastedMushrooms)};
   doing('berries');
@@ -218,7 +226,7 @@ test('It cooks five times as slow, next to your other work',()=>{
   same(S.active,'berries','What you are doing');
 });
 test('It waits when something runs out, and goes on by itself',()=>{
-  everythingOpen(8); S.guest = 1e9;
+  everythingOpen(8);
   S.items = {mushrooms:0,firewood:20};
   S.pot = {dish:'roastedMushrooms',rest:1};
   simulate(100); same(S.items.roastedMushrooms||0,0,'Dishes without mushrooms');
@@ -300,18 +308,10 @@ function costs(gold,run,what){             // one gold too little is refused, ex
 about('Buying and selling');
 test('A tool costs gold, and you buy it only once',()=>{
   fresh();
-  same(costs(SHOP.kettle.price,()=>buyItem('kettle'),'buying a kettle'),{n:1,cost:SHOP.kettle.price},'The answer');
+  same(costs(SHOP.kettle.price,()=>buyItem('kettle'),'buying a kettle'),SHOP.kettle.price,'The answer');
   same(S.kettle,1,'Kettles');
   S.gold = 1e6; refused(()=>buyItem('kettle'),'A second kettle');
   refused(()=>buyItem('nothing'),'Something that does not exist');
-});
-test('You never buy more glasses than fit in the rack',()=>{
-  fresh(); const room = roomForGlasses();
-  check(room>0,'There is no room in a new rack');
-  same(costs(SHOP.glass.price*room,()=>buyItem('glass',room+10),'filling the rack').n,room,'Glasses bought');
-  same([S.glasses,roomForGlasses()],[room,0],'Glasses, and room left');
-  S.gold = 1e6; refused(()=>buyItem('glass'),'A glass in a full rack');
-  S.glasses = 0; for(const n of [0,-1,NaN])refused(()=>buyItem('glass',n),`Buying ${n} glasses`);
 });
 test('Selling gives gold, and never more than you have',()=>{
   fresh(); S.items.firewood = 10;
@@ -549,9 +549,9 @@ for(const v in OLD_SAVES)test(`A save from ${v} keeps everything`,()=>{
   for(const k in old.xp)same([level(k),S.xp[k]>=old.xp[k]],[levelFor(old.xp[k],l=>was[l]),true],`Level in ${k}`);
   same(characterLevel(),levelFor(Object.values(old.xp).reduce((n,x)=>n+Math.floor(x),old.headstart||0),l=>was[l]*CHARACTER_FACTOR),'Reputation');
   for(const what of ['unlocked','claimed','furniture','finds','plans'])for(const k in old[what])if(old[what][k])check(S[what][k],`You lost ${k} (${what})`);
-  for(const k in GEAR)if(old[ownedKey(k)])check(S[ownedKey(k)]>0,`You lost your ${GEAR[k].name}`);
+  for(const k in GEAR)if(old[k])check(S[k]>0,`You lost your ${GEAR[k].name}`);
   for(const k in old.done)if(ACT[k]&&getsStars(ACT[k]))check(S.done[k]>=old.done[k],`The stars of ${k} went back`);
-  for(const s in old.store)same(S.store[s],old.store[s],`The size of ${s}`);
+  for(const s in old.store)if(STORES[s])same(S.store[s],old.store[s],`The size of ${s}`);
   if(old.garden)same(S.garden.map(p=>p.crop),old.garden.map(p=>p.crop),'What grows in the garden');
   if(old.run)same([S.run?.party,S.run?.floor,S.run?.loot],[old.run.party.map(m=>typeof m==='string'?hired(m):m),old.run.floor,old.run.loot],'The party in the cave');
   healthy('After loading');
@@ -598,7 +598,7 @@ test('A party from an older save is still there, at the table and in the cave',(
   same(S.run,{party:team('thief','healer','thief'),paid:290,place:'halls',floor:6,health:41,rest:4,retreat:.25,loot,pack:{},met:[]},'The party in the cave');
   const once = copy(S);
   same(fromCode(toCode(S)),once,'Saving and loading again');
-  S.guest = S.adventurerIn = 1e9; S.active = null; const gold = S.gold; simulate(3600);
+  S.adventurerIn = 1e9; S.active = null; const gold = S.gold; simulate(3600);
   check(!S.run&&S.gold>=gold+120,'The loot did not come home');
 });
 test('A broken save code is refused',()=>{
@@ -612,7 +612,7 @@ test('A save with nonsense in it still gives a working game',()=>{
 
 /* ---------- A TOOL FOR EVERY KIND ---------- */
 about('A tool for every kind');
-const giveTool = k=>{const g = TOOL_GROUPS[Object.keys(TOOL_GROUPS).find(g=>TOOL_GROUPS[g].includes(k))]; for(const x of g)S[ownedKey(x)] = 0; S[ownedKey(k)] = 1};
+const giveTool = k=>{const g = TOOL_GROUPS[Object.keys(TOOL_GROUPS).find(g=>TOOL_GROUPS[g].includes(k))]; for(const x of g)S[x] = 0; S[k] = 1};
 const tooled = ACTIONS.filter(a=>a.tool);
 test('Every tree, ore and fish needs its own tool, and a better one is fine too',()=>{
   for(const a of tooled){
@@ -636,7 +636,7 @@ test('A better tool is always faster and costs more, and you can buy it when you
 test('You buy tools one after the other, with enough gold and the right level',()=>{
   everythingOpen(24); S.gold = 1e6;
   same([!!buyItem('reinforcedAxe'),!!buyItem('steelAxe')],[false,false],'Without the one before it');
-  const gold = S.gold; same(buyItem('ironAxe'),{n:1,cost:SHOP.ironAxe.price},'The iron axe'); same([S.ironAxe,S.gold],[1,gold-SHOP.ironAxe.price],'You have it and paid for it');
+  const gold = S.gold; same(buyItem('ironAxe'),SHOP.ironAxe.price,'The iron axe'); same([S.ironAxe,S.gold],[1,gold-SHOP.ironAxe.price],'You have it and paid for it');
   same(buyItem('ironAxe'),null,'A second one'); check(buyItem('reinforcedAxe'),'No reinforced axe');
   same(buyItem('steelAxe'),null,'A steel axe at level 24'); S.xp.chopping = xpFor(25); S.gold = SHOP.steelAxe.price-1; same(buyItem('steelAxe'),null,'One gold short');
   S.gold++; check(buyItem('steelAxe')&&S.gold===0&&canMake(ACT.walnut),'No steel axe with exactly enough');
@@ -654,13 +654,13 @@ test('Nobody can get stuck: from the old tools you can reach everything',()=>{
 });
 test('You can buy every tool only once',()=>{
   everythingOpen(99); S.gold = 1e9; for(const g in TOOL_GROUPS)for(const k of [...TOOL_GROUPS[g]].reverse()){
-    buyItem(k,1); check(hasTool(k),`You can not buy ${k}`); const gold = S.gold; same([buyItem(k,1),buyItem(k,5),S.gold,owned(k)],[null,null,gold,1],`Buying ${k} again`);
+    buyItem(k,1); check(hasTool(k),`You can not buy ${k}`); const gold = S.gold; same([buyItem(k),S.gold,S[k]],[null,gold,1],`Buying ${k} again`);
   }
   for(const g in TOOL_GROUPS)for(const k of TOOL_GROUPS[g])same(buyItem(k,1),null,`${k} when you have them all`);
 });
 test('You can smith weapons and armour as often as you like, and you keep learning',()=>{
   for(const k of ['sword','ironHelmet','ironArmour','steelHelmet','steelSword','steelArmour','silversteelHelmet','moonstoneHelmet']){
-    everythingOpen(70); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{ironBar:25,steelBar:25,silverBar:25,moonstone:25,firewood:20}); const xp = S.xp.smithing;
+    everythingOpen(70); S.adventurerIn = 1e9; Object.assign(S.items,{ironBar:25,steelBar:25,silverBar:25,moonstone:25,firewood:20}); const xp = S.xp.smithing;
     check(beginAction(k),`You can not start with ${k}`); simulate(duration(ACT[k])*4+.1); check(S.done[k]>=4&&S.xp.smithing>=xp+4*xpOf(ACT[k]),`${k} stops too early`); healthy(k);
   }
 });
@@ -700,7 +700,7 @@ test('A better tool keeps the extras of the ones before it, and the first ones h
   same([doubleChance(ACT.firewood),doubleChance(ACT.roach)],[chance[0]+10,chance[1]+10],'Double'); near(saveChance(ACT.ironBar),chance[2]+.05,.001,'Keeping ingredients'); near(rubbishChance(),chance[3]/2,.001,'Rubbish');
 });
 test('Extras never go over your store, and stop when it is full',()=>{
-  everythingOpen(99); giveTool('moonstoneAxe'); doing('birch'); S.guest = S.adventurerIn = 1e9; const gold = S.gold; simulate(12*3600);
+  everythingOpen(99); giveTool('moonstoneAxe'); doing('birch'); S.adventurerIn = 1e9; const gold = S.gold; simulate(12*3600);
   check(storeUsed('wood')<=storeMax('wood')&&storeUsed('forge')<=storeMax('forge'),'More than fits'); healthy('After 12 hours');
   const now = S.gold; simulate(3600); same(S.gold,now,'Gold with a full store');
   everythingOpen(99); giveTool('steelAxe'); S.items.ironBar = 50; const ev = many('firewood',500); same(ev.made.coal,undefined,'Firewood needs no axe, so no extras');
@@ -725,8 +725,9 @@ function robot(hours){                     // plays by itself and writes down wh
     while((k = nextUnlock())&&UNLOCKS[k].progress()>=UNLOCKS[k].max)S.unlocked[k] = true;
     for(const q of openQuests())if(questDone(q))S.claimed[q.id] = true;
     if(open('shop')){
-      for(const t in SHOP)if((!SHOP[t].unlock||open(SHOP[t].unlock))&&(t==='glass'?S.glasses<storeMax('rack'):!hasTool(t)))buyItem(t);
+      for(const t in SHOP)if((!SHOP[t].unlock||open(SHOP[t].unlock))&&!hasTool(t))buyItem(t);
       for(const t in ITEMS)if(ITEMS[t].sellPrice&&!t.endsWith('Bar')&&S.items[t]>=(S.gold<60?20:40)){const n = Math.floor(S.items[t]/2); S.items[t] -= n; earn(n*ITEMS[t].sellPrice)}
+      for(const t in ITEMS)if(ITEMS[t].price)sellItem(t,S.items[t]);
       for(const s in STORES){if(!open({hides:'combat',essence:'magic',weapons:'smithing'}[s]))continue; const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
       const plan = plansOnSale()[0];
       if(plan&&S.gold>plan.cost+500&&pay(plan.cost))S.plans[plan.id] = true;
@@ -955,27 +956,10 @@ test('Everything you can serve can also go along, and helps',()=>{
   same(Object.keys(PACK).sort(),Object.keys(TREATS).sort(),'The list');
   for(const k in PACK)check(Object.values(PACK[k]).every(x=>x>0)&&packText(k),k+' does nothing');
 });
-test('Guests leave enough for the party',()=>{
-  everythingOpen(1); S.claimed = {}; S.glasses = 9; S.items = {cider:5,water:99}; choosePack('cider'); simulate(3600); same(S.items.cider,PARTY_SIZE,'Cider left');
-});
-test('Guests leave everything you keep, and you and your party can still use it',()=>{
-  const begin = ()=>{everythingOpen(40); S.claimed = {}; S.glasses = 9; S.items = {cider:20,applePie:20,wine:5,water:99}};
-  begin(); refused(()=>keepItem('firewood'),'Keeping firewood'); refused(()=>keepItem('__proto__'),'Keeping nonsense');
-  same(keepItem('cider'),{cider:true},'What you keep'); simulate(3600);
-  same([S.items.cider,S.items.applePie,S.items.wine,S.waiting.knight||0],[20,0,0,0],'Left, and knights who came');
-  S.party = team('knight','knight'); choosePack('cider'); startRun(); same([S.items.cider,S.run.pack],[18,{drink:'cider'}],'The party takes it');
-  putOnTable('cider'); simulate(1); same(S.items.cider,17,'You drink one');
-  same(fromCode(toCode(S)).keep,{cider:true},'After saving'); same(restore({v:2,keep:{wine:1,firewood:true,mead:true}}).keep,{mead:true},'After nonsense');
-  same(keepItem('cider'),{},'Selling again'); S.pack = {}; S.treat = {}; simulate(3600); same(S.items.cider,0,'Guests buy it again');
-});
-test('What you keep still goes to an order first',()=>{
-  everythingOpen(1); S.guest = 1e9; Object.assign(S.orders[0],{item:'berryBeer',n:1,have:0,who:0,wait:0}); S.items = {water:5,berries:9,firewood:4}; keepItem('berryBeer');
-  doing('berryBeer'); simulate(13); same([S.orders[0].have,S.items.berryBeer],[1,1],'For the order, and kept');
-});
 test('A plain robe from the cave does not stay on the rack forever',()=>{
   everythingOpen(60); S.items = {linenRobe:5,silverRobe:1};
   sellSpare(); same([S.items.linenRobe,S.items.silverRobe],[0,1],'Only your best one stays');
-  S.items = {linenRobe:3,silverRobe:1}; S.adventurerIn = 1; S.guest = 1e9; const gold = S.gold; simulate(2);
+  S.items = {linenRobe:3,silverRobe:1}; S.adventurerIn = 1; const gold = S.gold; simulate(2);
   same([S.items.linenRobe,S.gold-gold],[2,130],'An adventurer buys one');
 });
 test('You also recover while you are away',()=>{
@@ -1018,7 +1002,7 @@ test('A better one is stronger and worth more, but never beats the next metal',(
   for(const k in PLAIN_WEAR)for(const q in QUALITY){if(q==='Legend'&&PLAIN_WEAR[k].slot==='cloak')continue; const w = WEAR[k+q]; check(w&&ITEMS[k+q].adventurerPrice>0&&RARITY[w.rarity]&&wearText(k+q),`${k+q} is not complete`); check(!w.cost,`The grocer sells ${k+q}`)}
 });
 test('What you smith goes to the weapon rack, the plain ones to an order first',()=>{
-  everythingOpen(99); S.guest = S.adventurerIn = 1e9; S.xp.smithing = xpFor(12); Object.assign(S.orders[0],{item:'sword',n:3,have:0,who:0,wait:0}); Object.assign(S.items,{ironBar:4000,firewood:1000}); S.store.weapons = 8; S.store.forge = 8;
+  everythingOpen(99); S.adventurerIn = 1e9; S.xp.smithing = xpFor(12); Object.assign(S.orders[0],{item:'sword',n:3,have:0,who:0,wait:0}); Object.assign(S.items,{ironBar:4000,firewood:1000}); S.store.weapons = 8; S.store.forge = 8;
   doing('sword'); const ev = simulate(14*600), made = ['sword','swordFine','swordMaster'].map(k=>S.items[k]||0);
   same(S.orders[0].have,3,'For the order'); check(made[1]>0&&storeUsed('weapons')===made[0]+made[1]+made[2]&&ev.better.length===made[1]+made[2],`In the rack: ${made}`);
   same(['sword','swordFine','swordMaster'].reduce((n,k)=>n+(S.made[k]||0),0),made[0]+made[1]+made[2]+3,'Made');
@@ -1181,7 +1165,7 @@ test('The level on a treasure is really high enough to find it',()=>{
 /* ---------- CRAFTING ---------- */
 about('Crafting');
 test('Six small hides make a cloak, and it goes to the weapon rack',()=>{
-  everythingOpen(1); S.guest = S.adventurerIn = 1e9; S.items.smallHide = 6; same(beginAction('patchworkCloak')?.id,'patchworkCloak','Start'); simulate(60);
+  everythingOpen(1); S.adventurerIn = 1e9; S.items.smallHide = 6; same(beginAction('patchworkCloak')?.id,'patchworkCloak','Start'); simulate(60);
   const made = ['','Fine','Master'].reduce((n,q)=>n+(S.items['patchworkCloak'+q]||0),0);
   same([made,S.items.smallHide,S.xp.crafting,storeUsed('weapons')],[1,0,63,1],'After one');
 });
@@ -1201,7 +1185,7 @@ test('A robe says which crafting level it needs, and you never earn gold by buyi
   for(const k in WEAR)if(WEAR[k].cost)check(WEAR[k].cost>ITEMS[k].adventurerPrice,`${k} sells for more than it costs`);
 });
 test('No order for a robe the grocer sells for less than the order pays, but a cloak you make goes to its order first',()=>{
-  everythingOpen(1); S.xp.crafting = xpFor(10); S.guest = S.adventurerIn = 1e9;
+  everythingOpen(1); S.xp.crafting = xpFor(10); S.adventurerIn = 1e9;
   const o = S.orders[0], asked = new Set();
   for(let i=0;i<500;i++){o.item = null; newOrder(o); asked.add(o.item)}
   same([asked.has('linenRobe'),asked.has('patchworkCloak')],[false,true],'Linen robe and patchwork cloak');
@@ -1226,7 +1210,7 @@ test('The xp on the card is what you really get, also with a full store',()=>{
   const all = got(false,false); same([got(true,false),got(false,true),got(true,true)],[all,+(all*PRACTICE_XP).toFixed(1),+(all*FULL_XP).toFixed(1)],'On the card');
 });
 test('A full rack stops you, just like the smith',()=>{
-  const full = (id,stock,rack=50)=>{everythingOpen(20); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{swordFine:rack,...stock}); const a = beginAction(id); simulate(ACT[id].sec*3); return [!!a,S.active===id,storeUsed('weapons')]};
+  const full = (id,stock,rack=50)=>{everythingOpen(20); S.adventurerIn = 1e9; Object.assign(S.items,{swordFine:rack,...stock}); const a = beginAction(id); simulate(ACT[id].sec*3); return [!!a,S.active===id,storeUsed('weapons')]};
   same(full('patchworkCloak',{smallHide:30}),full('sword',{ironBar:30,firewood:30}),'The same as a sword');
   same(full('patchworkCloak',{smallHide:30}),[false,false,50],'On a full rack');
   same([S.items.smallHide,S.xp.crafting],[30,xpFor(20)],'Your hides and xp stay');
@@ -1241,10 +1225,10 @@ test('Crafting opens at combat level 10, after everything else',()=>{
 });
 test('A save from 2.2 keeps everything, and can start with Crafting',()=>{
   const d = copy(OLD_SAVES['2.2']); S = restore(copy(d));
-  same([S.gold,S.items.thickHide,S.wear.weapon,S.wear.armour,S.wear.cloak,S.run.place,level('combat'),level('magic'),level('crafting')],[d.gold,40,'yewStaff','warmRobe',null,'crypt',30,45,1],'After loading');
+  same([S.gold,S.items.thickHide,S.wear.weapon,S.wear.armour,S.wear.cloak,S.run.place,level('combat'),level('magic'),level('crafting')],[d.gold+d.glasses*GLASS_COST+RACK_COST.slice(0,d.store.rack).reduce((n,x)=>n+x,0),40,'yewStaff','warmRobe',null,'crypt',30,45,1],'After loading');
   same(S.run,d.run,'The expedition after loading');
   same(openNextPlace(),'crafting','What opens'); healthy('After opening');
-  S.active = null; S.guest = S.adventurerIn = 1e9;
+  S.active = null; S.adventurerIn = 1e9;
   const gold = S.gold, ore = S.items.goldOre;
   for(let i=0;S.run&&i<20;i++)simulate(placeSec('crypt'));     // floor by floor, until they are home
   const {place,paid,lost,loot,floors} = S.lastRun;

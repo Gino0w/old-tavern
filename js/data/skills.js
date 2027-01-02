@@ -127,22 +127,22 @@ const FULL_XP = .05;                      // part of the xp while your store is 
 const PRACTICE_XP = .015;                 // and without him: you keep practising, but there is nowhere to put what you gather
 // POWER: what perks, treasures, treats, plans and quests give. .1 = 10%. Everything adds up, see power() in engine.js. The text is made from it.
 //   per skill (or all): speed, yield (more from gathering), save (chance to keep the ingredients), double (chance of double), wood (less wood per recipe)
-//   for everything: price, guests, xp, finds, heroes, caveGold, partyPower, partyHealth, seat
+//   for everything: price, xp, finds, heroes, caveGold, partyPower, partyHealth, seat
 // STARS: make a recipe often and it earns stars. Each star makes that recipe faster, and two of them give something extra.
 const STARS = [25,100,250,500,1000];     // how many times you have to make it
 const STAR_SPEED = .04, STAR_SAVE = {from:3,chance:.1}, STAR_DOUBLE = {from:5,chance:.1};      // what you gather has no ingredients: there 3 stars also give double
 // PERKS: a skill helps the other skills at these levels
 const PERKS = {
-  chopping:[[20,'Dry logs',{wood:{brewing:1}}],[40,'A steady fire',{speed:{cooking:.1}}],[60,'Charcoal',{speed:{smithing:.1}}],[80,'A warm hall',{guests:.1}],[99,'Friend of the forest',{xp:.1}]],
+  chopping:[[20,'Dry logs',{wood:{brewing:1}}],[40,'A steady fire',{speed:{cooking:.1}}],[60,'Charcoal',{speed:{smithing:.1}}],[80,'A warm hall',{price:.05}],[99,'Friend of the forest',{xp:.1}]],
   foraging:[[20,'Fresh from the bush',{save:{brewing:.1}}],[40,'Kitchen herbs',{save:{cooking:.1}}],[60,'A sharp eye',{finds:.25}],[80,'Rare spices',{price:.1}],[99,'Nothing goes unseen',{finds:.5}]],
-  fishing:[[20,'Quiet hands',{finds:.1}],[40,'Fresh from the water',{save:{cooking:.1}}],[60,'Up before the sun',{speed:{chopping:.1,foraging:.1}}],[80,'Fish on the menu',{guests:.1}],[99,'Master angler',{price:.1}]],
+  fishing:[[20,'Quiet hands',{finds:.1}],[40,'Fresh from the water',{save:{cooking:.1}}],[60,'Up before the sun',{speed:{chopping:.1,foraging:.1}}],[80,'Fish on the menu',{price:.05}],[99,'Master angler',{price:.1}]],
   mining:[[20,'Clean ore',{save:{smithing:.1}}],[40,'Knows the tunnels',{caveGold:.2}],[60,'Whetstones',{speed:{chopping:.1,foraging:.1}}],[80,'Gold fever',{caveGold:.25}],[99,'Heart of the mountain',{speed:{all:.1}}]],
   smithing:[[20,'Sharp edges',{speed:{chopping:.1,mining:.1}}],[40,'Proper armour',{partyHealth:.2}],[60,'Copper pipes',{speed:{brewing:.1}}],[80,'Fine blades',{partyPower:.2}],[99,'Master smith',{speed:{all:.1}}]],
-  brewing:[[20,'A good name',{price:.05}],[40,'Word gets around',{heroes:.5}],[60,'Refreshed',{speed:{foraging:.1,mining:.1,fishing:.1}}],[80,'Famous beer',{guests:.1}],[99,'Master brewer',{price:.15}]],
+  brewing:[[20,'A good name',{price:.05}],[40,'Word gets around',{heroes:.5}],[60,'Refreshed',{speed:{foraging:.1,mining:.1,fishing:.1}}],[80,'Famous beer',{price:.05}],[99,'Master brewer',{price:.15}]],
   cooking:[[20,'Packed lunch',{partyHealth:.15}],[40,'A full stomach',{yield:{chopping:.1,foraging:.1,mining:.1,fishing:.1}}],[60,'Hearty meals',{partyPower:.15}],[80,'A table for two',{price:.1}],[99,'Master chef',{double:{all:.1}}]],
-  combat:[[20,'Thick skin',{partyHealth:.1}],[40,'Stories at the bar',{guests:.1}],[60,'Knows where to look',{caveGold:.2}],[80,'Living legend',{heroes:.25}],[99,'Master fighter',{speed:{all:.1}}]],
+  combat:[[20,'Thick skin',{partyHealth:.1}],[40,'Stories at the bar',{price:.05}],[60,'Knows where to look',{caveGold:.2}],[80,'Living legend',{heroes:.25}],[99,'Master fighter',{speed:{all:.1}}]],
   magic:[[20,'Warm hands',{save:{brewing:.05,cooking:.05}}],[40,'Shielding words',{partyHealth:.1}],[60,'Enchanted hearth',{speed:{brewing:.1,cooking:.1}}],[80,'Words of power',{partyPower:.15}],[99,'Archmage',{xp:.1}]],
-  crafting:[[20,'Sturdy gloves',{speed:{smithing:.05,mining:.05}}],[40,'Well dressed',{guests:.1}],[60,'Deep pockets',{yield:{chopping:.1,foraging:.1,mining:.1,fishing:.1}}],[80,'Made to measure',{price:.1}],[99,'Master tailor',{speed:{all:.1}}]]
+  crafting:[[20,'Sturdy gloves',{speed:{smithing:.05,mining:.05}}],[40,'Well dressed',{price:.05}],[60,'Deep pockets',{yield:{chopping:.1,foraging:.1,mining:.1,fishing:.1}}],[80,'Made to measure',{price:.1}],[99,'Master tailor',{speed:{all:.1}}]]
 };
 // SLOW POT: a second dish that cooks by itself, whatever you are doing. It uses your stock, and waits when something runs out or the shelf is full
 const POT_LEVEL = 8;                      // cooking level at which you get it

@@ -1,8 +1,8 @@
 /* SCREENS, VILLAGE: the shop, big plans, quests, orders, the garden and the collection. */
 
 /* ---------- SHOP SCREEN ---------- */
-const BUY_AMOUNTS = [1,5,10], SELL_AMOUNTS = [1,5,10,50,100,0];              // 0 = all
-let buyQty = 1, sellQty = 1;
+const SELL_AMOUNTS = [1,5,10,50,100,0];              // 0 = all
+let sellQty = 1;
 const SHOP_TABS = {buy:'Buy',sell:'Sell'};
 let shopTab = null;                        // the part of the shop you are looking at. Empty = pick one when you walk in
 const shopRow = (attr,art,name,text,button)=>`<div class="card act" ${attr}>${pic(art)}<div><h3>${name}</h3><p>${text}</p></div>${button}</div>`;
@@ -16,36 +16,27 @@ function skillUpgrade(g){
     +(next&&w.lvl?`<span class="lvBox">${levelLabel(w.skill,w.lvl,`${skillOf(w.skill).name} level ${w.lvl}`)}</span>`:'')+`<span>${w.text}</span>`+extra,
     next?`<button class="go" data-buy="${k}"${S.gold<w.price||!canBuy(k)?' disabled':''}><span>Buy</span><small>${fmt(w.price)} gold</small></button>`:'<button class="go" disabled><span>✓ Bought</span><small>The best one</small></button>');
 }
-const glassRow = ()=>shopRow('data-glass',icon('glass'),SHOP.glass.name,`<span>${SHOP.glass.text}</span><span class="st"></span>`,'<button class="go" data-buy="glass"><span></span><small></small></button>');
 const robeRow = k=>shopRow(`data-robes="${k}"`,icon(k),ITEMS[k].name,`<span class="lvBox"></span><span>${wearText(k)}</span>`,`<button class="go" data-robe="${k}"><span></span><small></small></button>`);
 const sellRow = k=>shopRow(`data-v="${k}"`,icon(k),ITEMS[k].name,'',`<button class="go" data-sell="${k}">Sell<small></small></button>`);
-const qtyRow = (what,list)=>`<div class="qty" role="group" aria-label="Amount to ${what} at once"><span>How many?</span>${list.map(n=>`<button data-${what}qty="${n}">${n||'All'}</button>`).join('')}</div>`;
+const SERVED = Object.keys(ITEMS).filter(k=>ITEMS[k].price), LOOSE = Object.keys(ITEMS).filter(k=>ITEMS[k].sellPrice);
+const qtyRow = ()=>`<div class="qty" role="group" aria-label="Amount to sell at once"><span>How many?</span>${SELL_AMOUNTS.map(n=>`<button data-sellqty="${n}">${n||'All'}</button>`).join('')}</div>`;
 function shopList(){
-  if(!shopTab)shopTab = !currentTool('kettle')&&S.gold<SHOP.kettle.price?'sell':'buy';                 // no money for a kettle yet? Then you come to sell
+  if(!shopTab)shopTab = !currentTool('kettle')&&S.gold<SHOP.kettle.price||!totalServed()&&SERVED.some(k=>S.items[k])?'sell':'buy';       // no money for a kettle yet, or your first beer is ready? Then you come to sell
   return '<div class="seg" role="group" aria-label="Parts of the shop">'
     +Object.entries(SHOP_TABS).map(([id,name])=>`<button data-shoptab="${id}">${name}</button>`).join('')+'</div>'
     +'<div data-part="buy"><h2>Skill upgrades</h2><p class="hint">You buy every upgrade once and keep it forever.</p><div class="cards" id="skillUp"></div>'
-      +'<div id="glasses"><h2>Glasses</h2>'+storeCard('rack')+qtyRow('buy',BUY_AMOUNTS)+'<div class="cards">'+glassRow()+'</div></div>'
       +'<h2 data-robes>Robes for a mage</h2><div class="cards">'+WEAR_ORDER.filter(k=>WEAR[k].cost).map(robeRow).join('')+'</div></div>'
-    +'<div data-part="sell">'+qtyRow('sell',SELL_AMOUNTS)+'<div class="cards">'
+    +'<div data-part="sell">'+qtyRow()+'<h2 id="servedT">Drinks and dishes</h2><div class="cards">'+SERVED.map(sellRow).join('')+'</div><h2 id="looseT">What you gathered and made</h2><div class="cards">'
       +`<div class="card act" id="spare">${picOf('sword')}<div><h3>Spare weapons, helmets, armour, robes, cloaks and jewels</h3><p></p></div><button class="go" data-spare>Sell all<small></small></button></div>`
-      +Object.keys(ITEMS).filter(k=>ITEMS[k].sellPrice).map(sellRow).join('')+'</div><p class="hint" id="noSell">You have nothing the grocer wants to buy.</p></div>';
+      +LOOSE.map(sellRow).join('')+'</div><p class="hint" id="noSell">You have nothing to sell.</p></div>';
 }
 
-const glassAmount = ()=>Math.min(buyQty,roomForGlasses()||1);       // never more than fits in the rack
 function showShop(){
   all('[data-shoptab]').forEach(b=>{
     b.setAttribute('aria-pressed',b.dataset.shoptab===shopTab);
   });
   all('#list [data-part]').forEach(p=>p.hidden = p.dataset.part!==shopTab);
   setHtml($('skillUp'),GEAR_ROWS.map(skillUpgrade).join(''));
-  const glass = document.querySelector('[data-glass]'), buy = glass.querySelector('button'), qty = glassAmount(), price = SHOP.glass.price*qty;
-  $('glasses').hidden = !open(SHOP.glass.unlock);
-  setText(glass.querySelector('.st'),`${fmt(S.glasses)} owned`);
-  setText(buy.firstChild,roomForGlasses()?`Buy ${qty}`:'Rack full');
-  setText(buy.lastChild,fmt(price)+' gold');
-  buy.disabled = S.gold<price||!canBuy('glass');
-  all('.qty:has([data-buyqty])').forEach(q=>q.hidden = !roomForGlasses());
   all('[data-robes]').forEach(row=>{
     const k = row.dataset.robes, b = row.querySelector('button');
     row.hidden = !open('magic')||(k?hasRobe(k):WEAR_ORDER.every(x=>!WEAR[x].cost||hasRobe(x)));
@@ -59,8 +50,8 @@ function showShop(){
   all('[data-v]').forEach(row=>{
     const k = row.dataset.v, have = S.items[k]||0, n = sellQty||have, b = row.querySelector('button');
     row.hidden = !have;
-    setText(row.querySelector('p'),`${fmt(have)} in stock · ${ITEMS[k].sellPrice} gold each`);
-    setText(b.lastChild,n?`${fmt(n)}× · ${fmt(n*ITEMS[k].sellPrice)} gold`:'none');
+    setText(row.querySelector('p'),`${fmt(have)} in stock · ${fmt(sellsFor(k))} gold each${Object.values(S.treat).includes(k)?' · on your table':''}${Object.values(S.pack).includes(k)?' · for your party':''}`);
+    setText(b.lastChild,n?`${fmt(n)}× · ${fmt(n*sellsFor(k))} gold`:'none');
     b.disabled = !have||have<n;
   });
   const spare = spareToSell(), pieces = spare.reduce((n,[,m])=>n+m,0);
@@ -68,8 +59,10 @@ function showShop(){
   setText($('spare').querySelector('p'),`The grocer takes them all at once, for ${pct(GROCER_PAYS)} of the price. Adventurers pay the full price, one every ${Math.round(buyerTime())} seconds. Your best ones stay.`);
   setText($('spare').querySelector('small'),pieces?`${fmt(pieces)}× · ${fmt(spareGold(spare))} gold`:'none');
   $('spare').querySelector('button').disabled = !pieces;
-  $('noSell').hidden = !$('spare').hidden||Object.keys(S.items).some(k=>S.items[k]&&ITEMS[k]?.sellPrice);
-  all('[data-buyqty]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.buyqty===buyQty));
+  const served = SERVED.some(k=>S.items[k]), loose = pieces>0||LOOSE.some(k=>S.items[k]);
+  $('servedT').hidden = !served;
+  $('looseT').hidden = !loose;
+  $('noSell').hidden = served||loose;
   all('[data-sellqty]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sellqty===sellQty));
 }
 
@@ -121,7 +114,7 @@ function showQuests(){
 
 /* ---------- ORDERS, ON THE QUEST SCREEN ---------- */
 function showOrders(){
-  setHtml($('orders'),!ordersOpen()?'':'<h2>Orders from the village</h2><p class="hint">What you make goes to an order first, before guests can buy it. An order pays double.</p><div class="cards">'+S.orders.map((o,i)=>{
+  setHtml($('orders'),!ordersOpen()?'':'<h2>Orders from the village</h2><p class="hint">What you make goes to an order first. An order pays double.</p><div class="cards">'+S.orders.map((o,i)=>{
     if(!o.item)return `<div class="card slot none"><h3>${o.wait?'Nobody yet':'Nobody'}</h3><p>${o.wait?`Somebody comes by in ${timeText(Math.ceil(o.wait/60))}.`:'Learn to make something to sell first.'}</p></div>`;
     const it = ITEMS[o.item], [who,why] = VILLAGERS[o.who], done = orderDone(o), stock = Math.min(S.items[o.item]||0,o.n-o.have);
     return `<div class="card slot order${done?' done':''}">${picOf(o.item)}<h3>${it.name}</h3>${itemLabel(o.item)}<p>${who} wants ${o.n} ${why}</p><div class="bar"><i style="width:${percent(o.have,o.n)}"></i></div>`

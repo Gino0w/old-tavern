@@ -11,19 +11,19 @@ function newGame(){
     active:null, rest:0,                                     // what you are doing, and seconds left
     last:{},                                                 // what you started last, for every skill
     wood:Object.fromEntries(WOOD_SKILLS.map(k=>[k,'firewood'])), heat:{},      // which logs you burn, and what is left of the fire
-    guest:guestSec(1), adventurerIn:ADVENTURER_SEC,          // seconds until the next one
+    adventurerIn:ADVENTURER_SEC,          // seconds until the next one
     store:Object.fromEntries(Object.keys(STORES).map(k=>[k,0])), hearth:1,
-    ...Object.fromEntries(Object.keys(GEAR).map(k=>[ownedKey(k),0])), ownTools:true,          // ownTools = from after every tree, ore and fish got its own tool
-    glassesInUse:[], dirty:0, gardenFound:false,
+    ...Object.fromEntries(Object.keys(GEAR).map(k=>[k,0])), ownTools:true,          // ownTools = from after every tree, ore and fish got its own tool
+    gardenFound:false,
     unlocked:{}, claimed:{},
-    stats:{tools:0,parties:0,earned:0,treats:0,crumbs:0,orders:0,harvests:0},
+    stats:{tools:0,parties:0,earned:0,treats:0,crumbs:0,orders:0,harvests:0,rack:0},
     done:{}, finds:{}, luck:{}, plans:{}, festivals:0,                   // times made, treasures, how long you have looked, big plans
     treat:{}, treatLeft:{},                                  // what you drink and eat yourself, and seconds left
     pot:{dish:null,rest:0}, potFound:false,                  // what simmers in the slow pot, and seconds left
     furniture:{}, room:{}, roomFound:false,                  // the pieces you own, and which one stands on each spot
     garden:[1,2,3].map(()=>({crop:null,left:0,n:0})), orders:Array.from({length:ORDERS},()=>({item:null,n:0,have:0,who:0,wait:0})),
     wear:{weapon:null,helmet:null,armour:null,cloak:null,jewel:null}, along:false,   // what you wear, and if you go along on expeditions
-    waiting:{}, met:{}, toward:{}, party:[], pack:{}, keep:{}, run:null, lastRun:null, bestFloor:0
+    waiting:{}, met:{}, toward:{}, party:[], pack:{}, run:null, lastRun:null, bestFloor:0
   };
 }
 function firstGame(){                      // a new game, or a filled tavern in the test version
@@ -40,7 +40,7 @@ function firstGame(){                      // a new game, or a filled tavern in 
   for(const k of STORES.hides.items)s.items[k] = 30;         // to try Crafting at once
   s.items.silverBar = s.items.steelBar = 30;                 // to smith weapons and armour at once
   s.party = [{kind:'me'}]; s.along = true;
-  return {...s,intro:true,gold:20000,kettle:1,glasses:3,pan:1,steelAxe:1,steelRod:1,steelPickaxe:1};
+  return {...s,intro:true,gold:20000,kettle:1,pan:1,steelAxe:1,steelRod:1,steelPickaxe:1};
 }
 
 /* ---------- CHECKING ---------- */
@@ -75,6 +75,8 @@ const beforeTheWell = d=>d?.unlocked?.brewing===true&&d.items?.water===undefined
 const SPARE_TOOLS = {pan:40,ironAxe:50,ironPickaxe:65,ironBucket:60,ironRod:65,ironKettle:95,reinforcedAxe:165,reinforcedRod:170,
   steelPickaxe:425,steelAxe:380,steelRod:430,steelPan:450,steelKettle:580,
   silversteelAxe:770,silversteelRod:775,silversteelPickaxe:780,gildedAxe:1180,gildedRod:1185,gildedPickaxe:1190,moonstoneAxe:1300,moonstoneRod:1310};
+// Up to 2.3 guests needed glasses, and a rack to keep them in. You get back what you paid for them
+const GLASS_COST = 10, RACK_COST = [40,150,600,3000];
 function restore(d){                       // turns any save into a valid one
   const s = newGame();
   if(!d||typeof d!=='object')return s;
@@ -98,8 +100,8 @@ function restore(d){                       // turns any save into a valid one
   const saved = Number.isFinite(d.headstart)?Math.max(-sum(before),Math.floor(d.headstart)):0;         // your reputation never goes below nothing
   s.headstart = sameTable?saved:headstartFor(sum(before)+(was===OLD_XP?0:saved),sum(Object.values(s.xp)),was);
   for(const k in GEAR){
-    s[ownedKey(k)] = whole(d[ownedKey(k)]);
-    if(isTool(k)&&s[k]>1){                 // from when tools still broke: you keep one and get gold for the rest
+    s[k] = whole(d[k]);
+    if(s[k]>1){                 // from when tools still broke: you keep one and get gold for the rest
       s.gold += (s[k]-1)*SHOP[k].price;
       s[k] = 1;
     }
@@ -111,6 +113,7 @@ function restore(d){                       // turns any save into a valid one
   }
   for(const k in SPARE_TOOLS)s.gold += whole(d.items?.[k])*SPARE_TOOLS[k];
   s.gold += STORE_SIZE.slice(1,1+whole(d.store?.tools)).reduce((n,x)=>n+x.cost,0);
+  s.gold += whole(d.glasses)*GLASS_COST+RACK_COST.slice(0,whole(d.store?.rack)).reduce((n,x)=>n+x,0);
   for(const k of WOOD_SKILLS){
     const w = d.wood?.[k];
     if(w==='any'||WOODS.includes(w))s.wood[k] = w;
@@ -120,10 +123,6 @@ function restore(d){                       // turns any save into a valid one
   // the tavern
   s.hearth = Math.min(Math.max(1,whole(d.hearth)),HEARTH_COST.length+1);
   for(const k in STORES)s.store[k] = Math.min(whole(d.store?d.store[k]:CELLAR_WAS[Math.min(whole(d.cellar),4)]),(STORES[k].sizes||STORE_SIZE).length-1);
-  if(d.store?.rack===undefined){           // from before the rack: big enough for the glasses you already have
-    const sizes = STORES.rack.sizes, fits = sizes.findIndex(x=>x.max>=s.glasses);
-    s.store.rack = fits<0?sizes.length-1:fits;
-  }
   if(d.store&&d.store.weapons===undefined)s.store.weapons = s.store.forge;       // up to 1.8 weapons were in the forge store, so the new rack is just as big
   if(beforeTheWell(d)){                    // a bucket and a full basin, so nothing you were doing stops
     s.smallBucket = 1;
@@ -132,10 +131,7 @@ function restore(d){                       // turns any save into a valid one
   s.items.water = Math.min(s.items.water,STORE_SIZE[s.store.basin].max);
   if(s.items.water)s.seen.water = true;
   s.gardenFound = d.gardenFound===true;
-  s.guest = Math.min(num(d.guest,guestSec(1)),guestSec(1));
   s.adventurerIn = Math.min(num(d.adventurerIn,ADVENTURER_SEC),ADVENTURER_SEC);
-  if(Array.isArray(d.glassesInUse))s.glassesInUse = d.glassesInUse.map(x=>Math.min(num(x),DRINK_SEC)).slice(0,s.glasses);
-  s.dirty = Math.min(whole(d.dirty),s.glasses-s.glassesInUse.length);
 
   // unlocks and quests
   for(const k in UNLOCKS)s.unlocked[k] = d.unlocked?.[k]===true;
@@ -144,6 +140,7 @@ function restore(d){                       // turns any save into a valid one
     ?{tools:whole(d.stats.tools),parties:whole(d.stats.parties),earned:whole(d.stats.earned)}
     :{tools:s.pan+s.ironAxe+s.ironPickaxe+s.ironKettle,parties:d.lastRun||d.run?1:0,earned:s.gold};
 
+  s.stats.rack = Math.min(whole(d.store?.rack)||whole(d.stats?.rack),RACK_COST.length);
   s.stats.treats = whole(d.stats?.treats);
   s.stats.crumbs = Math.min(num(d.stats?.crumbs),1);
 
@@ -177,7 +174,7 @@ function restore(d){                       // turns any save into a valid one
     const k = d.treat?.[t];
     if(!Object.hasOwn(TREATS,k)||TREATS[k].kind!==t)continue;
     s.treat[t] = k;
-    s.treatLeft[t] = Math.min(num(d.treatLeft?.[t]),TREAT_SEC);
+    s.treatLeft[t] = Math.min(num(d.treatLeft?.[t]),TREAT_SEC*Math.max(...PLANS.map(p=>p.treats||1)));
   }
 
   // the furniture
@@ -204,7 +201,6 @@ function restore(d){                       // turns any save into a valid one
   }
   s.party = checkParty(d.party);
   s.pack = checkPack(d.pack);
-  for(const k in ITEMS)if(ITEMS[k].price&&d.keep?.[k]===true)s.keep[k] = true;
   s.bestFloor = whole(d.bestFloor);
   s.retreat = checkRetreat(d.retreat);
   for(const k in WEAR)if(rarityOf(k)==='legendary'){

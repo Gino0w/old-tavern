@@ -24,14 +24,14 @@ const users = k=>allActions.filter(a=>a.in[k]);
 const firstStep = STORE_SIZE[1], bucket = SHOP.smallBucket, group = g=>[...TOOL_GROUPS[g]].reverse();
 
 function startPage(){
-  return `<p>You take over an empty tavern. You gather things in the forest, the pond and the cave, turn them into drinks and food, and guests buy them. You do one thing at a time, and it goes on while you are away, for at most ${MAX_OFFLINE/3600} hours. <a href="#plans">Big plans</a> make that up to ${Math.max(...PLANS.map(p=>p.offline||0))} hours.</p>
+  return `<p>You take over an empty tavern. You gather things in the forest, the pond and the cave, turn them into drinks and food, and sell those. You do one thing at a time, and it goes on while you are away, for at most ${MAX_OFFLINE/3600} hours. <a href="#plans">Big plans</a> make that up to ${Math.max(...PLANS.map(p=>p.offline||0))} hours.</p>
   <p>Every skill helps the others, so it pays to train them all.</p>
   <h3>Your first half hour</h3><ol class="steps">
   <li>Chop firewood until foraging opens, then pick berries until the shop opens.</li>
   <li>Sell wood and berries and buy an <b>old kettle</b> for ${SHOP.kettle.price} gold.</li>
-  <li>Buy a <b>small bucket</b> (${bucket.price} gold) and two <b>glasses</b> (${SHOP.glass.price} gold each). Beer needs water, and guests need a clean glass.</li>
-  <li>Brew berry beer. Guests buy it by themselves.</li>
-  <li>Buy an <b>old pan</b> for ${SHOP.oldPan.price} gold and start cooking. Food needs no glass and no water.</li>
+  <li>Buy a <b>small bucket</b> (${bucket.price} gold). Beer needs water.</li>
+  <li>Brew berry beer and sell it in the shop, under <b>Sell</b>. It stays in your cellar until you do.</li>
+  <li>Buy an <b>old pan</b> for ${SHOP.oldPan.price} gold and start cooking. Food needs no water. You sell it in the same way.</li>
   <li>Is a store full all the time? Make it bigger. The first step costs only ${firstStep.cost} gold.</li></ol>
   <h3>What opens when</h3><p>Chopping and the quests are open from the start. The rest opens one by one, in this order.</p>`
   +table(['Place','*What you need'],UNLOCK_ORDER.map(k=>({cells:[PLACE_NAMES[k],UNLOCKS[k].text]})));
@@ -84,11 +84,11 @@ function treasuresPage(){
   return `<p>Treasures turn up by themselves while you work, also when you are away. You find each one only once, it helps you forever, and you see them all on the Collection screen. Looking longer always pays: after ${FIND_SURE} times the usual time you are certain to have it. Monsters leave rare things behind too, see <a href="#combat">Combat</a>.</p>`
   +table(['Treasure','*Where','Usually takes','*What it does'],TREASURES.map(f=>{
     const x = FINDS[f], set = SETS.find(s=>s.needs.includes(f)), w = x.where;
-    return {cells:[named(findIcon(f),x.name),whereText(w),w.floor?`${x.after} floors`:w.guest?`${num(x.after)} guests`:x.after<3600?`${x.after/60} minutes`:`${round(x.after/3600)} hours`,powerText(x.power)||`With the other half: ${lower(powerText(set.power))}`]};
+    return {cells:[named(findIcon(f),x.name),whereText(w),w.floor?`${x.after} floors`:w.guest?`${num(x.after)} sold`:x.after<3600?`${x.after/60} minutes`:`${round(x.after/3600)} hours`,powerText(x.power)||`With the other half: ${lower(powerText(set.power))}`]};
   }));
 }
 function tablePage(){
-  return `<p>Under Your table you pick one drink and one dish for yourself. One of them lasts ${TREAT_SEC/60} minutes, and then you take the next one from your stock by yourself. Guests leave ${TREAT_KEEP} of it for you. Are you out of it? Then it works again as soon as you make more. It needs no glass.</p>`
+  return `<p>Under Your table you pick one drink and one dish for yourself. One of them lasts ${TREAT_SEC/60} minutes, and then you take the next one from your stock by yourself. So do not sell your whole stock. Are you out of it? Then it works again as soon as you make more.</p>`
   +table(['Drink or dish','Kind','*What it does'],Object.entries(TREATS).map(([k,t])=>({cells:[named(icon(k),link(k)),t.kind==='drink'?'Drink':'Dish',powerText(t.power)]})));
 }
 const wearWhere = k=>{                     // who makes it, and for a robe also what the grocer asks
@@ -118,18 +118,17 @@ function gardenPage(){
 }
 function ordersPage(){
   return `<p>When you can brew and cook, villagers place orders on the Quests screen, up to ${ORDERS} at a time. They ask for drinks, dishes, weapons, helmets, armour, robes, cloaks or jewels that you can make.</p>
-  <ul class="steps"><li>What you make goes to an order first, before guests can buy it. You can also add what you have in stock.</li><li>An order pays ${ORDER_PAYS} times the normal price and gives extra xp.</li><li>After you hand it over, the next one comes in ${ORDER_WAIT/3600} hours. If you send somebody away, it takes ${ORDER_SKIP/60} minutes, and you get back what you set aside.</li></ul>`;
+  <ul class="steps"><li>What you make goes to an order first. You can also add what you have in stock.</li><li>An order pays ${ORDER_PAYS} times the normal price and gives extra xp.</li><li>After you hand it over, the next one comes in ${ORDER_WAIT/3600} hours. If you send somebody away, it takes ${ORDER_SKIP/60} minutes, and you get back what you set aside.</li></ul>`;
 }
 function itemsPage(){
   const rows = Object.keys(ITEMS).filter(k=>!ITEMS[k].of&&!GEAR[k]).map(k=>{
     const it = ITEMS[k], from = makers(k).map(a=>`${a.skill.name} level ${a.lvl}`), use = users(k).map(a=>a.name);
     if(WOODS.includes(k))use.push('every recipe that needs wood (burns '+BURN[k]+'×)');
-    if(k==='water')use.push('rinsing glasses');
     const heroes = Object.values(HEROES).filter(h=>h.drink===k).map(h=>`attracting the ${lower(h.name)}`);
     if(WEAR[k]?.cost)from.push(`the shop, for ${num(WEAR[k].cost)} gold`);
     if(CAVE_LOOT[k])from.push(`expeditions, from ${floorText(CAVE_LOOT[k])}`);
     if(RUBBISH.some(r=>r.out[k]))from.push('rubbish while fishing');
-    const price = it.price?`${it.price} gold, from guests`:it.adventurerPrice?`${it.adventurerPrice} gold, from adventurers`:it.sellPrice?`${it.sellPrice} gold, in the shop`:'Cannot be sold';
+    const price = it.price?`${it.price} gold, in the shop`:it.adventurerPrice?`${it.adventurerPrice} gold, from adventurers`:it.sellPrice?`${it.sellPrice} gold, in the shop`:'Cannot be sold';
     if(TREATS[k])use.push('your own table');
     if(PACK[k])use.push('taking along on an expedition');
     if(WEAR[k])use.push('wearing it yourself');
@@ -141,27 +140,22 @@ function toolsPage(){
   const rows = ['kettle','bucket','pan','axe','pickaxe','rod','barrel'].flatMap(group).map(k=>{
     return {id:'tool-'+k,cells:[named(icon(k),nameOf(k)),`${num(SHOP[k].price)} gold`,SHOP[k].lvl?`${skillOf(SHOP[k].skill).name} level ${SHOP[k].lvl}`:'',GEAR[k].text+(TOOL_EXTRAS[k]?`. <b>${TOOL_EXTRAS[k].name}:</b> ${lower(TOOL_EXTRAS[k].text[0])+TOOL_EXTRAS[k].text.slice(1)}`:'')]};
   });
-  rows.push({id:'tool-glass',cells:[named(icon('glass'),SHOP.glass.name),`${SHOP.glass.price} gold each`,'',SHOP.glass.text]});
   return '<p>Tools never break and you need only one of each. You buy them in the shop, under Skill upgrades: every one only once, one after the other. For a better one you need enough gold and the right level. You always use the best one you have.</p><p>From steel on, an axe, pickaxe or fishing rod also does something extra. You keep that when you buy a better one. It also works while you are away, but not when your store is full.</p>'+table(['Tool','Price','You need','*What it does'],rows);
 }
 function storesPage(){
-  const rack = STORES.rack;
   return `<p>Every kind of item has its own store. The size counts for all items in it together. When a store is full, you stop making things. Gathering goes on, but you keep nothing and only get ${pct(PRACTICE_XP)} of the xp, without stars or treasures. With the <a href="#plans">grocer's boy</a> that is ${pct(FULL_XP)}, and he buys what does not fit. Loot from an expedition always fits.</p>`
-  +table(['Store','*Holds'],Object.keys(STORES).filter(k=>k!=='rack').map(k=>({cells:[STORES[k].name,andList(STORES[k].items.filter(i=>!ITEMS[i].of).map(link))]})))
+  +table(['Store','*Holds'],Object.keys(STORES).map(k=>({cells:[STORES[k].name,andList(STORES[k].items.filter(i=>!ITEMS[i].of).map(link))]})))
   +'<h3>Making a store bigger</h3><p>The steps are the same for every store, and you upgrade each store on its own.</p>'
   +table(['Room for','Costs'],STORE_SIZE.map(x=>({cells:[num(x.max)+' items',x.cost?num(x.cost)+' gold':'You start with this']})))
-  +'<h3>The glass rack</h3><p>The rack decides how many glasses you can have. You make it bigger in the shop or under Upgrades.</p>'
-  +table(['Room for','Costs'],rack.sizes.map(x=>({cells:[num(x.max)+' glasses',x.cost?num(x.cost)+' gold':'You start with this']})))
   +'<h3>Your tavern grows along</h3><p>Your tavern gets something new when you have done a number of upgrades in total. You read about it on the Tavern screen.</p>'
   +table(['Upgrades in total','*What you get'],TAVERN_EXTRAS.map(x=>({cells:[x.from,x.text]})));
 }
 function guestsPage(){
-  const reps = [1,10,20,30,45], best = guestSec(99);
-  return `<p>Guests come by themselves and pick something from your stock at random. Every ${ADVENTURER_SEC} seconds an adventurer comes by and buys the best weapon, helmet, armour, robe, cloak or jewel you can spare. With more reputation they come more often, down to one every ${buyerSec(99)} seconds. Do you have too many? In the shop, under Sell, the grocer takes all the spare ones at once for ${pct(GROCER_PAYS)} of the price.</p>
-  <h3>Keeping drinks and dishes</h3><p>Tap <b>Keep</b> next to a drink or dish on the Stock screen, and guests no longer buy it. You can still use it at your own table and give it to your party, and what you make still goes to an order first. Tap it again to sell it. You find the same button on the Expedition screen, for what you chose for your party. Adventurers only stay when they can buy their favourite drink, so nobody new comes for a drink that you keep. When a store is full of things you keep, you cannot make more.</p>
-  <h3>Water and glasses</h3><p>A guest keeps a glass for ${DRINK_SEC} seconds. After that it is dirty. Rinsing costs ${RINSE_WATER} water per glass and happens by itself. Without water your glasses stay dirty, and nobody can drink.</p>
-  <h3>Reputation</h3><p>All your xp from all skills together is your reputation. The higher it is, the more guests you get, down to one every ${best} seconds. It also brings better adventurers.</p>`
-  +table(['Reputation','Xp in total','A guest every','An adventurer every'],reps.map(r=>({cells:[r,num(xpFor(r)*CHARACTER_FACTOR),round(guestSec(r))+' seconds',round(buyerSec(r))+' seconds']})))
+  const reps = [1,10,20,30,45,60];
+  return `<p>Drinks and dishes stay in your stock until you sell them yourself. You do that in the shop, under <b>Sell</b>, for the full price: 1, 5, 10, 50 or 100 at once, or everything you have. They also wait for you while you are away, so make your cellar and kitchen shelf bigger when you leave for a long time. Keep some for your <a href="#table">own table</a> and for your party. What you sell also brings <a href="#expedition">adventurers</a> to the bar.</p>
+  <h3>Weapons and what you wear</h3><p>Adventurers do come by themselves. Every ${ADVENTURER_SEC} seconds one of them buys the best weapon, helmet, armour, robe, cloak or jewel you can spare. With more reputation they come more often, down to one every ${buyerSec(99)} seconds. Do you have too many? In the shop, under Sell, the grocer takes all the spare ones at once for ${pct(GROCER_PAYS)} of the price.</p>
+  <h3>Reputation</h3><p>All your xp from all skills together is your reputation. The higher it is, the more adventurers you get, and the better they are.</p>`
+  +table(['Reputation','Xp in total','An adventurer every'],reps.map(r=>({cells:[r,num(xpFor(r)*CHARACTER_FACTOR),round(buyerSec(r))+' seconds']})))
   +'<h3>Xp per level</h3><p>This is the same for every skill.</p>'
   +table(['Level','Xp in total'],[2,3,5,8,10,15,20,25,35,50,75,99].map(l=>({cells:[l,num(xpFor(l))]})));
 }
@@ -182,17 +176,16 @@ function expeditionPage(){
   +table(['Ore','*From'],Object.entries(CAVE_LOOT).map(([k,f])=>({cells:[named(icon(k),link(k)),floorText(f)]})))
   +`<h3>On the way</h3><p>After every ${MEET_EVERY} floors the party comes across something that asks for a skill. You need a level of 2 for every floor, counted from the first floor of the rat tunnels, up to ${meetLevel(99)}, and you have to go along yourself. You also earn some xp in that skill. A miner can always do the ore. Is there nobody who can do it? Then you walk past it, and nothing bad happens.</p>`
   +table(['On the way','Skill','*What it gives'],Object.entries(MEETINGS).map(([id,m])=>({cells:[m.name,`<a href="#${m.skill}">${skillOf(m.skill).name}</a>`,{ore:'A lot of the best ore of that floor',runes:'A chest with as much gold as the floor itself',tree:'Logs, better ones when you are deeper',camp:`The party gets ${pct(MEETINGS.camp.heal)} of its health back`}[id]]})))
-  +`<h3>Food and drink for the party</h3><p>You can give the party one kind of drink and one kind of dish. It takes one for everybody, and they work until they are home again. You can also choose while a party is in the cave. Then it is for the next one. Your choice stays for every party after that, and guests leave enough for one trip. To save up for more, <a href="#guests">keep it all</a>. Is there not enough for everybody? Then they go without.</p>`
+  +`<h3>Food and drink for the party</h3><p>You can give the party one kind of drink and one kind of dish. It takes one for everybody, and they work until they are home again. You can also choose while a party is in the cave. Then it is for the next one. Your choice stays for every party after that, so keep enough in stock. Is there not enough for everybody? Then they go without.</p>`
   +table(['Drink or dish','*What it does'],Object.keys(PACK).map(k=>({cells:[named(icon(k),link(k)),packText(k)]})));
 }
 const helpPage = ()=>`<h3>Is my game saved?</h3><p>Yes, by itself, in the browser you play in. Your phone and your computer each have their own game. If you clear the data of your browser, your game is gone.</p>
   <h3>How do I move my game to another device?</h3><p>On the Tavern screen, open <b>Save your progress</b> and tap <b>Create save code</b>. Paste that code on the other device and tap <b>Load save code</b>. This replaces the game that is there. The name of your character is in the code too.</p>
   <h3>Can I play in two tabs?</h3><p>No, they would save over each other. The tab you opened last plays, and the other one stops. Tap <b>Play here instead</b> to go on in that one.</p>
   <h3>Why did my action stop?</h3><p>You ran out of something, or there is no room for what you make. Gathering never stops: with a full store you go on for a little xp. The bar at the top tells you which one. Red numbers in a recipe show what you are short of.</p>
-  <h3>Why does nobody buy my beer?</h3><p>You have no clean glasses. Fetch water on the Brewing screen, or buy more glasses if they are all in use.</p>
-  <h3>Guests buy what I want to save for an expedition</h3><p>Tap <b>Keep</b> next to it on the Stock screen. Then guests leave it alone.</p>
+  <h3>Why does nobody buy my beer?</h3><p>You sell it yourself. Go to the shop and tap <b>Sell</b>. The same goes for what you cook.</p>
   <h3>My store is full and I hardly learn anything</h3><p>Sell something in the shop, use it in a recipe or make the store bigger. The grocer's boy, one of the first big plans in the shop, also buys what does not fit.</p>
-  <h3>My beer is sold before I can start an expedition</h3><p>That is fine. You do not have to keep it. Adventurers buy the beer themselves and then wait at the bar. On the Expedition screen you see how many you still have to sell, and you only pay their wage.</p>
+  <h3>Do I need beer in stock for an expedition?</h3><p>No. Adventurers come for the beer you sell, and then wait at the bar. On the Expedition screen you see how many you still have to sell, and you only pay their wage. Keep only what you want to give the party to eat and drink.</p>
   <h3>Can I try things without risk?</h3><p>Yes. You find <b>Open the test version</b> on the Tavern screen, under Save your progress. It has everything unlocked and its own save.</p>`;
 const privacyPage = ()=>`<p>Ember &amp; Ale Idle is a free hobby game. There are no accounts, no ads, no purchases and no trackers, and the game never asks for your real name or email address. Your character has a name, but you can make one up.</p>
   <h3>What is saved</h3><p>Only your game, with the name of your character, in the browser you play in. It is not sent to us, and nobody else can see it. The game uses no cookies.</p>
@@ -204,7 +197,7 @@ const PAGES = [
   ['start','Getting started',startPage],['character','Your character',characterPage],
   ...['chopping','foraging','fishing','brewing','cooking','mining','smithing','crafting','combat','magic'].map(id=>{const s = skillOf(id); return [id,s.name,()=>skillPage(s)]}),
   ['stars','Stars',starsPage],['treasures','Treasures',treasuresPage],['table','Your table',tablePage],['plans','Big plans',plansPage],['furniture','Furniture',furniturePage],
-  ['garden','Garden',gardenPage],['orders','Orders',ordersPage],['items','Items',itemsPage],['tools','Tools',toolsPage],['stores','Stores',storesPage],['guests','Guests',guestsPage],
+  ['garden','Garden',gardenPage],['orders','Orders',ordersPage],['items','Items',itemsPage],['tools','Tools',toolsPage],['stores','Stores',storesPage],['guests','Selling',guestsPage],
   ['quests','Quests',questsPage],['expeditions','Expeditions',expeditionPage],['help','Questions',helpPage],['privacy','Privacy',privacyPage]
 ];
 byId('nav').innerHTML = PAGES.map(([id,name])=>`<a href="#${id}">${name}</a>`).join('');

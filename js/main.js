@@ -20,6 +20,9 @@ function checkSaving(){                    // false when another tab is playing,
   if(!$('twice').open){all('dialog[open]').forEach(d=>d.close()); $('twice').showModal()}
   return false;
 }
+function showFinds(ev){                      // a pop-up for every treasure
+  for(const f of ev.finds)news('You found something',`${FINDS[f].name}. ${FINDS[f].story} ${findText(f)&&findText(f)+'.'}`.trim(),findIcon(f));
+}
 function tick(){                           // runs ten times per second
   if(!checkSaving())return;
   const now = Date.now(), sec = Math.min(Math.max(0,(now-S.savedAt)/1000),maxOffline());
@@ -28,14 +31,14 @@ function tick(){                           // runs ten times per second
   handleEvents(ev);
   if(sec<5&&!document.hidden)showGain(ev,(S.xp[skill]||0)-xp);
   if(Object.keys(ev.levels).length&&isSkill(tab))buildList();             // a new recipe may be open
-  for(const f of ev.finds)news('You found something',`${FINDS[f].name}. ${FINDS[f].story} ${findText(f)&&findText(f)+'.'}`.trim(),findIcon(f));
+  showFinds(ev);
   if(document.hidden||away||sec>60)addAway(ev,sec);
   if(away&&!document.hidden){
     if(sec>60||away.sec>300)welcomeBack(away);               // no report for a quick look at another tab
     away = null;
   }
   S.oldAway = false;
-  if(sec>60||ev.sold||ev.stopped||ev.cleaned||ev.floor||ev.treats||ev.finds.length||ev.gear.length||ev.heroLevel||ev.grown||ev.orders.length||Object.keys(ev.made).length){render(); save()}
+  if(sec>60||ev.sold||ev.stopped||ev.floor||ev.treats||ev.finds.length||ev.gear.length||ev.heroLevel||ev.grown||ev.orders.length||Object.keys(ev.made).length){render(); save()}
   const busy = S.active?Math.max(0,1-S.rest/duration(ACT[S.active]))*100+'%':'0', row = document.querySelector('#list .on[data-a] .bar i');
   $('nowB').style.width = busy;
   if(row)row.style.width = busy;
@@ -66,18 +69,20 @@ const update = ()=>{render(); save()};
 function startAction(id){if(beginAction(id))update()}
 let upgradedAt = 0;
 function buy(k){
-  if(isTool(k)&&Date.now()-upgradedAt<700)return;            // the next upgrade comes in the same place, so a double tap would buy that one too
-  const got = buyItem(k,isTool(k)?1:glassAmount());
-  if(!got)return;
-  if(isTool(k))upgradedAt = Date.now();
-  log(`${got.n}× ${SHOP[k].name.toLowerCase()} bought for ${fmt(got.cost)} gold.`);
+  if(Date.now()-upgradedAt<700)return;            // the next upgrade comes in the same place, so a double tap would buy that one too
+  const cost = buyItem(k);
+  if(!cost)return;
+  upgradedAt = Date.now();
+  log(`${SHOP[k].name} bought for ${fmt(cost)} gold.`);
   if(SHOP[k].lvl)toast(`Your new ${SHOP[k].name.toLowerCase()}. ${SHOP[k].text}`);
   update();
 }
 function sell(k){
-  const n = sellQty||S.items[k]||0, gold = sellItem(k,n);
+  const n = sellQty||S.items[k]||0, ev = newEvents(), gold = sellItem(k,n,ev);
   if(!gold)return;
   log(`${fmt(n)}× ${ITEMS[k].name.toLowerCase()} sold for ${fmt(gold)} gold.`);
+  handleEvents(ev);
+  showFinds(ev);
   update();
 }
 function claimQuest(id){
@@ -210,7 +215,7 @@ $('skl').onclick = e=>{
   const quick = e.target.closest('[data-start]');
   if(quick&&!quick.dataset.open)startAction(S.last[quick.dataset.start]);
 };
-$('goalGo').onclick = e=>{const id = e.target.closest('button')?.dataset.t; if(id)openTab(id)};
+$('goalGo').onclick = e=>{const id = e.target.closest('button')?.dataset.t; if(id==='shop')shopTab = /\bsell it\b|: sell\b/i.test(goalText())?'sell':'buy'; if(id)openTab(id)};
 $('nowGo').onclick = ()=>{if(S.active)openTab(ACT[S.active].skill.id)};
 $('list').onclick = e=>{                   // each button says what it does in a data- attribute
   const d = e.target.closest('button')?.dataset;
@@ -227,7 +232,6 @@ $('list').onclick = e=>{                   // each button says what it does in a
   else if(d.buy)buy(d.buy);
   else if(d.sell)sell(d.sell);
   else if(d.shoptab){shopTab = d.shoptab; render()}
-  else if(d.buyqty){buyQty = +d.buyqty; render()}
   else if(d.sellqty){sellQty = +d.sellqty; render()}
   else if(d.plan)buyPlan(d.plan);
   else if(d.piece)choosePiece(d.piece);
@@ -275,12 +279,9 @@ document.addEventListener('click',e=>{      // these buttons are on more than on
 $('lvl').onclick = ()=>openTab('home');
 
 document.addEventListener('click',e=>{      // on the Stock and the Expedition screen
-  const k = e.target.closest('[data-keep]')?.dataset.keep;
-  if(k&&keepItem(k))update();
   const about = e.target.closest('[data-about]')?.dataset.about;
   if(about)showItem(about);
 });
-$('itemKeep').onclick = ()=>{if(keepItem(aboutNow)){update(); showItem(aboutNow)}};
 $('itemSell').onclick = ()=>{$('item').close(); shopTab = 'sell'; openTab('shop')};
 $('itemOk').onclick = ()=>$('item').close();
 
@@ -358,7 +359,7 @@ function start(d){
   render();
   showIntro();
   if(!TEST&&beforeTheWell(saved)){         // tell players from before the well what is new
-    news('The old well','Under the weeds in front of the tavern you find an old well. Beer now needs water, and so does rinsing glasses. You get a small bucket and a full basin to start with. Fetch more water under Brewing. Also new: wood, food, beer and ore each have their own store now, and you upgrade them one by one. Your skills are in the menu now. Tools and glasses no longer break. You keep everything you have, and get gold for spare tools.');
+    news('The old well','Under the weeds in front of the tavern you find an old well. Beer now needs water. You get a small bucket and a full basin to start with. Fetch more water under Brewing. Also new: wood, food, beer and ore each have their own store now, and you upgrade them one by one. Your skills are in the menu now. Tools no longer break. You keep everything you have, and get gold for spare tools.');
   }
   if(!TEST&&beforeTheStars(saved)){
     news('There is a lot more to do','Recipes now earn stars, and you already have '+totalStars()+' for what you made before. Every skill helps the others with perks. Treasures turn up while you work. Pick a drink and a dish for yourself at Your table, and save gold for big plans in the shop. Adventurers now wait at the bar by themselves, so you only pay their wage.');

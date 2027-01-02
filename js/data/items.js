@@ -1,5 +1,5 @@
 /* GAME DATA: items and prices, what you wear, the shop, tools, stores and water */
-// price = what a guest pays. sellPrice = what the grocer gives for it.
+// price = what a drink or dish sells for. sellPrice = what the grocer gives for the rest.
 const ITEMS = {
   firewood:    {name:'Firewood',            icon:['log','#b5714a'],sellPrice:1},
   birchLogs:        {name:'Birch logs',  icon:['log','#d9c3a5'],sellPrice:2},
@@ -75,14 +75,14 @@ const ITEMS = {
   shadowCloth:{name:'Shadow cloth',   icon:['hide','#6a5a8a'],sellPrice:55},
   dragonHide: {name:'Dragon hide',    icon:['hide','#c5485e'],sellPrice:90},
   water:      {name:'Water',          icon:['drop','#6fb3d9']},
-  berryBeer:  {name:'Berry beer',      icon:['mug','#d9566a'], price:15,glass:1},
-  strongBeer:   {name:'Strong berry beer',icon:['mug','#93304a'], price:30,glass:1},
-  herbalBeer: {name:'Herbal beer',     icon:['mug','#c79a3c'], price:48,glass:1},
-  wine:        {name:'Wine',            icon:['wine','#7b2a52'],price:90,glass:1},
-  cider:       {name:'Apple cider',      icon:['mug','#e0a83c'], price:125,glass:1},
-  port:        {name:'Village port',       icon:['wine','#4d1530'],price:270,glass:1},
-  mead:        {name:'Mead',            icon:['mug','#f0c04a'], price:230,glass:1},
-  goldenAle:   {name:'Golden ale',      icon:['mug','#ffe08a'], price:330,glass:1},
+  berryBeer:  {name:'Berry beer',      icon:['mug','#d9566a'], price:15,drink:1},
+  strongBeer:   {name:'Strong berry beer',icon:['mug','#93304a'], price:30,drink:1},
+  herbalBeer: {name:'Herbal beer',     icon:['mug','#c79a3c'], price:48,drink:1},
+  wine:        {name:'Wine',            icon:['wine','#7b2a52'],price:90,drink:1},
+  cider:       {name:'Apple cider',      icon:['mug','#e0a83c'], price:125,drink:1},
+  port:        {name:'Village port',       icon:['wine','#4d1530'],price:270,drink:1},
+  mead:        {name:'Mead',            icon:['mug','#f0c04a'], price:230,drink:1},
+  goldenAle:   {name:'Golden ale',      icon:['mug','#ffe08a'], price:330,drink:1},
   roastedMushrooms:  {name:'Roasted mushrooms',icon:['mushroom','#b06b3f'],price:14},
   mushroomSoup:        {name:'Mushroom soup',  icon:['bowl','#d8b48a'], price:28},
   herbSoup: {name:'Herb soup',     icon:['bowl','#8fae5e'], price:46},
@@ -152,7 +152,7 @@ const LEGENDS = {
   ironArmour:['The Barrel Coat',{partyHealth:.05}], steelArmour:['Gatekeeper',{partyHealth:.05}], silversteelArmour:['Hide of the Pack',{partyHealth:.08}], moonstoneArmour:['Nightwall',{partyHealth:.12}],
   linenRobe:["The Brewer's Robe",{speed:{brewing:.1}}], silverRobe:['Mistweave',{xp:.03}], warmRobe:['Emberwrap',{partyHealth:.08}], moonstoneRobe:['Robe of a Thousand Nights',{xp:.06}],
   ironHelmet:['The Soup Pot',{speed:{cooking:.05}}], steelHelmet:['The Lantern Helm',{speed:{mining:.05}}], silversteelHelmet:['Crown of the Pack',{partyHealth:.05}], moonstoneHelmet:['Crown of the Night',{partyHealth:.08}],
-  silverRing:['Lucky Penny',{price:.05}], goldRing:['Ring of the Full House',{guests:.1}], amulet:['Heart of the Mountain',{xp:.05}]
+  silverRing:['Lucky Penny',{price:.05}], goldRing:['Ring of the Full House',{price:.08}], amulet:['Heart of the Mountain',{xp:.05}]
 };
 const WEAR = {};                          // with the better ones in it: sword, swordFine, swordMaster, steelSword and so on. of = the plain one
 for(const k in PLAIN_WEAR){
@@ -165,10 +165,9 @@ for(const k in PLAIN_WEAR){
   }
 }
 const HEARTH_COST = [75,400];          // cost per upgrade; each one gives +1 drink per brew, for kettle and barrel
-// Nothing breaks. You need every tool only once, and every better one costs more. Glasses are the exception: more glasses serve more guests.
+// Nothing breaks. You need every tool only once, and every better one costs more.
 const SHOP = {                 // what the grocer sells
   kettle:{name:'Old kettle',price:40,text:'For brewing beer and cider.'},
-  glass: {name:'Old glass',  price:10,text:'Every guest with a drink needs a clean one.'},
   smallBucket:{name:'Small bucket',price:10, water:2,text:'Carries 2 water from the well.'},
   bigBucket:{name:'Big bucket',price:120,water:4,text:'Carries 4 water from the well.'},
   oldPan:  {name:'Old pan',price:90,text:'For cooking.',unlock:'brewing'},
@@ -230,8 +229,7 @@ const STORES = {
   essence:{name:'Essence jars',items:['faintEssence','brightEssence','deepEssence','starEssence']},
   basin:  {name:'Water basin',items:['water']},
   cellar: {name:'Beer cellar',items:['berryBeer','strongBeer','herbalBeer','wine','cider','port','mead','goldenAle']},
-  kitchen:{name:'Kitchen shelf',items:['roastedMushrooms','mushroomSoup','herbSoup','applePie','truffleDish','honeyCake','saffronStew','grilledPerch','fishSoup','smokedEel','bakedPike','honeySalmon','sturgeonFeast']},
-  rack:   {name:'Glass rack', items:[],sizes:[{max:2},{max:4,cost:40},{max:6,cost:150},{max:8,cost:600},{max:12,cost:3000}]}   // for glasses
+  kitchen:{name:'Kitchen shelf',items:['roastedMushrooms','mushroomSoup','herbSoup','applePie','truffleDish','honeyCake','saffronStew','grilledPerch','fishSoup','smokedEel','bakedPike','honeySalmon','sturgeonFeast']}
 };
 // Small steps first, bigger ones later. The same for every store without its own sizes.
 const STORE_SIZE = [{max:50},{max:75,cost:40},{max:125,cost:100},{max:200,cost:250},{max:350,cost:700},{max:600,cost:2000},{max:1000,cost:6000},{max:2000,cost:15000},{max:4000,cost:35000}];
@@ -242,5 +240,4 @@ const TAVERN_EXTRAS = [
   {from:15,id:'flags',   text:'Colourful flags hang along the roof of your tavern.'},
   {from:25,id:'vane',    text:'A golden rooster shines on the roof of your tavern.'}
 ];
-// WATER: beer needs it, and every used glass is rinsed with it.
-const RINSE_WATER = 1;
+// WATER: beer needs it.

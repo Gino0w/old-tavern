@@ -7,13 +7,13 @@ Open `index.html` in a browser to play. Keep the folder together: the page needs
 | `index.html` | The page and the drawing of the tavern |
 | `css/style.css` | Colours and layout |
 | `css/fonts.css`, `fonts` | The two fonts and their licenses |
-| `js/data/rules.js` | The version, your character, what opens when, and the numbers for guests and time |
+| `js/data/rules.js` | The version, your character, what opens when, and the numbers for adventurers and time |
 | `js/data/items.js` | Items, prices, what you wear, the shop, tools and stores |
 | `js/data/skills.js` | Skills, recipes, stars, perks and the slow pot |
 | `js/data/cave.js` | Expeditions, adventurers, monsters, loot and treasures |
 | `js/data/village.js` | Your table, big plans, furniture, the garden, orders and quests |
 | `js/changes.js` | The text under What's new in the game. An exact copy of `CHANGELOG.md`, so change both |
-| `js/engine.js` | All the rules: xp, guests, water, stores and expeditions, and everything you can buy, sell or choose |
+| `js/engine.js` | All the rules: xp, selling, water, stores and expeditions, and everything you can buy, sell or choose |
 | `js/save.js` | Starting, checking, saving and loading a game |
 | `js/art.js`, `img` | The painted pictures of items, gear, monsters, people and places |
 | `js/screens/base.js` | What every screen uses: helpers, the menu, the next goal, messages and pop-ups |

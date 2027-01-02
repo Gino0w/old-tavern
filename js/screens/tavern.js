@@ -22,7 +22,7 @@ function showReputation(){
   setText($('kL'),'Reputation '+l);
   setText($('kX'),`${fmt(x)} xp total`);
   $('kB').style.width = levelWidth(x,l,CHARACTER_FACTOR);
-  setText($('kG'),`A guest comes by every ${+guestTime().toFixed(1)} seconds.`
+  setText($('kG'),(open('smithing')?`An adventurer comes by every ${Math.round(buyerTime())} seconds.`:'')
     +(hero?` At ${hero.reputation} a ${hero.name.toLowerCase()} visits you.`:''));
   setText($('kN'),reputationText(x,l));
 }
@@ -59,15 +59,14 @@ function showQuick(b,a,id){                // starts what you did last in this s
 const fanOf = k=>Object.values(HEROES).find(h=>h.drink===k);       // the adventurer who comes for this drink
 const noteSeen = ()=>{for(const k in S.items)if(S.items[k]&&ITEMS[k])S.seen[k] = true; if(open('brewing'))S.seen.water = true};       // what you have had once stays visible
 const stockList = ()=>'<p class="hint">Tap something to read where it comes from and what it is good for.</p><p id="noStock">Nothing in stock yet.</p>'
-  +Object.keys(STORES).filter(id=>id!=='rack').map(id=>`<section data-shelf="${id}"><div class="title"><h2>${STORES[id].name}</h2><span></span></div><i class="fill"><i></i></i><div class="stock">`
-  +(id==='basin'?'':STORES[id].items.map(k=>`<button class="card" data-k="${k}" data-about="${k}">${icon(k)}<b></b><span>${ITEMS[k].name}</span><em hidden>Kept</em></button>`).join(''))+'</div></section>').join('');
+  +Object.keys(STORES).map(id=>`<section data-shelf="${id}"><div class="title"><h2>${STORES[id].name}</h2><span></span></div><i class="fill"><i></i></i><div class="stock">`
+  +(id==='basin'?'':STORES[id].items.map(k=>`<button class="card" data-k="${k}" data-about="${k}">${icon(k)}<b></b><span>${ITEMS[k].name}</span></button>`).join(''))+'</div></section>').join('');
 function showStock(){
   all('#list [data-shelf]').forEach(x=>{const s = x.dataset.shelf, f = x.querySelector('.fill'); f.firstChild.style.width = percent(storeUsed(s),storeMax(s)); f.classList.toggle('full',s!=='basin'&&storeFull(s))});
   all('#list [data-k]').forEach(b=>{
     const k = b.dataset.k, n = S.items[k]||0;
     b.hidden = !S.seen[k];
     setText(b.querySelector('b'),fmt(n));
-    b.querySelector('em').hidden = !S.keep[k];
     b.classList.toggle('empty',!n);
   });
   all('[data-shelf]').forEach(d=>{
@@ -81,15 +80,11 @@ function showStock(){
 let aboutNow = null;                       // the item in the pop-up
 function showItem(k){
   aboutNow = k;
-  const it = ITEMS[k], keeps = !!it.price, kept = !!S.keep[k], n = S.items[k]||0;
+  const it = ITEMS[k], n = S.items[k]||0;
   $('itemA').innerHTML = icon(k);
   setText($('itemT'),it.name);
   setText($('itemP'),`You have ${fmt(n)}.\n${aboutItem(k)}`);
-  $('itemKeep').hidden = $('itemKeepP').hidden = !keeps;
-  $('itemKeep').setAttribute('aria-pressed',kept);
-  setText($('itemKeep'),kept?'Guests may buy it again':'Keep it for yourself');
-  setText($('itemKeepP'),kept?`Guests do not buy it now. You and your party can still use it.${open('expedition')&&fanOf(k)?` No new ${fanOf(k).name.toLowerCase()}s come for it.`:''}`:'Guests buy this by themselves.');
-  $('itemSell').hidden = !it.sellPrice||!n||!open('shop');
+  $('itemSell').hidden = !sellsFor(k)||!n||!open('shop');
   if(!$('item').open)$('item').showModal();
 }
 
@@ -109,7 +104,7 @@ function showUpgrades(){
     b.hidden = b.dataset.upgradetab==='plans'&&!plansOpen();
   });
   all('#list [data-part]').forEach(p=>p.hidden = p.dataset.part!==upgradeTab);
-  all('#list [data-store]').forEach(c=>{const s = c.dataset.store; c.hidden = s==='basin'?!open('brewing'):s==='rack'?!S.glasses:!STORES[s].items.some(k=>S.seen[k])});
+  all('#list [data-store]').forEach(c=>{const s = c.dataset.store; c.hidden = s==='basin'?!open('brewing'):!STORES[s].items.some(k=>S.seen[k])});
   if(upgradeTab==='tools')showTools();
   showPlans();
 }
@@ -119,7 +114,7 @@ function showTools(){                      // the best one you have of each kind
     if(!mine&&first&&!open(first.unlock))return '';
     const how = next?`Next: ${lowerFirst(GEAR[next].name)}, ${fmt(SHOP[next].price)} gold in the shop${canUse(next)?'':`, from ${SHOP[next].skill} level ${SHOP[next].lvl}`}.`:'The best there is.';
     return `<div class="card act${mine?'':' lock'}">${picOf(mine||next)}<div><h3>${GEAR[mine||next].name}</h3><p><span>${mine?GEAR[mine].text:'You have none yet.'}</span>${extrasOf(g).map(k=>`<span><b>${TOOL_EXTRAS[k].name}:</b> ${lowerFirst(TOOL_EXTRAS[k].text)}</span>`).join('')}<span>${how}</span></p></div>${next?`<button class="go off" data-open="shop" data-tools>Get it</button>`:''}</div>`;
-  }).join('')+(S.glasses?`<div class="card act">${picOf('glass')}<div><h3>Glasses</h3><p>${fmt(cleanGlasses())} of ${fmt(S.glasses)} clean${S.dirty?`, ${fmt(S.dirty)} dirty`:''}</p></div>${roomForGlasses()?'<button class="go off" data-open="shop">Get more</button>':''}</div>`:''));
+  }).join(''));
 }
 
 /* ---------- THE CURRENT ACTION ---------- */
@@ -145,7 +140,6 @@ function aboutItem(k){                     // where something comes from and wha
   if(from.length)r.push(`Comes from: ${[...new Set(from)].join('; ')}.`);
   const recipes = ACTIONS.filter(a=>a.in[k]&&!a.later), use = recipes.filter(can).map(a=>a.name.toLowerCase()), later = recipes.length-use.length;
   if(WOODS.includes(k))use.push(`everything that needs wood${BURN[k]>1?`, and it burns ${BURN[k]}× as long`:''}`);
-  if(k==='water')use.push('rinsing glasses');
   if(TREATS[k])use.push('your own table');
   if(PACK[k]&&open('expedition'))use.push('the party on an expedition');
   if(WEAR[k])use.push('wearing it yourself');
@@ -153,7 +147,7 @@ function aboutItem(k){                     // where something comes from and wha
   if(WEAR[k])r.push(`Gives you ${wearText(k)}.`);
   const fan = fanOf(k);
   if(fan&&heroKnown(Object.keys(HEROES).find(h=>HEROES[h]===fan)))r.push(`The favourite drink of the ${fan.name.toLowerCase()}.`);
-  r.push(rarityOf(k)==='legendary'&&WEAR[k]?'Nobody ever buys it.':it.price?`Guests pay ${paidFor(k)} gold.`:it.adventurerPrice?`Adventurers pay ${paidFor(k)} gold.`:it.sellPrice?`The shop pays ${it.sellPrice} gold.`:'');
+  r.push(rarityOf(k)==='legendary'&&WEAR[k]?'Nobody ever buys it.':it.price?`You sell it for ${paidFor(k)} gold.`:it.adventurerPrice?`Adventurers pay ${paidFor(k)} gold.`:it.sellPrice?`The shop pays ${it.sellPrice} gold.`:'');
   return r.filter(Boolean).join('\n');
 }
 function showCurrent(){
@@ -183,7 +177,7 @@ function showGain(ev,xp){                  // every time something is ready: wha
 
 /* ---------- YOUR TABLE ---------- */
 const treatRow = k=>`<div class="card act" data-row="${k}">${picOf(k)}<div><h3>${ITEMS[k].name}</h3><p><span class="lvBox"></span><span class="fx">${powerText(TREATS[k].power)}</span><span class="st"></span></p></div><button class="go" data-treat="${k}"></button></div>`;
-const tableList = ()=>`<p class="hint">Pick one drink and one dish for yourself. One lasts ${TREAT_SEC/60} minutes, then you take the next one by yourself. Guests leave ${treatKeep()} of it for you.</p>`
+const tableList = ()=>`<p class="hint">Pick one drink and one dish for yourself. One lasts ${treatSec()/60} minutes, then you take the next one from your stock by yourself. So do not sell them all.</p>`
   +[['drink','Your drink'],['dish','Your dish']].map(([t,title])=>`<h2>${title}</h2><p class="hint" data-kind="${t}"></p><div class="cards">`+Object.keys(TREATS).filter(k=>TREATS[k].kind===t).map(treatRow).join('')+'</div>').join('');
 function showTable(){
   all('[data-kind]').forEach(p=>{

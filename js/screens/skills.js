@@ -32,11 +32,11 @@ function showChips(locked){
 }
 
 // A full store on the screen of a skill: say so, and take you to where you can do something about it
-const canSell = s=>STORES[s].items.some(k=>S.items[k]>0&&(ITEMS[k].sellPrice||ITEMS[k].adventurerPrice));
+const canSell = s=>STORES[s].items.some(k=>S.items[k]>0&&(sellsFor(k)||ITEMS[k].adventurerPrice));
 function showFull(shown){
   const full = shown?(TAB_STORES[tab]||[]).filter(s=>s!=='basin'&&storeFull(s)):[], sell = full.some(canSell);
   $('fullNote').hidden = !full.length||!open('shop');
-  if(full.length)setHtml($('fullNote'),`<p><b>Your ${andList(full.map(s=>STORES[s].name.toLowerCase()))} ${full.length===1?'is':'are'} full.</b> ${sell?'Sell something to make room.':'Your guests buy from it, or make it bigger.'}</p><button class="go" data-open="${sell?'shop':'upgrades'}"${sell?' data-sell':''}>${sell?'To the shop':'To upgrades'}</button>`);
+  if(full.length)setHtml($('fullNote'),`<p><b>Your ${andList(full.map(s=>STORES[s].name.toLowerCase()))} ${full.length===1?'is':'are'} full.</b> ${sell?'Sell something to make room.':'Use something, or make it bigger.'}</p><button class="go" data-open="${sell?'shop':'upgrades'}"${sell?' data-sell':''}>${sell?'To the shop':'To upgrades'}</button>`);
 }
 
 /* ---------- SKILL SCREEN ---------- */
@@ -145,13 +145,11 @@ function showPerks(){                      // what this skill gives to the other
     +`<li><span>Stars</span><span>Make a recipe ${andList(STARS.map(fmt))} times to earn its stars. Each star makes it ${pct(STAR_SPEED)} faster. ${STAR_SAVE.from} stars give ${pct(STAR_SAVE.chance)} chance ${gathers(skillOf(tab).actions[0])&&tab!=='brewing'?'of double':'to keep the ingredients'}, ${STAR_DOUBLE.from} stars ${pct(STAR_DOUBLE.chance)} chance of double.</span></li>`);
 }
 function storeNote(s,used){                // the small line in the card of a store
-  if(s==='rack')return '';
   if(s==='hides'&&tab==='crafting')return used<storeMax(s)?'':'Full. Make something, or sell hides in the shop.';
   if(s==='hides'||s==='essence')return used<storeMax(s)?'':`Full. You leave ${s} behind, but you still learn.`;
   if(s==='weapons')return used<storeMax(s)?'':'Full. Adventurers buy from it, or sell the spare ones in the shop.';
-  if(s==='cellar'||s==='kitchen')return used>=storeMax(s)?STORES[s].items.some(k=>S.keep[k]&&S.items[k])?'Full. Guests do not buy what you keep, so make it bigger or stop keeping something.':'Full. Use or sell something, or make it bigger.':'';
+  if(s==='cellar'||s==='kitchen')return used>=storeMax(s)?'Full. Sell something in the shop, or make it bigger.':'';
   if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?`Full. The grocer's boy buys what you gather extra, but you only get ${pct(FULL_XP)} of the xp. Use or sell something, or make it bigger.`:`Full. You only get ${pct(PRACTICE_XP)} of the xp. Use or sell something, or make it bigger.`;
-  if(S.dirty&&!used)return `${S.dirty===1?'1 glass is':fmt(S.dirty)+' glasses are'} dirty. Fetch water, or nobody can drink.`;
   return '';
 }
 function showStores(){                     // on the screen of a skill, and in the stock

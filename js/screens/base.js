@@ -52,7 +52,7 @@ const isSkill = id=>!TAB_NAMES[id];
 const tooEarly = id=>!!UNLOCKS[id]&&!open(id)&&id!==nextUnlock();
 const inMenu = id=>!tooEarly(id)&&(!TAB_NEEDS[id]||TAB_NEEDS[id]());
 
-const fullStores = ()=>Object.keys(STORES).filter(s=>s!=='basin'&&s!=='rack'&&storeFull(s));
+const fullStores = ()=>Object.keys(STORES).filter(s=>s!=='basin'&&storeFull(s));
 const storesToGrow = ()=>fullStores().filter(s=>nextSize(s)&&S.gold>=nextSize(s).cost);
 const ordersReady = ()=>S.orders.filter(orderDone).length;
 // A dot in the menu: something is waiting for you there
@@ -103,11 +103,11 @@ $('introP').innerHTML = icon('firewood')+icon('berries')+icon('kettle');
 
 /* ---------- NEXT GOAL, ABOVE THE SCREEN ---------- */
 function goalText(){
-  const next = nextUnlock(), {kettle,glass,axe,barrel,oldPan} = SHOP;
+  const next = nextUnlock(), {kettle,axe,barrel,oldPan} = SHOP;
   if(open('brewing')&&!currentTool('kettle'))return `You have no kettle. Buy one in the shop for ${kettle.price} gold.`;
   if(open('brewing')&&!currentTool('bucket'))return `Buy a small bucket in the shop for ${SHOP.smallBucket.price} gold, so you can fetch water for your beer.`;
-  if(open('brewing')&&S.dirty&&!S.items.water)return 'Your glasses are dirty and the basin is empty. Fetch water under Brewing.';
-  if(open('brewing')&&!S.glasses)return `Buy glasses in the shop for ${glass.price} gold each, or nobody can drink.`;
+  const serve = !totalServed()&&Object.keys(S.items).find(k=>S.items[k]&&ITEMS[k]?.price);
+  if(serve)return `You have ${ITEMS[serve].name.toLowerCase()}. Sell it in the shop, for ${priceOf(serve)} gold each.`;
   const order = S.orders.find(orderDone);
   if(order)return `The order of ${ITEMS[order.item].name.toLowerCase()} is ready. Hand it over under Quests.`;
   const done = openQuests().find(questDone);
@@ -118,7 +118,7 @@ function goalText(){
   if(next==='cooking')return S.gold<oldPan.price
     ?`Next goal: save ${oldPan.price} gold for an old pan, so you can cook.`
     :'You have enough gold! Buy the old pan in the shop and start cooking.';
-  const full = Object.keys(STORES).find(s=>s!=='basin'&&s!=='rack'&&storeFull(s)&&nextSize(s)&&S.gold>=nextSize(s).cost);
+  const full = Object.keys(STORES).find(s=>s!=='basin'&&storeFull(s)&&nextSize(s)&&S.gold>=nextSize(s).cost);
   if(full&&open('brewing'))return `Your ${STORES[full].name.toLowerCase()} is full. You have enough gold for a bigger one.`;
   if(open('smithing')&&!S.made.ironBar)return currentTool('pickaxe')
     ?'Next goal: mine coal and iron ore in the cave and smelt your first iron bar.'
@@ -213,7 +213,7 @@ function handleEvents(ev){                 // tell what just happened
   for(const id in ev.levels)log(`Level ${ev.levels[id]} in ${skillName(id)}!`);
   if(ev.lastSold){
     const k = ev.lastSold, name = ITEMS[k].name.toLowerCase();
-    log(`${ITEMS[k].adventurerPrice?`An adventurer buys ${aName(name)}`:`A guest buys ${name}`} for ${paidFor(k)} gold.`);
+    log(`An adventurer buys ${aName(name)} for ${paidFor(k)} gold.`);
     if(!document.hidden)flash('goldUp','+'+fmt(ev.gold||paidFor(k)));
   }
   for(const k in ev.arrived)log(`A ${HEROES[k].name.toLowerCase()} stays at the bar and wants to join an expedition.`);
@@ -265,7 +265,7 @@ function welcomeBack({ev,sec,capped}){
   const r = [];
   for(const k in ev.made)if(ev.made[k])r.push(`${fmt(ev.made[k])}× ${(ITEMS[k]||GEAR[k]).name.toLowerCase()} gained`);
   for(const k of new Set(ev.better.filter(k=>ITEMS[k].quality==='Master')))r.push(`You made ${aName(ITEMS[k].name.toLowerCase())}!`);
-  if(ev.sold)r.push(`${fmt(ev.sold)} guests served: ${fmt(ev.gold)} gold earned`);
+  if(ev.sold)r.push(`${fmt(ev.sold)} ${ev.sold===1?'piece':'pieces'} sold to adventurers: ${fmt(ev.gold)} gold earned`);
   if(ev.fightGold)r.push(`You won ${fmt(ev.fightGold)} gold in fights`);
   if(ev.toolGold)r.push(`Your tools turned up ${fmt(ev.toolGold)} gold`);
   if(ev.tricks.moonstoneRod)r.push(`${fmt(ev.tricks.moonstoneRod)}× five fish at once`);

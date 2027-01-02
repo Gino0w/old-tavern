@@ -44,8 +44,7 @@ function packHtml(party,next=false){       // what they eat and drink on the way
   };
   const drinks = row('drink'), dishes = row('dish'), buttons = drinks+dishes, title = next?'Food and drink for your next party':'3. Food and drink', short = next?[]:Object.values(S.pack).filter(k=>(S.items[k]||0)<Math.max(1,n));
   return (buttons?`<h2>${title}</h2><div class="tiles pack" role="group" aria-label="${title}">${buttons}</div>`:`<h2>${title}</h2>`)+(drinks?'':none('drink'))+(dishes?'':none('dish'))
-    +(!buttons?'':`<p class="hint">${short.length?`Not enough ${andList(short.map(k=>ITEMS[k].name.toLowerCase()))} for everybody, so they go without.`:next?'The party in the cave keeps what it took along. What you choose here is for the next one.':'One drink and one dish for everybody, every time you send a party. Guests leave enough for one trip. To save up for more, keep it all.'}</p>`)
-    +Object.values(S.pack).map(k=>`<button class="plain" data-keep="${k}" aria-pressed="${!!S.keep[k]}">${S.keep[k]?'✓ Keeping':'Keep'} all ${ITEMS[k].name.toLowerCase()}${S.keep[k]?'. Tap to sell it again':''}</button>`).join(' ');
+    +(!buttons?'':`<p class="hint">${short.length?`Not enough ${andList(short.map(k=>ITEMS[k].name.toLowerCase()))} for everybody, so they go without.`:next?'The party in the cave keeps what it took along. What you choose here is for the next one.':'One drink and one dish for everybody, every time you send a party. Keep enough in stock, and do not sell them all.'}</p>`);
 }
 function placesHtml(){                     // where you can go
   return `<h2>1. Where to?</h2><div class="places">${Object.entries(DUNGEONS).map(([id,d])=>{
@@ -104,7 +103,7 @@ function showExpedition(){
     row.classList.toggle('last',!waiting);
     setHtml(row.querySelector('.lvBox'),label('Reputation '+h.reputation,known));
     setText(row.querySelector('.st'),known
-      ?waiting?`${h.text} Power ${m.power} · health ${m.health} · ${waiting} waiting`:S.keep[h.drink]?`Nobody new comes while you keep ${drinkName(k)}.`:`Next one after ${drinksToGo(k)} more ${drinkName(k)} sold.`
+      ?waiting?`${h.text} Power ${m.power} · health ${m.health} · ${waiting} waiting`:`Next one after ${drinksToGo(k)} more ${drinkName(k)} sold.`
       :`Drinks ${drinkName(k)}.`);
     setText(b.lastChild,known?`${fmt(h.wage)} gold`:'Not here yet');
     b.disabled = !known||!waiting||S.gold<h.wage||!!S.run||S.party.length>=partySize();

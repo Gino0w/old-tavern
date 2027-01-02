@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Ember &amp; Ale Idle</title>
-<meta name="claude:search" content="An idle game in the style of Melvor Idle. You chop wood, forage, fish, mine, brew beer, cook, smith and craft, and guests buy it in an old village tavern. You level your own adventurer, go on expeditions of ten minutes to eight hours and find basic, rare, super rare and legendary gear. Places unlock step by step and progress continues offline. Shows painted items and scenes on wooden menus. The menu slides in from the left.">
+<meta name="claude:search" content="An idle game in the style of Melvor Idle. You chop wood, forage, fish, mine, brew beer, cook, smith and craft, and sell it in an old village tavern. You level your own adventurer, go on expeditions of ten minutes to eight hours and find basic, rare, super rare and legendary gear. Places unlock step by step and progress continues offline. Shows painted items and scenes on wooden menus. The menu slides in from the left.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="css/fonts.css?v=2.3.3">
 <link rel="stylesheet" href="css/style.css?v=2.3.3">
@@ -54,13 +54,13 @@
 
 <dialog id="intro" aria-labelledby="introT"><div class="top" id="introP"></div><div class="txt"><h2 id="introT">Welcome to Ember &amp; Ale</h2>
 <p>The door sticks, but finally gives way. Inside, it smells of dust and stale beer. Nobody has raised a glass here in years.</p>
-<p>The bar is still standing, but everything else is gone. No kettle, no barrel, not even a glass.</p>
+<p>The bar is still standing, but everything else is gone. No kettle, no barrel, not even a pan.</p>
 <p>The forest starts right behind the tavern. A pile of wood would at least get the hearth burning again.</p>
 <p>The rest will follow. One step at a time.</p>
 <button class="go" id="introOk">Head into the forest</button></div></dialog>
 <dialog id="news" aria-labelledby="newsT"><div id="newsA"></div><h2 id="newsT"></h2><p id="newsP" style="margin:12px 0 18px"></p><button class="go" id="newsOk">Nice</button></dialog>
 <dialog id="item" aria-labelledby="itemT"><div id="itemA"></div><h2 id="itemT"></h2><p id="itemP"></p>
-<button class="plain" id="itemKeep"></button><p class="hint" id="itemKeepP"></p><button class="plain" id="itemSell">Sell it in the shop</button><button class="go" id="itemOk">Close</button></dialog>
+<button class="plain" id="itemSell">Sell it in the shop</button><button class="go" id="itemOk">Close</button></dialog>
 <dialog id="me" aria-labelledby="meT"><h2 id="meT" tabindex="-1" autofocus>Who runs this tavern?</h2><div class="portrait" id="mePic"><img src="img/man.webp" alt=""></div>
 <label for="meName">Name</label><input id="meName" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your name in the game">
 <p id="meMsg" role="status"></p>
