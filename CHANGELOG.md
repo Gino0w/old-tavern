@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3 (2 January 2027)
+
+- **A new skill, Crafting:** from combat level 10 you can turn hides and spider silk into something to wear. There are ten recipes, four robes and six cloaks, up to a cloak of dragon hide.
+- **Cloaks:** a fourth thing to wear. A cloak gives you more luck, so an expedition turns up something rare more often.
+- **Make your own robes:** besides buying them from the grocer. Adventurers buy the robes and cloaks you do not wear.
+- **Five perks for Crafting:** quicker smithing and mining, more guests, a bigger yield outdoors, better prices, and at level 99 everything 10% faster.
+
 ## 2.2 (2 January 2027)
 
 - **A new look:** every item, monster, skill and place has a painted picture, and the screens are quieter, with less text and fewer boxes. On a computer the menu always stays on the left. On a phone you open it with the button at the top, and the Tavern, your skills and the shop are always at the bottom.
