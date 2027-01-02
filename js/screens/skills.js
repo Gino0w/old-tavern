@@ -104,7 +104,7 @@ function lootLine(id){                     // the rare loot of a monster you do 
 function actionButton(a){
   if(a.later)return 'Later';
   if(level(a.skill.id)<a.lvl)return 'Level '+a.lvl;
-  if(missingTool(a))return 'Get '+a.requires;
+  if(missingTool(a))return 'Get '+(a.requires==='basket'?lowerFirst(GEAR[toolFor(a)].name).split(' ').at(-1):a.requires);      // every foraging tool is something else
   if(isFull(a))return 'Full';
   return S.active===a.id?'Active':'Start';
 }

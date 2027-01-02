@@ -29,7 +29,7 @@ function fresh(change={}){                 // a new game to test with
   return S;
 }
 function everythingOpen(l=99){             // all places open, all tools, and this level in every skill
-  fresh({gold:0,kettle:1,oldPan:1,barrel:1,axe:1,pickaxe:1,rod:1,smallBucket:1});
+  fresh({gold:0,kettle:1,oldPan:1,barrel:1,axe:1,basket:1,pickaxe:1,rod:1,smallBucket:1});
   for(const k in UNLOCKS)S.unlocked[k] = true;
   for(const k of SKILLS)S.xp[k.id] = xpFor(l);
   for(const o of S.orders)o.wait = 1e9;    // no orders, unless a test wants them
@@ -617,14 +617,14 @@ test('Every tree, ore and fish needs its own tool, and a better one is fine too'
     same(stopReason(a),`you need ${aTool(a.tool)}`,'The reason');
     for(const k of g.slice(0,i+1)){giveTool(k); check(canMake(a),`${a.name} with ${GEAR[k].name}`)}
   }
-  for(const s of ['chopping','fishing','mining']){const list = skillOf(s).actions.filter(a=>a.tool).map(a=>a.tool); same(new Set(list).size,list.length,`Different tools in ${s}`)}
+  for(const s of ['chopping','foraging','fishing','mining']){const list = skillOf(s).actions.filter(a=>a.tool).map(a=>a.tool); same(new Set(list).size,list.length,`Different tools in ${s}`)}
 });
 test('A better tool is always faster and costs more, and you can buy it when you need it',()=>{
   for(const g in TOOL_GROUPS)TOOL_GROUPS[g].forEach((k,i,all)=>{
     if(!i)return;
     const better = all[i-1];
     check(SHOP[k].price<SHOP[better].price,`${better} is not more expensive than ${k}`); check((SHOP[k].lvl||0)<SHOP[better].lvl||g==='bucket',`${better} does not need a higher level than ${k}`);
-    if(g!=='bucket')check((SHOP[k].fast||0)<SHOP[better].fast,`${k} is as fast as ${better}`);
+    if(g!=='bucket')check(g==='basket'?(SHOP[k].fast||0)<=SHOP[better].fast:(SHOP[k].fast||0)<SHOP[better].fast,`${k} is as fast as ${better}`);
   });
   for(const a of tooled)same([SHOP[a.tool].skill,SHOP[a.tool].lvl],[a.skill.id,a.lvl],`The level for ${a.tool}`);
   same(ACTIONS.filter(a=>SHOP[outOf(a)]).map(a=>a.id),[],'Tools you can still smith');
@@ -673,18 +673,32 @@ test('An old save gets the tool for everything it could do, only once',()=>{
   for(const v in OLD_SAVES){S = restore(copy(OLD_SAVES[v])); for(const a of tooled)if(OLD_SAVES[v][a.requires]>0&&level(a.skill.id)>=a.lvl)check(!missingTool(a),`${a.name} in ${v}`)}
 });
 
+test('A save from before foraging had tools keeps everything it could pick, for free and only once',()=>{
+  const at = (l,more={})=>{S = restore(copy({v:2,pace:PACE,ownTools:true,gold:50,xp:{foraging:xpFor(l)},...more})); return currentTool('basket')};
+  same([at(1),at(5),at(9),at(10),at(34),at(50),at(99)],[undefined,'basket','basket','sickle','fruitPicker','beeSmoker','silverTweezers'],'By level'); same(S.gold,50,'It is free');
+  same(at(40,{active:'truffles'}),'truffleHound','While you pick truffles'); check(S.active==='truffles'&&canMake(ACT.truffles),'You can not go on');
+  const again = copy(S); again.xp.foraging = xpFor(80); S = restore(again); same(currentTool('basket'),'truffleHound','Not a second time');
+  S = restore(copy({v:2,pace:PACE,ownTools:true,basket:0,xp:{foraging:xpFor(30)}})); same(currentTool('basket'),undefined,'A new save without a basket');
+  for(const v in OLD_SAVES){S = restore(copy(OLD_SAVES[v])); for(const a of skillOf('foraging').actions)if(level('foraging')>=a.lvl)check(!missingTool(a),`${a.name} in ${v}`)}
+});
+test('Your garden needs no foraging tools',()=>{
+  everythingOpen(70); S.basket = 0; S.gold = 1e5; S.garden[0].crop = null; check(plant(S.garden[0],'saffron'),'No saffron in the garden'); check(missingTool(ACT.saffron),'And you can pick it in the forest');
+});
 const many = (id,n,setup)=>{                // does something n times with plenty of room, and adds up what you got
   const ev = newEvents();
-  for(let i=0;i<n;i++){for(const s of ['wood','forge','fish'])for(const k of STORES[s].items)S.items[k] = 0; setup?.(); makeOnce(ACT[id],ev)}
+  for(let i=0;i<n;i++){for(const s of ['wood','forge','fish','pantry'])for(const k of STORES[s].items)S.items[k] = 0; setup?.(); makeOnce(ACT[id],ev)}
   return ev;
 };
 test('Every good axe, pickaxe and rod has its own extra, and it does what it says',()=>{
   for(const g of ['axe','pickaxe','rod'])for(const k of TOOL_GROUPS[g])same(!!TOOL_EXTRAS[k],GEAR[k].fast>=.5,`An extra for ${k}`);
+  for(const k of TOOL_GROUPS.basket)same(!!TOOL_EXTRAS[k],SHOP[k].lvl>=25,`An extra for ${k}`);
   const n = 8000, at = (k,l=99)=>{everythingOpen(l); S.claimed = {}; giveTool(k)};
   at('silversteelAxe'); let ev = many('birch',n); near(ev.made.firewood,n/2,.1,'Kindling'); near(ev.made.coal,n/2,.1,'Charcoal'); same(ev.toolGold,0,'No gold yet');
   at('moonstoneAxe'); const gold = S.gold; ev = many('birch',n); near(ev.toolGold,n*5,.2,'Hollow trees'); same(S.gold-gold,ev.toolGold,'It is in your purse');
   at('silversteelPickaxe'); ev = many('coal',100); same([ev.toolGold,ev.made.moonstone],[300,undefined],'Gold dust, and no gems yet');
   at('gildedPickaxe'); ev = many('coal',n); near(ev.made.moonstone,n/40,.2,'Hidden gems');
+  at('truffleHound'); ev = many('apples',n); near(ev.made.berries,n/2,.1,'Windfall'); near(ev.made.mushrooms,n,.1,'Good nose');
+  at('beeSmoker'); const found = many('apples',n).made.apples; giveTool('silverTweezers'); near(many('apples',n).made.apples/found,1.1,.04,'Steady hand');
   at('gildedRod'); ev = many('roach',n); near(ev.toolGold,n*.95*150/40,.25,'Purses');
   at('gildedRod'); const before = many('roach',n).made.roach; giveTool('moonstoneRod'); near(many('roach',n).made.roach/before,1.1,.04,'Full nets');
 });

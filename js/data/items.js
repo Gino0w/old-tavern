@@ -81,15 +81,15 @@ const ITEMS = {
   wine:        {name:'Wine',            icon:['wine','#7b2a52'],price:150,drink:1},
   cider:       {name:'Apple cider',      icon:['mug','#e0a83c'], price:210,drink:1},
   port:        {name:'Village port',       icon:['wine','#4d1530'],price:450,drink:1},
-  mead:        {name:'Mead',            icon:['mug','#f0c04a'], price:370,drink:1},
-  goldenAle:   {name:'Golden ale',      icon:['mug','#ffe08a'], price:470,drink:1},
+  mead:        {name:'Mead',            icon:['mug','#f0c04a'], price:335,drink:1},
+  goldenAle:   {name:'Golden ale',      icon:['mug','#ffe08a'], price:440,drink:1},
   roastedMushrooms:  {name:'Roasted mushrooms',icon:['mushroom','#b06b3f'],price:12},
   mushroomSoup:        {name:'Mushroom soup',  icon:['bowl','#d8b48a'], price:22},
   herbSoup: {name:'Herb soup',     icon:['bowl','#8fae5e'], price:40},
   applePie:       {name:'Apple pie',      icon:['applePie','#d99a4e'],price:108},
   truffleDish:     {name:'Truffle dish',  icon:['bowl','#7a5548'], price:125},
-  honeyCake:       {name:'Honey cake',    icon:['applePie','#f0aa3e'],price:175},
-  saffronStew:     {name:'Saffron stew',  icon:['bowl','#f0c04a'], price:210},
+  honeyCake:       {name:'Honey cake',    icon:['applePie','#f0aa3e'],price:160},
+  saffronStew:     {name:'Saffron stew',  icon:['bowl','#f0c04a'], price:195},
   grilledPerch:    {name:'Grilled perch', icon:['fishDish','#c9a04e'],price:32},
   fishSoup:        {name:'Fish soup',     icon:['bowl','#e8a878'], price:72},
   smokedEel:       {name:'Smoked eel',    icon:['fishDish','#7a5a48'],price:100},
@@ -174,6 +174,7 @@ const SHOP = {                 // what the grocer sells
   barrel:  {name:'Old barrel',   price:300,text:'For wine and port.',unlock:'brewing'},
   axe:  {name:'Old axe',price:25,text:'For birch. Firewood needs no axe.'},
   pickaxe:  {name:'Old pickaxe',price:40,text:'For coal and iron ore.',unlock:'mining'},
+  basket:  {name:'Old basket',price:25,text:'For mushrooms. Berries need no basket.'},
   rod:  {name:'Old fishing rod',price:35,text:'For roach.',unlock:'fishing'},
   // the better ones. skill and lvl = what you need to be able to use it. You buy them one after the other, see canBuy() in engine.js. fast:.25 = 25% faster
   ironAxe:           {name:'Iron axe',               price:75,    skill:'chopping',lvl:10,fast:.25,text:'For pine. 25% faster chopping of trees'},
@@ -192,6 +193,12 @@ const SHOP = {                 // what the grocer sells
   silversteelRod:    {name:'Silversteel fishing rod',price:12000, skill:'fishing', lvl:40,fast:.55,text:'For pike. 55% faster fishing',unlock:'fishing'},
   gildedRod:         {name:'Gilded fishing rod',     price:45000, skill:'fishing', lvl:55,fast:.6, text:'For salmon. 60% faster fishing',unlock:'fishing'},
   moonstoneRod:      {name:'Moonstone fishing rod',  price:300000,skill:'fishing', lvl:75,fast:.65,text:'For sturgeon. 65% faster fishing',unlock:'fishing'},
+  sickle:            {name:'Sickle',                 price:75,    skill:'foraging',lvl:10,fast:.05,text:'For herbs. 5% faster foraging, except for berries'},
+  grapeShears:       {name:'Grape shears',           price:250,   skill:'foraging',lvl:15,fast:.1, text:'For wild grapes. 10% faster foraging, except for berries'},
+  fruitPicker:       {name:'Fruit picker',           price:2000,  skill:'foraging',lvl:25,fast:.15,text:'For wild apples. 15% faster foraging, except for berries'},
+  truffleHound:      {name:'Truffle hound',          price:8000,  skill:'foraging',lvl:35,fast:.15,text:'For truffles. 15% faster foraging, except for berries'},
+  beeSmoker:         {name:'Bee smoker',             price:35000, skill:'foraging',lvl:50,fast:.2, text:'For wild honey. 20% faster foraging, except for berries'},
+  silverTweezers:    {name:'Silver tweezers',        price:150000,skill:'foraging',lvl:65,fast:.2, text:'For saffron. 20% faster foraging, except for berries'},
   pan:               {name:'Iron pan',               price:200,   skill:'cooking', lvl:10,fast:.25,text:'25% faster cooking',unlock:'cooking'},
   steelPan:          {name:'Steel pan',              price:10000, skill:'cooking', lvl:35,fast:.5, text:'50% faster cooking',unlock:'cooking'},
   ironKettle:        {name:'Iron kettle',            price:200,   skill:'brewing', lvl:10,fast:.25,text:'25% faster brewing of beer, cider and mead',unlock:'brewing'},
@@ -210,12 +217,16 @@ const TOOL_EXTRAS = {
   steelPickaxe:      {name:'Pure ore',   text:'5% more chance to keep your ingredients with smithing',power:{save:{smithing:.05}}},
   silversteelPickaxe:{name:'Gold dust',  text:'3 gold every time you mine something',chance:1,gold:3},
   gildedPickaxe:     {name:'Hidden gem', text:'1 in 40 times you also find a moonstone',chance:1/40,out:{moonstone:1},tell:'You found a moonstone between the rocks!'},
+  fruitPicker:       {name:'Windfall',   text:'1 in 4 times you also find 2 berries',chance:1/4,out:{berries:2}},
+  truffleHound:      {name:'Good nose',  text:'1 in 4 times you also find 4 mushrooms',chance:1/4,out:{mushrooms:4}},
+  beeSmoker:         {name:'Calm bees',  text:'10% more chance of a double find',power:{double:{foraging:.1}}},
+  silverTweezers:    {name:'Steady hand',text:'1 in 40 times you find five at once',chance:1/40,times:5,tell:'You found five at once!'},
   steelRod:          {name:'Heavy line', text:'Half as much rubbish',rubbish:.5},
   silversteelRod:    {name:'Two hooks',  text:'10% more chance of a double catch',power:{double:{fishing:.1}}},
   gildedRod:         {name:'Lost purse', text:'1 in 40 catches comes with a purse of 150 gold',chance:1/40,gold:150,tell:'You pulled up a purse with 150 gold!'},
   moonstoneRod:      {name:'Full net',   text:'1 in 40 catches is five fish at once',chance:1/40,times:5,tell:'Five fish at once!'}
 };
-const TOOL_GROUPS = {kettle:['steelKettle','ironKettle','kettle'],barrel:['barrel'],axe:['moonstoneAxe','gildedAxe','silversteelAxe','steelAxe','reinforcedAxe','ironAxe','axe'],pickaxe:['gildedPickaxe','silversteelPickaxe','steelPickaxe','ironPickaxe','pickaxe'],pan:['steelPan','pan','oldPan'],rod:['moonstoneRod','gildedRod','silversteelRod','steelRod','reinforcedRod','ironRod','rod'],bucket:['ironBucket','bigBucket','smallBucket']};  // best one first
+const TOOL_GROUPS = {kettle:['steelKettle','ironKettle','kettle'],barrel:['barrel'],axe:['moonstoneAxe','gildedAxe','silversteelAxe','steelAxe','reinforcedAxe','ironAxe','axe'],basket:['silverTweezers','beeSmoker','truffleHound','fruitPicker','grapeShears','sickle','basket'],pickaxe:['gildedPickaxe','silversteelPickaxe','steelPickaxe','ironPickaxe','pickaxe'],pan:['steelPan','pan','oldPan'],rod:['moonstoneRod','gildedRod','silversteelRod','steelRod','reinforcedRod','ironRod','rod'],bucket:['ironBucket','bigBucket','smallBucket']};  // best one first
 // BURN: how much wood one log counts for in a recipe. What is left of the fire is for the next time
 const BURN = {firewood:1,birchLogs:1.25,pineLogs:1.5,oakLogs:1.75,walnutLogs:2,chestnutLogs:2.5,yewLogs:3,ancientLogs:4};
 // STORES: every kind of item has its own store, which holds a total for all its items together. Each one is upgraded on its own.

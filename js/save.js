@@ -39,7 +39,7 @@ function firstGame(){                      // a new game, or a filled tavern in 
   for(const k of STORES.hides.items)s.items[k] = 30;         // to try Crafting at once
   s.items.silverBar = s.items.steelBar = 30;                 // to smith weapons and armour at once
   s.party = [{kind:'me'}]; s.along = true;
-  return {...s,intro:true,gold:20000,kettle:1,pan:1,steelAxe:1,steelRod:1,steelPickaxe:1};
+  return {...s,intro:true,gold:20000,kettle:1,pan:1,steelAxe:1,steelRod:1,steelPickaxe:1,fruitPicker:1};
 }
 
 /* ---------- CHECKING ---------- */
@@ -112,6 +112,10 @@ function restore(d){                       // turns any save into a valid one
     if(!TOOL_GROUPS[g].some(k=>s[k]))continue;
     const best = ACTIONS.filter(a=>a.requires===g&&a.tool&&(levelFor(s.xp[a.skill.id],xpFor)>=a.lvl||d.done?.[a.id]>0)).map(a=>TOOL_GROUPS[g].indexOf(a.tool));
     if(best.length&&!TOOL_GROUPS[g].slice(0,Math.min(...best)+1).some(k=>s[k]))s[TOOL_GROUPS[g][Math.min(...best)]] = 1;
+  }
+  if(d.basket===undefined){                                 // from before foraging had tools: everybody could do without, so you get what you need for free
+    const can = skillOf('foraging').actions.filter(a=>a.requires&&(levelFor(s.xp.foraging,xpFor)>=a.lvl||d.done?.[a.id]>0)).map(a=>TOOL_GROUPS.basket.indexOf(toolFor(a)));
+    if(can.length)s[TOOL_GROUPS.basket[Math.min(...can)]] = 1;
   }
   for(const k in SPARE_TOOLS)s.gold += whole(d.items?.[k])*SPARE_TOOLS[k];
   s.gold += STORE_SIZE.slice(1,1+whole(d.store?.tools)).reduce((n,x)=>n+x.cost,0);

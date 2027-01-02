@@ -38,7 +38,7 @@ function startPage(){
 }
 const SKILL_TEXT = {
   chopping:()=>'Firewood needs no tool. Every real tree needs its own axe. A better axe also cuts everything before it. Better logs sell for more, and also burn longer: one log of ancient oak lasts as long as '+BURN.ancientLogs+' pieces of firewood.',
-  foraging:()=>'You need no tools. What you find goes into drinks and food.',
+  foraging:()=>'Berries need no tool. Everything else you find needs its own, from an old basket for mushrooms to silver tweezers for saffron. A better one also finds everything before it. What you find goes into drinks and food. In your garden you need no tools.',
   fishing:()=>`Every fish needs its own rod, and a better rod also catches everything before it. The fish go into dishes. Now and then you pull up rubbish instead of a fish: driftwood that you can burn, scrap iron for the smith or an old boot to sell. You start with a ${pct(RUBBISH_CHANCE.start)} chance of rubbish, and it gets smaller with every level, down to ${pct(RUBBISH_CHANCE.min)}.`,
   mining:()=>'Coal and iron ore only need the old pickaxe from the shop. Everything else asks for a better one. The smith uses what you find.',
   brewing:()=>`You need a kettle for beer and cider, and a barrel for wine and port. A bigger hearth makes 1 more drink per brew. It costs ${HEARTH_COST.map(num).join(' gold, and then ')} gold. How much water you fetch depends on your bucket.`,
@@ -137,7 +137,7 @@ function itemsPage(){
   return '<p>Everything you can have in stock.</p>'+table(['Item','*Comes from','Store','Sells for','*Used for'],rows);
 }
 function toolsPage(){
-  const rows = ['kettle','bucket','pan','axe','pickaxe','rod','barrel'].flatMap(group).map(k=>{
+  const rows = ['kettle','bucket','pan','axe','basket','pickaxe','rod','barrel'].flatMap(group).map(k=>{
     return {id:'tool-'+k,cells:[named(icon(k),nameOf(k)),`${num(SHOP[k].price)} gold`,SHOP[k].lvl?`${skillOf(SHOP[k].skill).name} level ${SHOP[k].lvl}`:'',GEAR[k].text+(TOOL_EXTRAS[k]?`. <b>${TOOL_EXTRAS[k].name}:</b> ${lower(TOOL_EXTRAS[k].text[0])+TOOL_EXTRAS[k].text.slice(1)}`:'')]};
   });
   return '<p>Tools never break and you need only one of each. You buy them in the shop, under Skill upgrades: every one only once, one after the other. For a better one you need enough gold and the right level. You always use the best one you have.</p><p>From steel on, an axe, pickaxe or fishing rod also does something extra. You keep that when you buy a better one. It also works while you are away, but not when your store is full.</p>'+table(['Tool','Price','You need','*What it does'],rows);

@@ -9,8 +9,9 @@ const SHEET_AT = Object.fromEntries(SHEET.names.map((n,i)=>[n,`${+(i%SHEET.wide/
 // Smaller sheets, for what came later: name of the file, how many in a row, and what is on it
 const CRAFTED = ['patchworkCloak','silkCloak','hideCloak','trollCloak','shadowCloak','dragonCloak','ui-crafting'];
 const TOOLS = ['reinforcedAxe','silversteelAxe','gildedAxe','moonstoneAxe','silversteelPickaxe','gildedPickaxe','reinforcedRod','silversteelRod','gildedRod','moonstoneRod'];
+const FORAGING = ['basket','sickle','grapeShears','fruitPicker','truffleHound','beeSmoker','silverTweezers'];
 const HELMETS = ['ironHelmet','steelHelmet','silversteelHelmet','moonstoneHelmet'];
-const SMALL_SHEETS = [['crafted',4,CRAFTED],['tools',5,TOOLS],['helmets',2,HELMETS]];            // css/style.css knows which picture belongs to it. All have 2 rows
+const SMALL_SHEETS = [['crafted',4,CRAFTED],['tools',5,TOOLS],['helmets',2,HELMETS],['foraging',4,FORAGING]];            // css/style.css knows which picture belongs to it. All have 2 rows
 const painted = (name,more='')=>{
   const [file,wide,names] = SMALL_SHEETS.find(s=>s[2].includes(name))||[], i = names?.indexOf(name);
   return `<i class="ic sp${file?' '+file:''}${more}" style="background-position:${file?`${+(i%wide/(wide-1)*100).toFixed(3)}% ${i<wide?0:100}%`:SHEET_AT[name]}" aria-hidden="true"></i>`;

@@ -148,7 +148,7 @@ const hasTool = k=>{                       // you have this one, or a better one
 };
 const toolFor = a=>a.tool||a.requires&&TOOL_GROUPS[a.requires].at(-1);             // the simplest tool that will do
 const missingTool = a=>!!a.requires&&!hasTool(toolFor(a));
-const aTool = k=>{const t = GEAR[k].name.toLowerCase(); return (/^[aeiou]/.test(t)?'an ':'a ')+t};
+const aTool = k=>{const t = GEAR[k].name.toLowerCase(); return (/(shears|tweezers)$/.test(t)?'':/^[aeiou]/.test(t)?'an ':'a ')+t};
 const toolKinds = ()=>Object.keys(SHOP).filter(k=>SHOP[k].lvl&&hasTool(k)).length;      // how many better ones you have
 const toolBefore = k=>{                    // the tool you need to have before this one. Only for the better ones
   const group = SHOP[k].lvl&&Object.values(TOOL_GROUPS).find(g=>g.includes(k));

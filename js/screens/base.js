@@ -124,6 +124,7 @@ function goalText(){
     ?'Next goal: mine coal and iron ore in the cave and smelt your first iron bar.'
     :'Buy an old pickaxe in the shop so you can mine.';
   if(next==='mining'&&level('chopping')>=5&&!currentTool('axe'))return `Next goal: buy an old axe in the shop for ${axe.price} gold, so you can chop real trees.`;
+  if(open('cooking')&&level('foraging')>=5&&!currentTool('basket')&&S.gold>=SHOP.basket.price)return `Buy an old basket in the shop for ${SHOP.basket.price} gold, so you can pick mushrooms for the kitchen.`;
   if(open('fishing')&&!currentTool('rod')&&S.gold>=SHOP.rod.price)return `You can fish in the pond. Buy an old fishing rod in the shop for ${SHOP.rod.price} gold.`;
   const tool = Object.keys(SHOP).find(k=>SHOP[k].lvl&&canBuy(k)&&S.gold>=SHOP[k].price);
   if(tool)return `You can buy ${aTool(tool)} in the shop for ${fmt(SHOP[tool].price)} gold. ${GEAR[tool].text}.`;

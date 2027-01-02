@@ -107,6 +107,7 @@ to{opacity:0}}
 .locked .ic{filter:grayscale(1);opacity:.6}
 .sp.crafted{background-image:url(../img/crafting.webp);background-size:400% 200%}      /* the cloaks and the menu picture of Crafting, see CRAFTED in js/art.js */
 .sp.tools{background-image:url(../img/tools.webp);background-size:500% 200%}
+.sp.foraging{background-image:url(../img/foraging.webp);background-size:400% 200%}
 .sp.helmets{background-image:url(../img/helmets.webp);background-size:200% 200%}
 
 .worn-look{display:block;aspect-ratio:170/370;background:url(../img/wear.webp) 0 0/400% 200% no-repeat}

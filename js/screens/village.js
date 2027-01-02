@@ -12,7 +12,7 @@ function skillUpgrade(g){
   if(at<0&&!inReach(k))return '';
   const steps = `<span class="steps"><span aria-hidden="true">${kinds.map((x,i)=>`<i class="${i<=at?'on':''}"></i>`).join('')}</span>${at+1} of ${kinds.length}</span>`;
   const extra = TOOL_EXTRAS[k]?`<span><b>${TOOL_EXTRAS[k].name}:</b> ${lowerFirst(TOOL_EXTRAS[k].text)}</span>`:'';
-  return shopRow(`data-upgrade="${g}"`,icon(k),w.name,steps+(at<0||!next?'':`<span>Replaces your ${lowerFirst(SHOP[kinds[at]].name)}.</span>`)
+  return shopRow(`data-upgrade="${g}"`,icon(k),w.name,steps+(at<0||!next?'':`<span>${g==='basket'?'You keep':'Replaces'} your ${lowerFirst(SHOP[kinds[at]].name)}.</span>`)
     +(next&&w.lvl?`<span class="lvBox">${levelLabel(w.skill,w.lvl,`${skillOf(w.skill).name} level ${w.lvl}`)}</span>`:'')+`<span>${w.text}</span>`+extra,
     next?`<button class="go" data-buy="${k}"${S.gold<w.price||!canBuy(k)?' disabled':''}><span>Buy</span><small>${fmt(w.price)} gold</small></button>`:'<button class="go" disabled><span>✓ Bought</span><small>The best one</small></button>');
 }
