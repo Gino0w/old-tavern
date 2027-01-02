@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.5 (2 January 2027)
+
+- **You sell everything you make yourself:** adventurers no longer buy your weapons, helmets, armour, robes, cloaks and jewels while you are not looking. You sell them in the shop, under Sell, one kind at a time and for the full price. Your best ones are never for sale. A full weapon rack stops your work, so sell in time or make it bigger.
+- **New prices:** cooking paid far more than everything else, and brewing, smithing and crafting fell behind. Now they all pay about the same for your time. Most dishes sell for less, most drinks, weapons, armour, robes and cloaks for more. Gold rings and moonstone amulets went down a little.
+- **Better prices count for everything you make:** perks, quests, furniture and plans that gave you more for drinks and dishes now also work for what you make to wear.
+- **Baked pike** takes 3 pike instead of 2.
+
 ## 2.4 (2 January 2027)
 
 - **You sell your own drinks and dishes:** guests no longer buy by themselves. What you brew and cook waits in your stock until you sell it in the shop, under Sell, for the full price. It still counts for quests, and it still brings adventurers to the bar. While you are away nothing is sold, so a bigger cellar helps.
