@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.6 (2 January 2027)
+
+- **The whole game in balance:** the skills now pay much more alike for your time, whatever you like to do. Hides, essence and most fish sell for more. Many drinks, dishes, weapons, armour and cloaks from level 20 on sell for less, because they paid far more than everything else once you had good bonuses.
+- **A longer road after the start:** chopping, fishing, mining, brewing and cooking teach less from level 25 on, and Combat and Magic from level 30 on. Foraging teaches a little less from mushrooms on. The first levels are about as quick as before, and you keep every level you have.
+- **Foraging tools:** everything but berries now needs its own tool from the shop, from an old basket to silver tweezers, and the best ones do something extra. Your garden needs none.
+- **Better kettles, pans and a barrel:** a silver and a golden kettle, a silver and a golden pan, and an oak barrel. Herbal beer, mead, golden ale, village port, herb soup, the truffle dish, honey salmon and the sturgeon feast now need the right one.
+- **You already have what you need:** with a save from before, you get the tools for everything you could make or find, for free.
+- **Cheaper tools at the top:** the moonstone axe and the moonstone fishing rod cost 225,000 gold instead of 300,000.
+- **Bows:** make four of them with Crafting, from logs and spider silk. A sword is stronger, but a bow finds rare things in the cave more often.
+- **Arrows:** with a bow on, every fight of your own uses one and goes 10% to 25% faster. They have their own quiver. Without arrows you just fight on.
+- **Smithing and Crafting:** weapons and armour are now the best way to learn smithing, not rings and amulets. Better hides and cloth teach you much more crafting.
+- **Expeditions:** in the sunken crypt and the dragon's deep you learn less combat and magic, because you get that while you do something else. Your adventurer level goes as fast as before.
+- **The legend trail** fills a third faster everywhere, and even faster in the rat tunnels.
+- **The shop:** under Sell you find everything in the same order as in your stock, one part for every store, and you see how full each one is.
+- **The bar at the bottom of your phone:** Skills opens the list of all your skills, and Tavern shows a dot when a quest, an order or your garden is ready.
+
 ## 2.5 (2 January 2027)
 
 - **You sell everything you make yourself:** adventurers no longer buy your weapons, helmets, armour, robes, cloaks and jewels while you are not looking. You sell them in the shop, under Sell, one kind at a time and for the full price. Your best ones are never for sale. A full weapon rack stops your work, so sell in time or make it bigger.

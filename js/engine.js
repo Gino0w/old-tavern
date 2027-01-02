@@ -606,7 +606,7 @@ function finishFloor(ev){                  // one floor of the expedition is ove
   if(f%MEET_EVERY===0)meet(ev);
   look(w=>w.floor&&f>=w.floor,1,ev);
   if(me){                                   // only who goes along learns, and finds something to wear
-    gainXp(myStyle(),floorXp(f)*p.loot/2*(1+power('xp')),ev);
+    gainXp(myStyle(),floorXp(f)*p.learn*(1+power('xp')),ev);
     gainHeroXp(p.xp,ev);
     for(const x in p.odds)for(let i=0;i<p.kills;i++)if(Math.random()<dropChance(p.odds,x))findGear(r.place,ev,x);
     follow(floorTrail(r.place));

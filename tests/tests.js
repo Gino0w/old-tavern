@@ -756,6 +756,35 @@ test('Spare tools and the rack from the short time you could smith them become g
   same(restore(copy(S)).gold,S.gold,'Gold after loading again');
 });
 
+
+/* ---------- THE BALANCE OF THE WHOLE GAME ---------- */
+about('The balance of the whole game');
+const ready = l=>{everythingOpen(l); S.claimed = {}; for(const k in SHOP)if(!SHOP[k].lvl||SHOP[k].lvl<=l)S[k] = 1; forget()};      // the best tools for that level, no quests or plans
+const gathering = ['chopping','foraging','fishing','mining'];
+test('Gathering takes about 140 hours to 99, as quick as ever until 25, and a better tree, fish or ore always teaches more',()=>{
+  for(const id of gathering){
+    const list = ACTIONS.filter(a=>a.skill.id===id), rate = a=>xpOf(a)/duration(a); let h = 0, early = 0;
+    for(const l of [50,99]){ready(l); const open = list.filter(a=>a.lvl<=l&&a.lvl>=10); open.forEach((a,i)=>i&&check(a.xp/a.sec>open[i-1].xp/open[i-1].sec,`${a.name} teaches less than ${open[i-1].name}`))}
+    for(let l=1;l<99;l++){ready(l); h += (xpFor(l+1)-xpFor(l))/Math.max(...list.filter(a=>a.lvl<=l).map(rate))/3600; if(l===24)early = h}
+    near(h,142,.1,`${id} to 99`); check(early<.65,`${id} to 25 takes ${early.toFixed(2)} hours`);
+  }
+});
+test('No skill pays much more or less than the others, with the time for the ingredients counted in',()=>{
+  for(const l of [25,40,55,65,75]){
+    ready(l); const seen = {};
+    const secs = k=>seen[k]??=Math.min(...(k==='wood'?WOODS.map(w=>[makerOf(w),BURN[w]]):ACTIONS.filter(a=>a.out[k]).map(a=>[a,1])).filter(([a])=>a.id!=='meltScrap'&&level(a.skill.id)>=a.lvl).map(([a,n])=>whole1(a)/made(a)/n));
+    const made = a=>amountOf(a,outOf(a))*(1+doubleChance(a)/100)*(a.skill.id==='fishing'?1-rubbishChance():1)*(1+power('yield',a.skill.id));
+    const whole1 = a=>duration(a)+Object.entries(a.in).reduce((n,[k,x])=>n+x*secs(k),0)*(1-saveChance(a));
+    const pays = SKILLS.map(s=>[s.id,Math.max(...ACTIONS.filter(a=>a.skill===s&&a.lvl<=l&&!a.later&&!a.out.water&&a.id!=='meltScrap').map(a=>((a.gold||0)+made(a)*sellsFor(outOf(a)))/whole1(a)))]).sort((a,b)=>a[1]-b[1]);
+    const [least,most] = [pays[0],pays.at(-1)]; check(most[1]<least[1]*2.5,`At level ${l} ${most[0]} pays ${(most[1]/least[1]).toFixed(1)} times as much as ${least[0]}`);
+  }
+});
+test('An expedition teaches you less than a fifth of what you learn by fighting yourself, because you get it for free',()=>{
+  for(const [id,monster] of [['tunnels','giantSpiders'],['halls','wolves'],['crypt','caveTrolls'],['deep','dragonWhelps']]){
+    const p = DUNGEONS[id]; let xp = 0; for(let f=p.from;f<=p.to;f++)xp += floorXp(f)*p.learn;
+    const part = xp/((p.to-p.from+1)*p.sec)/(ACT[monster].xp/ACT[monster].sec); check(part>.03&&part<.2,`${p.name}: ${part.toFixed(2)}`);
+  }
+});
 /* ---------- ONE LONG GAME ---------- */
 about('One long game');
 function robot(hours){                     // plays by itself and writes down where it is every hour. Uses the rules, not the buttons
@@ -910,9 +939,9 @@ test('Combat and Magic take about 150 hours to 99, and a stronger monster or a h
     near(h,152,.03,id);
   }
 });
-test('Combat and Magic pay about as much as chopping with a steel axe, without tools',()=>{
+test('Combat and Magic pay more than plain chopping, because your axe and your plans never help a fight',()=>{
   for(const [id,tree] of [['caveTrolls','chestnut'],['stoneSkin','chestnut'],['dragonWhelps','ancientOak'],['starfall','ancientOak']]){
-    const part = goldAnHour(ACT[id])/(goldAnHour(ACT[tree])*1.5); check(part>.8&&part<1.4,`${id} pays ${part.toFixed(2)} times as much as ${tree}`);
+    const part = goldAnHour(ACT[id])/(goldAnHour(ACT[tree])*1.5); check(part>1.6&&part<2.4,`${id} pays ${part.toFixed(2)} times as much as ${tree}`);
   }
 });
 test('A well-prepared party can finish the crypt when it opens, and it is still dangerous',()=>{
@@ -1063,7 +1092,7 @@ test('What you wear stays until you sell it yourself, for the full price',()=>{
   everythingOpen(99); refused(()=>sellItem('sword',1),'Selling nothing'); Object.assign(S.items,{sword:10,steelSword:1,linenRobe:3,silverRobe:1});
   const gold = S.gold, before = copy(S.items); simulate(12*3600); same([S.gold,...['sword','steelSword','linenRobe','silverRobe'].map(k=>S.items[k])],[gold,10,1,3,1],'After 12 hours away');
   const p = sellsFor('sword'), r = sellsFor('linenRobe'); same([sellItem('sword',1),sellItem('sword',9),sellItem('linenRobe',2)],[p,9*p,2*r],'The answers'); same([S.gold-gold,S.items.sword,S.items.linenRobe,S.sold.sword],[10*p+2*r,0,1,10],'Gold and stock');
-  everythingOpen(5); same(sellsFor('sword'),ITEMS.sword.gearPrice,'Without a bonus'); S.claimed.everyCoin = true; forget(); same([sellsFor('sword'),sellsFor('cider'),sellsFor('ironBar')],[132,231,14],'With 10% more, and what you gather stays the same');
+  everythingOpen(5); same(sellsFor('sword'),ITEMS.sword.gearPrice,'Without a bonus'); S.claimed.everyCoin = true; forget(); same([sellsFor('sword'),sellsFor('cider'),sellsFor('ironBar')],[132,160,14],'With 10% more, and what you gather stays the same');
   refused(()=>sellItem('steelSword',1),'Selling your best sword'); refused(()=>sellItem('linenRobe',2),'More than you have');
   same([beforeSellingGear({unlocked:{smithing:true},adventurerIn:5}),beforeSellingGear(copy(S)),beforeSellingGear(null)],[true,false,false],'Who hears about it');
 });
@@ -1245,12 +1274,12 @@ test('Better materials teach you more crafting, with the fights and the logs cou
   let h = 0; for(let l=1;l<99;l++){at(l); h += (xpFor(l+1)-xpFor(l))/Math.max(...list.filter(a=>a.lvl<=l).map(rate))/3600}
   near(h,248,.05,'To 99');
 });
-test('A bow is a weapon for a fighter: one power less than the sword, but more luck in the cave',()=>{
-  for(const [bow,sword] of [['oakBow','sword'],['chestnutBow','steelSword'],['yewBow','silversteelSword'],['ancientBow','moonstoneBlade']])
-    same([WEAR[bow].power,WEAR[bow].lvl,WEAR[bow].skill,WEAR[bow].luck>0,WEAR[sword].luck],[WEAR[sword].power-1,WEAR[sword].lvl,'combat',true,undefined],bow);
+test('A bow is a weapon for a fighter: weaker than the sword, but with more luck in the cave',()=>{
+  for(const [bow,sword,less] of [['oakBow','sword',1],['chestnutBow','steelSword',2],['yewBow','silversteelSword',2],['ancientBow','moonstoneBlade',3]])
+    same([WEAR[bow].power,WEAR[bow].lvl,WEAR[bow].skill,WEAR[bow].luck>0,WEAR[sword].luck],[WEAR[sword].power-less,WEAR[sword].lvl,'combat',true,undefined],bow);
   everythingOpen(65); Object.assign(S.items,{ancientBow:1,moonstoneArmour:1,moonstoneRobe:1}); const fight = duration(ACT.goblins), luck = luckOf();
   wearItem('moonstoneArmour'); wearItem('ancientBow'); same([S.wear.weapon,S.wear.armour,myStyle()],['ancientBow','moonstoneArmour','combat'],'With armour');
-  near(luckOf()-luck,.14,.001,'Luck'); check(duration(ACT.goblins)<fight,'You do not fight faster');
+  near(luckOf()-luck,.1,.001,'Luck'); check(duration(ACT.goblins)<fight,'You do not fight faster');
   wearItem('moonstoneRobe'); same([S.wear.weapon,S.items.ancientBow],[null,1],'A robe takes it off'); wearItem('ancientBow'); same(restore(copy(S)).wear,copy(S.wear),'After loading');
 });
 test('Arrows make your fights faster with a bow, one for every fight and the best first, and then you just fight on',()=>{
@@ -1288,7 +1317,7 @@ test('You keep your best sword and your best bow, and never find a bow in the ca
 });
 test('A robe says which crafting level it needs, and you never earn gold by buying one to sell',()=>{
   same([sourceOf('warmRobe'),sourceOf('warmRobeFine')],[{skill:'crafting',lvl:48},{skill:'crafting',lvl:48}],'Level');
-  same(['linenRobe','silverRobe','warmRobe','moonstoneRobe'].map(k=>ITEMS[k].gearPrice),[115,820,1300,1900],'What robes sell for');
+  same(['linenRobe','silverRobe','warmRobe','moonstoneRobe'].map(k=>ITEMS[k].gearPrice),[115,750,1000,1100],'What robes sell for');
   for(const k in WEAR)if(WEAR[k].cost)check(WEAR[k].cost>ITEMS[k].gearPrice,`${k} sells for more than it costs`);
   everythingOpen(99); for(const q of QUESTS)S.claimed[q.id] = true; for(const p of PLANS)S.plans[p.id] = true; forget(); check(power('price')>1,'Not a good price at all');
   for(const k in WEAR)if(WEAR[k].cost)check(WEAR[k].cost>sellsFor(k),`${k} sells for more than it costs with the best prices`);
