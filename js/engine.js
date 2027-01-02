@@ -98,7 +98,7 @@ const POWER_TEXT = {                       // how each kind of power reads
   save:(x,who)=>`${pct(x)} chance to keep your ingredients with ${who}`,
   double:(x,who)=>`+${pct(x)} chance of double with ${who}`,
   wood:(x,who)=>`${who} needs ${x} less wood`,
-  price:x=>`drinks and dishes sell for ${pct(x)} more`,
+  price:x=>`drinks, dishes and gear sell for ${pct(x)} more`,
   xp:x=>`+${pct(x)} xp on everything`,
   finds:x=>`treasures turn up ${pct(x)} faster`,
   heroes:x=>`${pct(x)} more adventurers stay at the bar`,
@@ -231,8 +231,12 @@ const storeUsed = s=>STORES[s].items.reduce((n,k)=>n+(S.items[k]||0),0);
 const storeFull = s=>storeUsed(s)>=storeMax(s);
 const storeUpgrades = ()=>Object.keys(STORES).reduce((n,s)=>n+S.store[s],S.stats.rack);         // also what you once did for a rack of glasses
 const earn = n=>{S.gold += n; S.stats.earned += n};
-const priceOf = k=>Math.round(ITEMS[k].price*(1+power('price')));
-const sellsFor = k=>ITEMS[k]?.price?priceOf(k):ITEMS[k]?.sellPrice||ITEMS[k]?.gearPrice||0;         // what you get when you sell it yourself in the shop
+const RESALE = .9;                       // you never sell a robe for more than this part of what the grocer asks for it, or you could keep buying and selling it
+const priceOf = k=>{                     // what something you made sells for, with everything that gives you a better price
+  const p = Math.round((ITEMS[k].price||ITEMS[k].gearPrice)*(1+power('price'))), cost = WEAR[k]?.cost;
+  return cost?Math.min(p,Math.floor(cost*RESALE)):p;
+};
+const sellsFor = k=>ITEMS[k]?.price||ITEMS[k]?.gearPrice?priceOf(k):ITEMS[k]?.sellPrice||0;         // what you get when you sell it yourself in the shop
 const forSale = k=>sellsFor(k)?Math.max(0,(S.items[k]||0)-keptForYou(k)):0;            // how many of it you can sell
 
 /* ---------- ACTIONS ---------- */
@@ -428,7 +432,7 @@ const pick = a=>a[Math.floor(Math.random()*a.length)];
 function newOrder(o){                      // something you can make now, mostly your better recipes
   const can = ACTIONS.filter(a=>{
     const k = outOf(a), it = ITEMS[k];
-    return !a.later&&(it?.price||it?.gearPrice)&&!(WEAR[k]?.cost<it.gearPrice*ORDER_PAYS)      // not what you could buy and deliver for profit
+    return !a.later&&(it?.price||it?.gearPrice)&&!(WEAR[k]?.cost<sellsFor(k)*ORDER_PAYS)      // not what you could buy and deliver for profit
       &&open(a.skill.id)&&level(a.skill.id)>=a.lvl&&!missingTool(a)&&!S.orders.some(x=>x.item===k);
   }).sort((a,b)=>a.lvl-b.lvl).slice(-6);
   if(!can.length)return;

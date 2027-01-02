@@ -121,10 +121,10 @@ test('Drinks and dishes stay until you sell them, also when you are away',()=>{
 });
 test('You sell them for the full price, and a better price counts',()=>{
   fresh(); S.items.berryBeer = 5; S.items.roastedMushrooms = 1;
-  same([sellItem('berryBeer',1),sellItem('berryBeer',4),sellItem('roastedMushrooms',1)],[15,60,14],'The answers');
-  same([S.items.berryBeer,S.sold.berryBeer,S.gold,S.stats.earned],[0,5,89,89],'Left, sold, gold and earned');
+  same([sellItem('berryBeer',1),sellItem('berryBeer',4),sellItem('roastedMushrooms',1)],[15,60,12],'The answers');
+  same([S.items.berryBeer,S.sold.berryBeer,S.gold,S.stats.earned],[0,5,87,87],'Left, sold, gold and earned');
   refused(()=>sellItem('berryBeer',1),'Beer you do not have'); refused(()=>sellItem('__proto__',1),'Nonsense');
-  S.claimed.everyCoin = true; S.items.cider = 2; same(sellItem('cider',2),2*Math.round(125*1.1),'Cider with the quest');
+  S.claimed.everyCoin = true; S.items.cider = 2; same(sellItem('cider',2),2*Math.round(ITEMS.cider.price*1.1),'Cider with the quest');
 });
 test('What you sell counts for the smith, the quests, the adventurers and the lute',()=>{
   everythingOpen(20); S.unlocked.smithing = false; S.items.berryBeer = 1+HERO_EVERY; S.items.herbSoup = 60;
@@ -1008,7 +1008,8 @@ test('You wear a masterwork, and it is saved',()=>{
 test('What you wear stays until you sell it yourself, for the full price',()=>{
   everythingOpen(99); refused(()=>sellItem('sword',1),'Selling nothing'); Object.assign(S.items,{sword:10,steelSword:1,linenRobe:3,silverRobe:1});
   const gold = S.gold, before = copy(S.items); simulate(12*3600); same([S.gold,...['sword','steelSword','linenRobe','silverRobe'].map(k=>S.items[k])],[gold,10,1,3,1],'After 12 hours away');
-  same([sellItem('sword',1),sellItem('sword',9),sellItem('linenRobe',2)],[140,1260,260],'The answers'); same([S.gold-gold,S.items.sword,S.items.linenRobe,S.sold.sword],[1660,0,1,10],'Gold and stock');
+  const p = sellsFor('sword'), r = sellsFor('linenRobe'); same([sellItem('sword',1),sellItem('sword',9),sellItem('linenRobe',2)],[p,9*p,2*r],'The answers'); same([S.gold-gold,S.items.sword,S.items.linenRobe,S.sold.sword],[10*p+2*r,0,1,10],'Gold and stock');
+  everythingOpen(5); same(sellsFor('sword'),ITEMS.sword.gearPrice,'Without a bonus'); S.claimed.everyCoin = true; forget(); same([sellsFor('sword'),sellsFor('cider'),sellsFor('ironBar')],[132,231,14],'With 10% more, and what you gather stays the same');
   refused(()=>sellItem('steelSword',1),'Selling your best sword'); refused(()=>sellItem('linenRobe',2),'More than you have');
   same([beforeSellingGear({unlocked:{smithing:true},adventurerIn:5}),beforeSellingGear(copy(S)),beforeSellingGear(null)],[true,false,false],'Who hears about it');
 });
@@ -1033,6 +1034,10 @@ test('Every place gives the rarities it promises, and luck makes the rare ones m
   }
   S.hero.luck = 50; let rare = 0; for(let i=0;i<20000;i++)if(rollRarity(DUNGEONS.tunnels.odds)!=='basic')rare++; near(rare/20000,.01108/.03608,.05,'The chest with 50 luck'); near(1/dropChance(DUNGEONS.tunnels.odds,'rare'),100,.001,'One in so many with 50 luck');
   let found = 0; for(let i=0;i<4000;i++){everythingOpen(60); onFloor(2,[ME]); const ev = newEvents(); finishFloor(ev); found += ev.gear.length} near(found/4000,6*(1/40+1/200+1/2000+1/25000),.1,'On one floor');
+});
+test('What you make is always worth more than what goes into it',()=>{
+  for(const a of ACTIONS){const k = outOf(a), it = ITEMS[k]; if(a.later||!it?.price&&!it?.gearPrice)continue;
+    const loose = Object.entries(a.in).reduce((n,[x,q])=>n+q*(ITEMS[x]?.sellPrice||1),0); check((it.price||it.gearPrice)*a.out[k]>=loose*1.3,`${a.name} is hardly worth more than its ingredients`)}
 });
 test('The smith never makes a legend, and you never sell one',()=>{
   everythingOpen(99); check(!Object.keys(rollQuality(ACT.sword,'sword',50000)).some(k=>k.endsWith('Legend')),'The smith made one');
@@ -1175,8 +1180,10 @@ test('Crafting to level 60 takes about 4.6 hours of making, and to 99 about 91',
 });
 test('A robe says which crafting level it needs, and you never earn gold by buying one to sell',()=>{
   same([sourceOf('warmRobe'),sourceOf('warmRobeFine')],[{skill:'crafting',lvl:48},{skill:'crafting',lvl:48}],'Level');
-  same(['linenRobe','silverRobe','warmRobe','moonstoneRobe'].map(k=>ITEMS[k].gearPrice),[130,460,600,2000],'What robes sell for');
+  same(['linenRobe','silverRobe','warmRobe','moonstoneRobe'].map(k=>ITEMS[k].gearPrice),[115,820,1300,1900],'What robes sell for');
   for(const k in WEAR)if(WEAR[k].cost)check(WEAR[k].cost>ITEMS[k].gearPrice,`${k} sells for more than it costs`);
+  everythingOpen(99); for(const q of QUESTS)S.claimed[q.id] = true; for(const p of PLANS)S.plans[p.id] = true; forget(); check(power('price')>1,'Not a good price at all');
+  for(const k in WEAR)if(WEAR[k].cost)check(WEAR[k].cost>sellsFor(k),`${k} sells for more than it costs with the best prices`);
 });
 test('No order for a robe the grocer sells for less than the order pays, but a cloak you make goes to its order first',()=>{
   everythingOpen(1); S.xp.crafting = xpFor(10);

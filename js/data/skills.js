@@ -79,7 +79,7 @@ const SKILLS = [
     {id:'applePie',name:'Apple pie',             lvl:25,sec:12,xp:200,in:{apples:3,herbs:1,wood:1},out:{applePie:2}},
     {id:'smokedEel',name:'Smoked eel',lvl:30,sec:13,xp:245,in:{eel:3,wood:2},out:{smokedEel:2}},
     {id:'truffleDish',name:'Truffle dish',         lvl:35,sec:14,xp:300,in:{truffles:2,mushrooms:2,wood:1},out:{truffleDish:2}},
-    {id:'bakedPike',name:'Baked pike',lvl:42,sec:14,xp:315,in:{pike:2,herbs:2,wood:1},out:{bakedPike:2}},
+    {id:'bakedPike',name:'Baked pike',lvl:42,sec:14,xp:315,in:{pike:3,herbs:2,wood:1},out:{bakedPike:2}},
     {id:'honeyCake',name:'Honey cake',lvl:50,sec:15,xp:340,in:{honey:2,apples:2,wood:1},out:{honeyCake:2}},
     {id:'honeySalmon',name:'Honey salmon',lvl:58,sec:15,xp:385,in:{salmon:2,honey:1,wood:1},out:{honeySalmon:2}},
     {id:'saffronStew',name:'Saffron stew',lvl:65,sec:16,xp:440,in:{saffron:1,truffles:1,mushrooms:2,wood:1},out:{saffronStew:2}},
