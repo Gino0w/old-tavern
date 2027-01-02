@@ -1099,6 +1099,7 @@ test('A full rack stops you, just like the smith',()=>{
 });
 test('Crafting opens at combat level 10, after everything else',()=>{
   everythingOpen(1); S.unlocked.crafting = false; same(nextUnlock(),'crafting','What is next'); refused(openNextPlace,'At combat level 1');
+  S.xp.combat = xpFor(9); refused(openNextPlace,'At combat level 9');
   S.xp.combat = xpFor(10); same(openNextPlace(),'crafting','At combat level 10');
 });
 test('A save from 2.2 keeps everything, and can start with Crafting',()=>{

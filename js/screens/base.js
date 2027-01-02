@@ -125,7 +125,8 @@ function goalText(){
     :'Buy an old pickaxe in the shop so you can mine.';
   if(next==='mining'&&level('chopping')>=5&&!currentTool('axe'))return `Next goal: buy an old axe in the shop for ${axe.price} gold, so you can chop real trees.`;
   if(open('fishing')&&!currentTool('rod')&&S.gold>=SHOP.rod.price)return `You can fish in the pond. Buy an old fishing rod in the shop for ${SHOP.rod.price} gold.`;
-  if(next)return 'Next goal: '+lowerFirst(UNLOCKS[next].text);
+  const place = next?'Next goal: '+lowerFirst(UNLOCKS[next].text):'';
+  if(next&&next!=='crafting')return place;        // Crafting can take a long time, so it waits behind the hints below
   if(open('expedition')&&!S.stats.parties&&!S.run&&heroKnown('drifter'))return waitingTotal()||S.party.length
     ?'An adventurer is waiting at the bar. Pay the wage under Expedition and send out your first party.'
     :'Next goal: sell berry beer. Adventurers like it, and one of them will stay for your expedition.';
@@ -134,6 +135,7 @@ function goalText(){
   if(!S.barrel&&level('brewing')>=12)return `Next goal: buy an old barrel in the shop for ${barrel.price} gold, so you can make wine.`;
   const plan = plansOpen()&&plansOnSale()[0];
   if(plan&&S.gold>=plan.cost)return `You have enough gold for a big plan: ${lowerFirst(plan.name)}. Look under Upgrades.`;
+  if(next)return place;
   const hero = nextHero();
   if(hero)return `Next goal: reputation ${hero.reputation}, so a ${hero.name.toLowerCase()} comes by. All your xp counts.`;
   const store = Object.keys(STORES).filter(s=>!['hides','essence','weapons'].includes(s)&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];
