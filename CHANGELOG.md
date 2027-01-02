@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.3.2 (2 January 2027)
+
+- **Stars:** every recipe shows again how far you are to the next star.
+- **Storage:** bars show again how full your stores are. When one is full, a button takes you to the shop, or to the upgrades for drinks and dishes.
+- **Recipes:** you see right away what chance you have to keep your ingredients or to make double.
+- **Loot:** Combat and Magic show again what you get, and monsters also show the rare loot you still miss.
+- **Easier to read:** the button to keep a drink or a dish for your party is readable again. When you cannot spend your adventurer points again, the game says why.
+
 ## 2.3.1 (2 January 2027)
 
 - **Floors:** every place in the cave now starts at floor 1, so the dragon's deep no longer begins at floor 31. Only the numbers changed, it is as hard as before.

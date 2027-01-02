@@ -1,5 +1,5 @@
 /* GAME DATA: the version, your character, what opens when, and the numbers for guests and time */
-const VERSION = '2.3.1';                  // the same number is in version.json, so an open game sees that there is a newer one
+const VERSION = '2.3.2';                  // the same number is in version.json, so an open game sees that there is a newer one
 const TEST = new URLSearchParams(location.search).has('test');   // index.html?test = separate save with everything open
 // YOUR CHARACTER: what you can choose. Each option is [name, colour]; without a colour it is a shape that art.js draws.
 const NAME_MAX = 16;
