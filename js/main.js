@@ -24,8 +24,10 @@ function tick(){                           // runs ten times per second
   if(!checkSaving())return;
   const now = Date.now(), sec = Math.min(Math.max(0,(now-S.savedAt)/1000),maxOffline());
   S.savedAt = now;
-  const ev = simulate(sec);
+  const skill = S.active&&ACT[S.active].skill.id, xp = S.xp[skill]||0, ev = simulate(sec);
   handleEvents(ev);
+  if(sec<5&&!document.hidden)showGain(ev,(S.xp[skill]||0)-xp);
+  if(Object.keys(ev.levels).length&&isSkill(tab))buildList();             // a new recipe may be open
   for(const f of ev.finds)news('You found something',`${FINDS[f].name}. ${FINDS[f].story} ${findText(f)&&findText(f)+'.'}`.trim(),findIcon(f));
   if(document.hidden||away||sec>60)addAway(ev,sec);
   if(away&&!document.hidden){
@@ -34,7 +36,9 @@ function tick(){                           // runs ten times per second
   }
   S.oldAway = false;
   if(sec>60||ev.sold||ev.stopped||ev.cleaned||ev.floor||ev.treats||ev.finds.length||ev.gear.length||ev.heroLevel||ev.grown||ev.orders.length||Object.keys(ev.made).length){render(); save()}
-  $('nowB').style.width = S.active?Math.max(0,1-S.rest/duration(ACT[S.active]))*100+'%':'0';
+  const busy = S.active?Math.max(0,1-S.rest/duration(ACT[S.active]))*100+'%':'0', row = document.querySelector('#list .on[data-a] .bar i');
+  $('nowB').style.width = busy;
+  if(row)row.style.width = busy;
   if(tab==='table')showTable();
   if(tab==='garden')showGarden();
   if(tab==='quests')showOrders();
@@ -42,11 +46,11 @@ function tick(){                           // runs ten times per second
   if(tab==='cooking')showPot();
   if(gardenOpen()&&!S.gardenFound){
     S.gardenFound = true;
-    news('Behind the tavern','Under the brambles behind the tavern you find an old vegetable garden. The soil is still good. Plant something, and it grows while you do other things. You find it in the menu under Garden.',MENU_ICON.garden());
+    news('Behind the tavern','Under the brambles behind the tavern you find an old vegetable garden. The soil is still good. Plant something, and it grows while you do other things. You find it next to the tavern, under Garden.',MENU_ICON.garden());
   }
   if(roomOpen()&&!S.roomFound){
     S.roomFound = true;
-    news('Room for something nice','Your guests are standing around with their plates in their hands. The taproom could use some furniture. There are five spots, and every piece helps you in its own way. You find them under Furniture.',svg(ROOM_ART.longTable));
+    news('Room for something nice','Your guests are standing around with their plates in their hands. The taproom could use some furniture. There are five spots, and every piece helps you in its own way. You find them under Furniture.',pieceIcon('longTable'));
   }
   if(potOpen()&&!S.potFound){
     S.potFound = true;
@@ -85,7 +89,7 @@ function buyPlan(id){                      // a big plan, or the festival when y
     log(`${FESTIVAL.text} Festival number ${S.festivals}!`);
     toast(`Festival number ${S.festivals}! ${powerText(FESTIVAL.power)}`);
   }else{
-    news(plan.name,`${plan.text} ${planText(plan)}.`,svg(PLAN_ICON));
+    news(plan.name,`${plan.text} ${planText(plan)}.`,planIcon);
     log(`Big plan done: ${plan.name.toLowerCase()}.`);
   }
   update();
@@ -159,14 +163,26 @@ function switchGame(s){                    // replace the current game
 }
 
 /* ---------- CONNECTING THE BUTTONS ---------- */
-function showDrawer(on){                   // the menu slides in on a small screen
-  document.body.classList.toggle('menuOpen',on);
-  $('shade').hidden = !on;
+// The menu. On a phone it slides over the screen, on a computer it stands next to it. What you choose on a computer is remembered
+const MENU_KEY = 'old-tavern-menu', wide = matchMedia('(min-width:1000px)');
+function showMenuPanel(on){
+  if(wide.matches){
+    document.body.classList.toggle('menuShut',!on);
+    try{localStorage.setItem(MENU_KEY,on?'open':'shut')}catch{}
+  }else{
+    document.body.classList.toggle('menuOpen',on);
+    if(on)$('tabs').querySelector('[aria-current]')?.scrollIntoView({block:'nearest'});          // the list is longer than a phone
+  }
   $('burger').setAttribute('aria-expanded',on);
 }
+const menuIsOpen = ()=>wide.matches?!document.body.classList.contains('menuShut'):document.body.classList.contains('menuOpen');
+const closeDrawer = ()=>{if(!wide.matches)showMenuPanel(false)};
+try{document.body.classList.toggle('menuShut',localStorage.getItem(MENU_KEY)==='shut')}catch{}
+$('burger').setAttribute('aria-expanded',menuIsOpen());
+wide.onchange = ()=>{document.body.classList.remove('menuOpen'); $('burger').setAttribute('aria-expanded',menuIsOpen())};
 function openTab(id){
   tab = id;
-  showDrawer(false);
+  closeDrawer();
   buildList(); render();
   scrollTo(0,0);
 }
@@ -174,20 +190,35 @@ $('tabs').onclick = e=>{
   const b = e.target.closest('button');
   if(b)openTab(b.dataset.t);
 };
+$('nav').onclick = e=>{                    // Skills again while you look at a skill: the menu, to choose another one
+  const id = e.target.closest('button')?.dataset.nav;
+  if(id==='skills'&&isSkill(tab))showMenuPanel(!menuIsOpen());
+  else if(id)openTab(id==='skills'?skillToOpen():id);
+};
+$('burger').onclick = ()=>showMenuPanel(!menuIsOpen());
+$('shade').onclick = closeDrawer;
+addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
+$('chips').onclick = e=>{
+  const id = e.target.closest('button')?.dataset.fold;
+  if(id){openFold = openFold===id?'':id; render()}
+};
 $('skl').onclick = e=>{
   const quick = e.target.closest('[data-start]');
-  if(quick){startAction(S.last[quick.dataset.start]); return}
-  const b = e.target.closest('[data-open]');
-  if(b)openTab(b.dataset.open);
+  if(quick&&!quick.dataset.open)startAction(S.last[quick.dataset.start]);
 };
 $('goalGo').onclick = e=>{const id = e.target.closest('button')?.dataset.t; if(id)openTab(id)};
-$('burger').onclick = ()=>showDrawer(!document.body.classList.contains('menuOpen'));
-$('shade').onclick = ()=>showDrawer(false);
-addEventListener('keydown',e=>{if(e.key==='Escape')showDrawer(false)});
+$('nowGo').onclick = ()=>{if(S.active)openTab(ACT[S.active].skill.id)};
 $('list').onclick = e=>{                   // each button says what it does in a data- attribute
   const d = e.target.closest('button')?.dataset;
   if(!d)return;
   if(d.go)startAction(d.go);
+  else if(d.more){openRows.has(d.more)?openRows.delete(d.more):openRows.add(d.more); render()}
+  else if(d.slot){wearSlot = d.slot; wearAll = false; render()}
+  else if('wearall' in d){wearAll = !wearAll; render()}
+  else if(d.spot){roomSpot = d.spot; render()}
+  else if(d.upgradetab){upgradeTab = d.upgradetab; render()}
+  else if(d.collectiontab){collectionTab = d.collectiontab; render()}
+  else if(d.find)tellFind(d.find);
   else if(d.buy)buy(d.buy);
   else if(d.sell)sell(d.sell);
   else if(d.shoptab){shopTab = d.shoptab; render()}
@@ -230,18 +261,23 @@ $('potD').onclick = e=>{
 };
 $('stop').onclick = ()=>{endAction(); message = ''; update()};
 document.addEventListener('click',e=>{      // these buttons are on more than one screen
-  const s = e.target.closest('[data-bigger]')?.dataset.bigger;
-  if(s)biggerStore(s);
+  const d = e.target.closest('button')?.dataset;
+  if(!d)return;
+  if(d.bigger)biggerStore(d.bigger);
+  else if('hearth' in d)biggerHearth();
+  else if(d.open)openTab(d.open);
 });
-$('hearthBtn').onclick = biggerHearth;
 $('lvl').onclick = ()=>openTab('home');
 
 document.addEventListener('click',e=>{      // on the Stock and the Expedition screen
   const k = e.target.closest('[data-keep]')?.dataset.keep;
   if(k&&keepItem(k))update();
   const about = e.target.closest('[data-about]')?.dataset.about;
-  if(about){news(ITEMS[about].name,aboutItem(about),icon(about),'Close'); showNews()}
+  if(about)showItem(about);
 });
+$('itemKeep').onclick = ()=>{if(keepItem(aboutNow)){update(); showItem(aboutNow)}};
+$('itemSell').onclick = ()=>{$('item').close(); shopTab = 'sell'; openTab('shop')};
+$('itemOk').onclick = ()=>$('item').close();
 
 // pop-ups
 $('introOk').onclick = ()=>{$('intro').close(); openTab('chopping')};

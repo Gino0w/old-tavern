@@ -1,6 +1,19 @@
 /* CHANGELOG: what players see under What's new. The text is an exact copy of CHANGELOG.md, because a page that you open from a folder cannot read that file. Change both. */
 const CHANGELOG = String.raw`# Changelog
 
+## 2.2 (2 January 2027)
+
+- **A new look:** every item, monster, skill and place has a painted picture, and the screens are quieter, with less text and fewer boxes. On a computer the menu always stays on the left. On a phone you open it with the button at the top, and the Tavern, your skills and the shop are always at the bottom.
+- **Upgrades:** bigger stores, better tools and the big plans now have their own screen.
+- **One painted innkeeper:** everybody looks the same for now, but you see what you wear. Your name and the look you chose stay in your save.
+- **A longer road to level 60:** the first ten levels are as quick as before. After that a level takes longer, and the way to 40 and 60 is about twice as long. You keep every level you have, and your reputation too.
+- **Combat and Magic pay better:** hides and essence are worth more, and Candlelight, Healing light, Stone skin and Starfall leave two essence.
+- **The sunken crypt is a bit kinder:** monsters there hit 10% less hard, so a well-prepared party has a fair chance when it opens.
+- **Robes from the cave:** you can sell the ones you do not need.
+- **Recovering:** after a lost expedition you now also recover while you are away.
+- **Back after a long time:** the game no longer stands still for a few seconds.
+- **A damaged save:** the game now tells you, and keeps a copy, instead of quietly starting over.
+
 ## 2.1 (2 January 2027)
 
 - **Food and drink for the next party:** you can now choose what the next party takes along while another one is still in the cave. Do you have nothing that helps yet? Then you see what you can make first.

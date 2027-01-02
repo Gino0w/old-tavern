@@ -6,124 +6,50 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>The old tavern</title>
-<meta name="claude:search" content="An idle game in the style of Melvor Idle. You chop wood, forage, fish, mine, brew beer, cook and smith, and guests buy it in an old village tavern. You level your own adventurer, go on expeditions of ten minutes to eight hours and find basic, rare, super rare and legendary gear. Places unlock step by step and progress continues offline. Shows a drawn tavern at sunset above a dark brown screen, with a colour for each skill.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="css/fonts.css?v=2.1">
-<link rel="stylesheet" href="css/style.css?v=2.1">
+<meta name="claude:search" content="An idle game in the style of Melvor Idle. You chop wood, forage, fish, mine, brew beer, cook and smith, and guests buy it in an old village tavern. You level your own adventurer, go on expeditions of ten minutes to eight hours and find basic, rare, super rare and legendary gear. Places unlock step by step and progress continues offline. Shows painted items and scenes on wooden menus. The menu slides in from the left.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="css/fonts.css?v=2.2">
+<link rel="stylesheet" href="css/style.css?v=2.2">
 </head>
-<body>
+<body class="calm">
+
+<header class="top"><button id="burger" aria-label="Open or close the menu" aria-controls="tabs" aria-expanded="false"><i></i></button><img class="sign" src="img/sign.webp" alt=""><div class="name"><h1>The old tavern</h1><button class="lvl" id="lvl"></button></div><div class="purse"><i class="ic coin"></i><span id="gold">0</span><b id="goldUp" aria-hidden="true"></b></div></header>
 
 <div class="app">
-<div class="side">
-<header class="brand"><button class="burger" id="burger" aria-label="Open the menu" aria-expanded="false" aria-controls="tabs"><i></i></button><h1>The old tavern</h1><button class="lvl" id="lvl"></button><div class="purse"><i></i><span id="gold">0</span></div></header>
 <nav class="menu" id="tabs" aria-label="Menu"></nav>
-</div>
-<div class="shade" id="shade" hidden></div>
-<div class="page">
-<div class="scene">
-<svg class="pic" viewBox="190 62 540 398" preserveAspectRatio="xMidYMax meet" role="img" aria-label="An old tavern at the edge of the forest at sunset, with a vaulted cellar below it">
-<defs>
-<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b3560"/><stop offset="1" stop-color="#f58a62"/></linearGradient>
-<linearGradient id="roof" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a14643"/><stop offset="1" stop-color="#6d2c3a"/></linearGradient>
-<radialGradient id="glow"><stop offset="0" stop-color="#ffd27a" stop-opacity=".55"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient>
-<pattern id="bricks" width="24" height="14" patternUnits="userSpaceOnUse"><path fill="none" stroke="#1c0e19" stroke-opacity=".35" stroke-width="1.500" d="M0 0h24M0 7h24M6 0v7M18 7v7"/></pattern>
-</defs>
-<path fill="url(#sky)" d="M-1600 0h4800v300h-4800z"/>
-<circle cx="648" cy="196" r="44" fill="#ffd9a0"/>
-<g id="land"><path fill="#c25a5c" d="M0 236q90-70 190-26t190-14 210 4 210-30v130H0z"/>
-<path fill="#8a3f55" d="M0 262q120-46 260-14t270-6 270 0v90H0z"/>
-<g id="trees"></g>
-<path fill="#33201f" d="M0 296q200-16 400-4t400-6v80H0z"/></g>
-<use href="#land" transform="matrix(-1 0 0 1 1 0)"/><use href="#land" transform="matrix(-1 0 0 1 1599 0)"/><use href="#land" x="-1598"/><use href="#land" x="1598"/><use href="#land" transform="matrix(-1 0 0 1 3196 0)"/>
-<path fill="#6b4338" d="M392 296h52q40 26 356 26h2400v24h-2400q-370 2-408-50z"/>
-<g>
-<ellipse cx="430" cy="300" rx="150" ry="9" fill="#231514"/>
-<path fill="#5a3340" d="M492 88h26v58h-26z"/><path fill="#7b4a4e" d="M488 82h34v10h-34z"/>
-<circle class="puff" cx="505" cy="74" r="10" fill="#f3c0ab"/><circle class="puff b" cx="505" cy="74" r="13" fill="#f3c0ab"/>
-<path fill="#f0cfa4" d="M310 190h230v108H310z"/><path fill="#d3a07f" d="M470 190h70v108h-70z"/>
-<path fill="none" stroke="#55303a" stroke-width="8" d="M314 190v108M392 190v108M452 190v108M536 190v108M310 243h82M452 243h88M314 243l36-50M536 243l-36-50"/>
-<g id="chimney" transform="translate(372 112)"></g>
-<path fill="url(#roof)" d="M284 196l56-88h170l56 88z"/>
-<path fill="none" stroke="#ffb183" stroke-width="4" d="M284 196l56-88h170"/>
-<path fill="none" stroke="#5a2433" stroke-width="3" d="M322 140h208M304 168h242"/>
-<path fill="#f0cfa4" d="M392 170l30-42 30 42v22h-60z"/><path fill="none" stroke="#55303a" stroke-width="7" stroke-linejoin="round" d="M384 178l38-54 38 54"/>
-<path fill="#ffdf8c" d="M409 158h26v24h-26z"/><path stroke="#55303a" stroke-width="3" d="M422 158v24M409 170h26"/>
-<path fill="#55303a" d="M400 298v-62q22-24 44 0v62z"/><path fill="#7d4a42" d="M405 298v-58q17-18 34 0v58z"/><circle cx="433" cy="270" r="3" fill="#ffdf8c"/>
-<path fill="#ffdf8c" d="M330 252h44v28h-44zM474 252h44v28h-44z"/><path stroke="#55303a" stroke-width="4" fill="none" d="M330 252h44v28h-44zM352 252v28M474 252h44v28h-44zM496 252v28"/>
-<g id="extras"></g>
-<path stroke="#38202f" stroke-width="5" d="M392 204h-46"/><path fill="#38202f" d="M334 208h38v30h-38z"/><path fill="#ffd27a" d="M344 216h14v16h-14z"/><path fill="none" stroke="#ffd27a" stroke-width="3" d="M358 219h5v9h-5"/><path fill="#fff3df" d="M342 213h18v5h-18z"/>
-</g>
-<g><path fill="#5b4257" d="M628 300q-2-52 34-62 42-8 58 26 8 20 6 36z"/><path fill="#7a5a75" d="M640 262q8-22 30-23 24 0 34 14-32-8-64 9z"/><path fill="#1c0e19" d="M654 300q0-38 24-38t24 38z"/></g>
-<g id="bush"><path fill="#2f5a4a" d="M648 302q-4-20 12-22 2-18 18-16 18-2 18 16 16 2 12 22z"/><path fill="#478060" d="M660 280q2-18 18-16 8 0 12 6-18-2-30 10z"/></g>
-<g id="anvil" transform="translate(290 306)"><path fill="#1c0e19" d="M-16-24h34q-4 9-12 9v7l8 8h-26l8-8v-7q-10 0-12-9z"/><path fill="#8b849a" d="M-16-26h34v4h-34z"/></g>
-<g id="woodPile" transform="translate(228 303)"></g>
-<g id="pond" transform="translate(240 334)"><ellipse rx="46" ry="12" fill="#1d1211"/><ellipse cy="-1" rx="42" ry="10" fill="#3f7f9e"/><ellipse cx="4" cy="-3" rx="32" ry="6" fill="#6fb3d9"/><path fill="none" stroke="#d8f0f3" stroke-opacity=".7" stroke-width="1.500" d="M-14-3q6-3 12 0M12 1q7-3 14 0"/><path stroke="#478060" stroke-width="2.500" stroke-linecap="round" d="M34-4l3-20M39-2l5-16M30-6l-1-14"/><path stroke="#7a4433" stroke-width="4" stroke-linecap="round" d="M37-24v-6M44-18l1-5"/><g id="fishCrate" transform="translate(34 15)"></g></g>
-<g id="underground">
-<path fill="#1d1211" d="M-1600 352h4800v140h-4800z"/><path fill="#2b1b19" d="M-1600 350h4800v7h-4800z"/>
-<path fill="#33221f" d="M70 392l16-7 13 8-6 11-18 1zM168 428l12-5 9 7-7 8-13-1zM30 440l10-5 12 5-8 9zM722 384l14-6 15 9-9 10-17-2zM762 432l11-5 12 6-8 9-14-1zM850 398l12-5 12 8-10 8zM202 380l8-4 8 5-6 6zM704 440l8-3 6 5-7 5z"/>
-<path fill="#5a4441" d="M232 362q0-6 6-6h444q6 0 6 6v98H232z"/><path fill="url(#bricks)" d="M232 362q0-6 6-6h444q6 0 6 6v98H232z"/>
-<path fill="#2c1d1c" stroke="#7a5f59" stroke-width="3" d="M246 448V396Q246 370 291 370T336 396V448z"/><path fill="url(#bricks)" opacity=".5" d="M246 448V396Q246 370 291 370T336 396V448z"/>
-<path fill="#2c1d1c" stroke="#7a5f59" stroke-width="3" d="M346 448V396Q346 370 388 370T430 396V448z"/><path fill="url(#bricks)" opacity=".5" d="M346 448V396Q346 370 388 370T430 396V448z"/>
-<path fill="#2c1d1c" stroke="#7a5f59" stroke-width="3" d="M440 448V396Q440 370 460 370T480 396V448z"/><path fill="url(#bricks)" opacity=".5" d="M440 448V396Q440 370 460 370T480 396V448z"/>
-<path fill="#2c1d1c" stroke="#7a5f59" stroke-width="3" d="M490 448V396Q490 370 532 370T574 396V448z"/><path fill="url(#bricks)" opacity=".5" d="M490 448V396Q490 370 532 370T574 396V448z"/>
-<path fill="#2c1d1c" stroke="#7a5f59" stroke-width="3" d="M584 448V396Q584 370 629 370T674 396V448z"/><path fill="url(#bricks)" opacity=".5" d="M584 448V396Q584 370 629 370T674 396V448z"/>
-<path fill="#8a6f66" d="M232 448h456v5H232z"/><path fill="#4a3633" d="M232 453h456v7H232zM276 448h2v5h-2zM322 448h2v5h-2zM388 448h2v5h-2zM436 448h2v5h-2zM484 448h2v5h-2zM530 448h2v5h-2zM588 448h2v5h-2zM640 448h2v5h-2z"/>
-<path fill="#ffdf8c" opacity=".2" d="M449 370h22l9 78h-40z"/><path fill="#ffdf8c" d="M447 356h26v7h-26z"/>
-<path fill="none" stroke="#b5714a" stroke-width="3.500" d="M452 358v90M468 358v90"/><path stroke="#8a5240" stroke-width="3" d="M452 372h16M452 384h16M452 396h16M452 408h16M452 420h16M452 432h16"/>
-<g id="cellarBays"></g></g>
-<g id="basin" transform="translate(508 304)"><path fill="#8a5240" d="M-26-20h52l-4 20h-44z"/><path fill="#5f3a34" d="M-25-12h50l-1 4h-48z"/><path fill="#6fb3d9" d="M-26-22h52v5h-52z"/></g>
-<g id="well" transform="translate(322 338)"><path fill="#7d4a42" d="M-25-62h5v40h-5zM20-62h5v40h-5z"/><path fill="#a14643" d="M-34-58L0-80l34 22z"/><path stroke="#55303a" stroke-width="4" d="M-22-48h44"/><path stroke="#f0cfa4" stroke-width="2" d="M0-48v20"/><path fill="#8b7d92" d="M-28-24h56V0h-56z"/><path fill="#5f5168" d="M-28-14h56v3h-56zM-14-24h3v10h-3zM10-24h3v10h-3zM-2-11h3V0h-3zM-20-11h3V0h-3zM17-11h3V0h-3z"/><ellipse cy="-24" rx="28" ry="6" fill="#b9b3c4"/><ellipse cy="-24" rx="21" ry="4" fill="#1c0e19"/></g>
-<g id="pot" transform="translate(590 300)">
-<path fill="#ff8a66" d="M-20 4q4-18 12-10 4-14 12-2 8-8 16 12z"/><path fill="#ffd27a" d="M-8 4q4-10 8-6 6-4 8 6z"/>
-<path fill="#2b1a28" d="M-26-34h52q6 30-14 32h-24q-20-2-14-32z"/><path fill="#5b4257" d="M-30-38h60v7h-60z"/><path fill="#c5485e" d="M-23-38h46v3h-46z"/>
-</g>
-<g id="slowPot" transform="translate(446 278) scale(.52)"></g>
-<g id="gardenArt"></g>
-<g id="guests"></g>
-<g id="hero" style="transform:translate(480px,306px)"><g id="heroIn">
-<g id="heroLook"></g>
-<g id="tool"></g></g></g>
-</svg>
-</div>
+<div class="shade" id="shade"></div>
+<div class="mid">
+<section class="now" aria-label="Current action"><button id="nowGo" aria-label="Show what you are doing"><span id="nowI"></span></button><div><div class="line"><b id="nowT">You are behind the bar</b><em id="gain" aria-hidden="true"></em></div><p id="nowP">Choose something to do.</p><div class="bar"><i id="nowB"></i></div></div><button id="stop" hidden>Stop</button></section>
 
-<section class="now" aria-label="Current action"><div class="wrap">
-<b id="nowT">You are behind the bar</b><p id="nowP">Choose what to do below.</p>
-<button id="stop" hidden>Stop</button><div class="bar"><i id="nowB"></i></div>
-</div></section>
-
-<div class="wrap" id="goalBox"><div class="goal"><p id="goal"></p><button class="go" id="goalGo">Go</button></div></div>
-<main class="wrap">
+<main class="panel" id="panel">
+<div class="card goal" id="goalBox"><p id="goal"></p><button class="go" id="goalGo">Go</button></div>
 <div id="home">
-<section id="characterLevel"><h2>Your reputation</h2><div class="charLevel"><b id="kL"></b><span id="kX"></span><div class="bar"><i id="kB"></i></div><p id="kG"></p><p id="kN"></p></div></section>
-<section><div class="title"><h2>Your skills</h2><span id="skT"></span></div><div class="skl" id="skl"></div></section>
-<div class="two"><section><h2>In the tavern</h2><ul id="log"></ul></section>
-<section><h2>Help and saving</h2><a class="wiki" href="wiki.html" target="_blank" rel="noopener">Open the wiki</a> <a class="wiki" href="wiki.html#privacy" target="_blank" rel="noopener">Privacy</a> <button class="plain" id="changesBtn">What's new</button>
-<details><summary>Save your progress</summary><div class="save">
+<section id="todo"></section>
+<section><div class="title"><h2>Your skills</h2><span id="skT"></span></div><p class="hint" id="quickHint">The lower button goes on with what you did last.</p><div class="skl" id="skl"></div></section>
+<section id="characterLevel"><h2>Your reputation</h2><div class="card rep"><div class="title"><b id="kL"></b><span id="kX"></span></div><div class="bar"><i id="kB"></i></div><p id="kG"></p><p id="kN"></p></div></section>
+<section><h2>In the tavern</h2><ul class="card" id="log"></ul></section>
+<section><h2>Help and saving</h2><div class="links"><a class="plain" href="wiki.html" target="_blank" rel="noopener">Open the wiki</a><button class="plain" id="changesBtn">What's new</button><a class="plain" href="wiki.html#privacy" target="_blank" rel="noopener">Privacy</a></div>
+<details class="card fold"><summary>Save your progress</summary><div class="save">
 <p>Your game saves automatically in this browser. Use a save code to move it to another device.</p>
 <textarea id="code" aria-label="Save code" placeholder="Paste a save code here"></textarea>
 <div><button class="plain" id="exp">Create save code</button><button class="plain" id="imp">Load save code</button><button class="plain" id="reset">Start over</button></div>
 <p id="saveMsg" role="status"></p>
-<p id="testText"></p><button class="plain" id="testBtn"></button></div></details></section></div>
-</div>
-<div id="stockPage" hidden>
-<section><h2>Stock</h2><p id="noStock">Nothing in stock yet.</p><div id="stock"></div></section>
-<section id="equipment"><h2>Equipment</h2><div class="gear" id="gear"></div></section>
+<p id="testText"></p><button class="plain" id="testBtn"></button></div></details></section>
 </div>
 <section id="screen" hidden>
-<h2 id="pageT"></h2>
-<div id="xpV"><div class="xp"><span id="xpL"></span><span id="xpR"></span></div>
-<div class="bar"><i id="xpB"></i></div></div>
-<details class="perks" id="perks" hidden><summary id="perkS"></summary><ul id="perkL"></ul></details>
-<div class="slot" id="slot" hidden><h2 id="slotT"></h2><p id="slotP"></p><div class="bar"><i id="slotB"></i></div><p id="slotN"></p></div>
+<div class="head" id="head"><span id="pageI"></span><h2 id="pageT"></h2><div id="xpV"><p><b id="xpL"></b><span id="xpR"></span></p><div class="bar"><i id="xpB"></i></div></div></div>
+<div class="chips" id="chips" role="group" aria-label="More about this skill"></div>
+<div class="card slot" id="slot" hidden><h2 id="slotT"></h2><p id="slotP"></p><div class="bar"><i id="slotB"></i></div><p id="slotN"></p></div>
 <div class="stores" id="stores"></div>
-<div class="store" id="hearth" hidden><b>Hearth</b><span id="hearthText"></span><button class="go" id="hearthBtn"></button></div>
-<details class="perks" id="potCard" hidden><summary id="potS"></summary><div class="bar"><i id="potB"></i></div><p class="hint" id="potP"></p><div class="wood" id="potD" role="group" aria-label="Dish for the slow pot"></div></details>
-<div class="wood" id="wood" role="group" aria-label="Wood to use" hidden></div>
+<div class="card slot" id="perks" hidden><p id="perkS"></p><ul id="perkL"></ul></div>
+<div class="card slot" id="potCard" hidden><p id="potS"></p><div class="bar"><i id="potB"></i></div><p class="hint" id="potP"></p><div class="tiles" id="potD" role="group" aria-label="Dish for the slow pot"></div></div>
+<div class="card chooser" id="wood" role="group" aria-label="Wood to use" hidden></div>
 <div id="list"></div><p class="hint" id="moreLocked" hidden></p>
 </section>
 </main>
 </div>
 </div>
+<nav class="nav" id="nav" aria-label="Main menu"></nav>
 
 <dialog id="intro" aria-labelledby="introT"><div class="top" id="introP"></div><div class="txt"><h2 id="introT">Welcome to the old tavern</h2>
 <p>The door sticks, but finally gives way. Inside, it smells of dust and stale beer. Nobody has raised a glass here in years.</p>
@@ -132,9 +58,11 @@
 <p>The rest will follow. One step at a time.</p>
 <button class="go" id="introOk">Head into the forest</button></div></dialog>
 <dialog id="news" aria-labelledby="newsT"><div id="newsA"></div><h2 id="newsT"></h2><p id="newsP" style="margin:12px 0 18px"></p><button class="go" id="newsOk">Nice</button></dialog>
-<dialog id="me" aria-labelledby="meT"><h2 id="meT" tabindex="-1" autofocus>Who runs this tavern?</h2><div id="mePic"></div>
+<dialog id="item" aria-labelledby="itemT"><div id="itemA"></div><h2 id="itemT"></h2><p id="itemP"></p>
+<button class="plain" id="itemKeep"></button><p class="hint" id="itemKeepP"></p><button class="plain" id="itemSell">Sell it in the shop</button><button class="go" id="itemOk">Close</button></dialog>
+<dialog id="me" aria-labelledby="meT"><h2 id="meT" tabindex="-1" autofocus>Who runs this tavern?</h2><div class="portrait" id="mePic"><img src="img/man.webp" alt=""></div>
 <label for="meName">Name</label><input id="meName" type="text" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Your name in the game">
-<p id="meMsg" role="status"></p><div id="meParts"></div>
+<p id="meMsg" role="status"></p>
 <button class="go" id="meOk">That is me</button><button class="plain" id="meLater">Not now</button></dialog>
 <dialog id="changes" aria-labelledby="changesT"><h2 id="changesT" tabindex="-1" autofocus>What's new</h2><p id="changesV"></p><div id="changesL"></div><button class="go" id="changesOk">Close</button></dialog>
 <div id="toast" role="status"></div>
@@ -144,21 +72,21 @@
 <dialog id="back" aria-labelledby="backT"><h2 id="backT">Welcome back</h2><ul id="backL"></ul><button class="go" id="backOk">Keep playing</button></dialog>
 
 <!-- The order matters: each file uses things from the files above it. Raise ?v= with every update, also in wiki.html, so browsers never mix old and new files -->
-<script src="js/data/rules.js?v=2.1"></script>
-<script src="js/data/items.js?v=2.1"></script>
-<script src="js/data/skills.js?v=2.1"></script>
-<script src="js/data/cave.js?v=2.1"></script>
-<script src="js/data/village.js?v=2.1"></script>
-<script src="js/changes.js?v=2.1"></script>
-<script src="js/engine.js?v=2.1"></script>
-<script src="js/save.js?v=2.1"></script>
-<script src="js/art.js?v=2.1"></script>
-<script src="js/screens/base.js?v=2.1"></script>
-<script src="js/screens/character.js?v=2.1"></script>
-<script src="js/screens/skills.js?v=2.1"></script>
-<script src="js/screens/tavern.js?v=2.1"></script>
-<script src="js/screens/village.js?v=2.1"></script>
-<script src="js/screens/expedition.js?v=2.1"></script>
-<script src="js/main.js?v=2.1"></script>
+<script src="js/data/rules.js?v=2.2"></script>
+<script src="js/data/items.js?v=2.2"></script>
+<script src="js/data/skills.js?v=2.2"></script>
+<script src="js/data/cave.js?v=2.2"></script>
+<script src="js/data/village.js?v=2.2"></script>
+<script src="js/changes.js?v=2.2"></script>
+<script src="js/engine.js?v=2.2"></script>
+<script src="js/save.js?v=2.2"></script>
+<script src="js/art.js?v=2.2"></script>
+<script src="js/screens/base.js?v=2.2"></script>
+<script src="js/screens/character.js?v=2.2"></script>
+<script src="js/screens/skills.js?v=2.2"></script>
+<script src="js/screens/tavern.js?v=2.2"></script>
+<script src="js/screens/village.js?v=2.2"></script>
+<script src="js/screens/expedition.js?v=2.2"></script>
+<script src="js/main.js?v=2.2"></script>
 </body>
 </html>

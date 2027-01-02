@@ -15,7 +15,7 @@ Open `index.html` in a browser to play. Keep the folder together: the page needs
 | `js/changes.js` | The text under What's new in the game. An exact copy of `CHANGELOG.md`, so change both |
 | `js/engine.js` | All the rules: xp, guests, water, stores and expeditions, and everything you can buy, sell or choose |
 | `js/save.js` | Starting, checking, saving and loading a game |
-| `js/art.js` | Drawings of items, gear, monsters and adventurers |
+| `js/art.js`, `img` | The painted pictures of items, gear, monsters, people and places |
 | `js/screens/base.js` | What every screen uses: helpers, the menu, the next goal, messages and pop-ups |
 | `js/screens/character.js` | Your character, what you wear, and the pop-up to choose a name and a look |
 | `js/screens/skills.js` | The screen of a skill, the stores and the slow pot |

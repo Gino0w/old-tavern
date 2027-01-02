@@ -1,5 +1,5 @@
 /* The colours are the same as in style.css */
-:root{color-scheme:dark;--bg:#17110f;--panel:#251c18;--line:#41322a;--ink:#f3e6d3;--soft:#bda999;--coral:#f58a5c;--gold:#ffd27a;--dark:#0d0908}
+:root{color-scheme:dark;--bg:#1d1411;--panel:#33241b;--line:#5d4029;--ink:#f8ead2;--soft:#d3ba9b;--coral:#e8823a;--gold:#ffd27a;--dark:#120b08}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:128px}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
@@ -33,7 +33,17 @@ th{text-align:start;color:var(--soft);font-weight:500;font-size:15px;padding:6px
 td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:middle}
 td:first-child{font-weight:700}
 .name{display:flex;gap:12px;align-items:center}
-.name svg{width:38px;height:38px;flex:none}
+.ic{display:block;position:relative;width:38px;height:38px;flex:none}
+.sp{background:url(../img/items.webp?v=174) 0 0/1200% 1500% no-repeat}
+
+.piece{background:url(../img/furniture.webp) 0 0/500% 300% no-repeat}
+.sp[class*=" q-"]::after{content:"★";position:absolute;right:-5%;top:-12%;font-size:17px;line-height:1;color:#dfe9f2;-webkit-text-stroke:4px #20140d;paint-order:stroke}
+.sp.q-Master::after{color:#ffc23d}
+.sp.q-Legend::after{color:#ff9d2e}
+.medal{display:grid;place-items:center;border-radius:50%;background:#20140d;border:2px solid #a8643f}
+.medal.m1{border-color:#b9c6d0}
+.medal.m2{border-color:#ffcf6b}
+.medal .ic{width:74%;height:74%}
 tr:target td{background:#ffd27a1f}
 .steps{padding-left:24px;max-width:68ch}
 .steps li{margin:8px 0}

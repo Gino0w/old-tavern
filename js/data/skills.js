@@ -102,13 +102,13 @@ const SKILLS = [
     {id:'dragonWhelps',name:'Dragon whelps',lvl:75,sec:14,xp:272,gold:45,in:{},out:{dragonHide:1}}]},
   {id:'magic', name:'Magic', place:'clearing', trains:true, actions:[      // trains: you can always go on, also when the store is full
     {id:'spark',       name:'Spark',        lvl:1, sec:6, xp:20, in:{},out:{faintEssence:1}},
-    {id:'candlelight', name:'Candlelight',  lvl:5, sec:7, xp:31, in:{},out:{faintEssence:1}},
+    {id:'candlelight', name:'Candlelight',  lvl:5, sec:7, xp:31, in:{},out:{faintEssence:2}},
     {id:'frost',       name:'Frost',        lvl:10,sec:8, xp:48, in:{},out:{brightEssence:1}},
-    {id:'healingLight',name:'Healing light',lvl:20,sec:10,xp:88, in:{},out:{brightEssence:1}},
+    {id:'healingLight',name:'Healing light',lvl:20,sec:10,xp:88, in:{},out:{brightEssence:2}},
     {id:'lightning',   name:'Lightning',    lvl:30,sec:11,xp:125,in:{},out:{deepEssence:1}},
-    {id:'stoneSkin',   name:'Stone skin',   lvl:45,sec:12,xp:170,in:{},out:{deepEssence:1}},
+    {id:'stoneSkin',   name:'Stone skin',   lvl:45,sec:12,xp:170,in:{},out:{deepEssence:2}},
     {id:'storm',       name:'Storm',        lvl:60,sec:13,xp:215,in:{},out:{starEssence:1}},
-    {id:'starfall',    name:'Starfall',     lvl:75,sec:14,xp:272,in:{},out:{starEssence:1}}]}
+    {id:'starfall',    name:'Starfall',     lvl:75,sec:14,xp:272,in:{},out:{starEssence:2}}]}
 ];
 // RUBBISH: what you sometimes pull out of the water instead of a fish. Less often with every fishing level.
 const RUBBISH_CHANCE = {start:.25,perLevel:.0025,min:.05};

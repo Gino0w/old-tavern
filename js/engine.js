@@ -20,9 +20,15 @@ const WOOD_SKILLS = SKILLS.filter(s=>s.actions.some(a=>a.in.wood)).map(s=>s.id);
 
 /* ---------- LEVELS ---------- */
 // same shape as Melvor but gentler: up to level 50 the xp per level doubles every 10 levels, after that every 7, just like Melvor
-// From level 5 every next level also takes a bit longer on top of that, up to three times as long from level 50
-const SLOWER = {from:5,to:50,max:3};
-const slower = l=>1+(SLOWER.max-1)*Math.min(1,Math.max(0,(l-SLOWER.from)/(SLOWER.to-SLOWER.from)));
+// PACE: how many times as long a level takes on top of that, [level, times], with a straight line in between.
+// Quick until level 10, slowest from 45 to 60. After that it goes down again, because the levels are already long there and there is less new to find
+const SLOWER = [[10,1],[25,4],[45,6],[60,5],[80,3.5],[99,2.5]];
+const slower = l=>{
+  const i = SLOWER.findIndex(([at])=>l<=at);
+  if(i<1)return i<0?SLOWER.at(-1)[1]:SLOWER[0][1];
+  const [a,x] = SLOWER[i-1], [b,y] = SLOWER[i];
+  return x+(y-x)*(l-a)/(b-a);
+};
 const xpTable = factor=>{
   const t = [0,0];
   for(let l=1,s=0;l<120;l++){
@@ -31,10 +37,13 @@ const xpTable = factor=>{
   }
   return t;
 };
-const XP = xpTable(slower), OLD_XP = xpTable(()=>1);        // OLD_XP is from before 2.0. Only to turn an old save into a new one
+// Every save says which table it was made with. The old ones are only there to turn an old save into a new one: 1 = before 2.0, 2 = 2.0 and 2.1
+const PACE = 3;
+const PACES = {1:xpTable(()=>1),2:xpTable(l=>1+2*Math.min(1,Math.max(0,(l-5)/45))),3:xpTable(slower)};
+const XP = PACES[PACE], OLD_XP = PACES[1];
 const MAX_LEVEL = 99;
 const xpFor = l=>XP[l];
-const totalXp = ()=>SKILLS.reduce((n,s)=>n+(S.xp[s.id]||0),S.headstart||0);      // headstart = so nobody lost reputation in 2.0
+const totalXp = ()=>SKILLS.reduce((n,s)=>n+(S.xp[s.id]||0),S.headstart||0);      // headstart = so your reputation stays the same when the pace changes
 const characterLevel = ()=>{               // your reputation
   const x = totalXp();
   let l = 1;

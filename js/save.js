@@ -4,7 +4,7 @@ const SAVE_KEY = TEST?'old-tavern-test':'old-tavern-v2';
 
 function newGame(){
   return {
-    v:2, pace:2, savedAt:Date.now(), oldAway:false, intro:false,      // pace = which xp table this save uses, oldAway = from before 2.1, when 12 hours away still counted
+    v:2, pace:PACE, savedAt:Date.now(), oldAway:false, intro:false,      // pace = which xp table this save uses, oldAway = from before 2.1, when 12 hours away still counted
     me:{name:'',...FIRST_LOOK}, meFound:false,               // your character, and if you have seen the pop-up to make it
     headstart:0, hero:{xp:0,might:0,vigour:0,luck:0}, place:'tunnels', retreat:.25, wound:0, legends:{}, trail:0,           // your adventurer level and its points, and where the party goes
     gold:0, items:{}, xp:{}, sold:{}, made:{}, seen:{},
@@ -56,13 +56,16 @@ const checkMember = x=>{                    // null when it is nobody. Up to 1.7
 };
 const checkParty = x=>Array.isArray(x)?x.map(checkMember).filter((m,i,all)=>m&&(!isMe(m)||all.findIndex(y=>y&&isMe(y))===i)).slice(0,PARTY_SIZE+1):[];      // you are only one person
 
-// 2.0 made the levels longer. An old save keeps every level, and how far it was on the way to the next one
+// 2.0 and 2.2 made the levels longer. An old save keeps every level, and how far it was on the way to the next one
 const levelFor = (x,need)=>{let l = 1; while(l<MAX_LEVEL&&x>=need(l+1))l++; return l};
-function newPace(x,factor=1){              // factor = for reputation, which costs more than a skill
-  const old = l=>OLD_XP[l]*factor, now = l=>XP[l]*factor, l = levelFor(x,old);
-  return l>=MAX_LEVEL?now(l)+Math.round(x-old(l)):now(l)+Math.ceil((x-old(l))/(old(l+1)-old(l))*(now(l+1)-now(l)));
+function newPace(x,factor=1,was=OLD_XP){   // factor = for reputation, which costs more than a skill
+  const old = l=>was[l]*factor, now = l=>XP[l]*factor, l = levelFor(x,old);
+  if(l>=MAX_LEVEL)return now(l)+Math.round(x-old(l));
+  const size = now(l+1)-now(l);
+  return now(l)+Math.min(size-1,Math.ceil((x-old(l))/(old(l+1)-old(l))*size));         // never a level for free
 }
-const headstartFor = (was,is)=>Math.max(0,newPace(was,CHARACTER_FACTOR)-is);
+// The skills can grow more than your reputation should, so the headstart can be below 0
+const headstartFor = (total,is,was=OLD_XP)=>newPace(total,CHARACTER_FACTOR,was)-is;
 const CELLAR_WAS = [0,2,4,5,7];             // the old cellar, turned into a level for every store
 const beforeTheGarden = d=>d?.unlocked?.shop===true&&!d.garden;                       // a save from before update 1.3
 const beforeTheStars = d=>d?.unlocked?.foraging===true&&!d.done;                      // a save from before update 1.2
@@ -84,8 +87,11 @@ function restore(d){                       // turns any save into a valid one
     s.made[k] = d.made?whole(d.made[k]):s.items[k]+s.sold[k];     // older saves get credit for what they can still show
     if(s.items[k]||s.sold[k]||d.seen?.[k])s.seen[k] = true;
   }
-  for(const k of SKILLS)s.xp[k.id] = d.pace===2?whole(d.xp?.[k.id]):newPace(whole(d.xp?.[k.id]));
-  s.headstart = d.pace===2?whole(d.headstart):headstartFor(SKILLS.reduce((n,k)=>n+whole(d.xp?.[k.id]),0),SKILLS.reduce((n,k)=>n+s.xp[k.id],0));
+  const was = Object.hasOwn(PACES,d.pace)?PACES[d.pace]:d.pace>PACE?XP:OLD_XP, sameTable = was===XP, before = SKILLS.map(k=>whole(d.xp?.[k.id]));
+  SKILLS.forEach((k,i)=>s.xp[k.id] = sameTable?before[i]:newPace(before[i],1,was));
+  const sum = list=>list.reduce((n,x)=>n+x,0);
+  const saved = Number.isFinite(d.headstart)?Math.max(-sum(before),Math.floor(d.headstart)):0;         // your reputation never goes below nothing
+  s.headstart = sameTable?saved:headstartFor(sum(before)+(was===OLD_XP?0:saved),sum(Object.values(s.xp)),was);
   for(const k in GEAR){
     s[ownedKey(k)] = whole(d[ownedKey(k)]);
     if(isTool(k)&&s[k]>1){                 // from when tools still broke: you keep one and get gold for the rest

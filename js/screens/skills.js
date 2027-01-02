@@ -3,50 +3,79 @@
 /* ---------- THINGS THAT ARE DRAWN ONCE ---------- */
 const WOOD_NAMES = {firewood:'Firewood',birchLogs:'Birch',pineLogs:'Pine',oakLogs:'Oak',walnutLogs:'Walnut',chestnutLogs:'Chestnut',yewLogs:'Yew',ancientLogs:'Ancient oak',any:'Any'};
 const TAB_STORES = {chopping:['wood'],foraging:['pantry'],fishing:['fish'],mining:['forge'],smithing:['forge','weapons'],brewing:['basin','cellar'],cooking:['kitchen'],combat:['hides'],magic:['essence']};
-const storeCard = id=>`<div class="store" data-store="${id}"><b>${STORES[id].name}</b><span></span><div class="bar"><i></i></div><p></p><button class="go" data-bigger="${id}"></button></div>`;
-$('wood').innerHTML = '<b>Wood to use</b>'+Object.entries(WOOD_NAMES).map(([k,n])=>
-  `<button data-wood="${k}">${icon(k==='any'?'firewood':k)}<span>${n}<small></small></span></button>`).join('');
+const storeCard = id=>`<div class="card store" data-store="${id}"><b>${STORES[id].name}</b><span></span><div class="bar"><i></i></div><p></p><button class="go" data-bigger="${id}"></button></div>`;
+const hearthCard = '<div class="card store" id="hearth"><b>Hearth</b><span id="hearthText"></span><p>A bigger hearth makes more drinks from every brew.</p><button class="go" id="hearthBtn" data-hearth></button></div>';
+// Small pictures to choose from, with the name of your choice above them
+$('wood').innerHTML = '<p id="woodT"></p><div class="picks">'+Object.keys(WOOD_NAMES).map(k=>
+  `<button data-wood="${k}" aria-label="${WOOD_NAMES[k]}" title="${WOOD_NAMES[k]}">${k==='any'?'<em>Any</em>':icon(k)}<small></small></button>`).join('')+'</div>';
 $('potD').innerHTML = skillOf('cooking').actions.filter(a=>!a.later).map(a=>
   `<button data-pot="${a.id}">${icon(outOf(a))}<span>${a.name}<small></small></span></button>`).join('');
 
+/* ---------- THE SMALL BUTTONS BELOW THE TITLE ---------- */
+// Stores, wood, the slow pot and perks each take one small button. Tap it and the rest opens below
+let openFold = '';
+function foldsNow(){
+  const stores = TAB_STORES[tab]||[], full = stores.filter(s=>s!=='basin'&&storeFull(s)), r = [];
+  if(stores.length)r.push(['stores','Storage',full.length?'Full':stores.length>1?stores.map(s=>Math.floor(storeUsed(s)/storeMax(s)*100)+'%').join(' · '):`${short(storeUsed(stores[0]))} / ${short(storeMax(stores[0]))}`,full.length>0]);
+  if(WOOD_SKILLS.includes(tab))r.push(['wood','Wood',WOOD_NAMES[S.wood[tab]]]);
+  if(tab==='cooking'&&potOpen())r.push(['pot','Slow pot',!potAction()?'Empty':potCooks()?'Cooking':'Waiting',!!potAction()&&!potCooks()]);
+  if(level(tab)>=PERKS_FROM)r.push(['perks','Perks',`${PERKS[tab].filter(p=>level(tab)>=p[0]).length} of ${PERKS[tab].length}`]);
+  return r;
+}
+function showChips(locked){
+  const list = locked||!isSkill(tab)?[]:foldsNow();
+  $('chips').hidden = !list.length;
+  setHtml($('chips'),list.map(([id,name,text,warn])=>`<button data-fold="${id}" aria-expanded="${openFold===id}"${warn?' class="warn"':''}><small>${name}</small><b>${text}</b></button>`).join(''));
+  const show = (el,id)=>$(el).hidden = openFold!==id||!list.some(x=>x[0]===id);
+  show('stores','stores'); show('perks','perks'); show('wood','wood'); show('potCard','pot');
+}
+
 /* ---------- SKILL SCREEN ---------- */
+// What you are doing comes first, then the best you can make right now. Tools you have and recipes for later come last. Only sorted when you open the screen, so nothing moves while you tap
+const inOrder = list=>{
+  const place = a=>S.active===a.id?0:a.later||level(a.skill.id)<a.lvl?4:alreadyHave(a)?3:canMake(a)?1:2;
+  return [...list].sort((a,b)=>place(a)-place(b)||(place(a)===4?a.lvl-b.lvl:b.lvl-a.lvl));
+};
 const PERKS_FROM = 10, LOCKED_SHOWN = 2;      // perks from this level, and how many recipes you see ahead
-const actionRow = a=>`<div class="rec" data-a="${a.id}">${a.later?svg(ITEM_ART.bowl('#8a4a35')):actionIcon(a)}`
-  +`<div><b>${a.name}</b> <span class="lvBox"></span><p></p></div><button class="go" data-go="${a.id}"></button></div>`;
+const openRows = new Set();                // the recipes you tapped to read more about
+const actionRow = a=>`<div class="card act rec" data-a="${a.id}"><button class="more" data-more="${a.id}" aria-label="More about ${a.name.toLowerCase()}"></button>${pic(actionIcon(a))}`
+  +`<div><h3>${a.name}</h3> <span class="lvBox"></span><p></p></div><button class="go" data-go="${a.id}"></button><div class="bar"><i></i></div></div>`;
 
 function ingredientsText(a){               // 14/2 = you have 14 and need 2
-  const skill = a.skill.id;
+  const skill = a.skill.id, need = (art,name,have,n,missing)=>`<span class="need${missing?' missing':''}" title="${name}">${art}<span>${name}</span> <b>${short(have)}/${n}</b></span>`;
   return Object.entries(ingredients(a)).map(([k,n])=>{
-    if(k!=='wood')return `<span class="need${stockOf(k)<n?' missing':''}">${ITEMS[k].name} <b>${fmt(stockOf(k))}/${n}</b></span>`;
+    if(k!=='wood')return need(icon(k),ITEMS[k].name,stockOf(k),n,stockOf(k)<n);
     const w = S.wood[skill], logs = woodsFor(skill).reduce((sum,h)=>sum+(S.items[h]||0),0);        // better logs burn longer, so you need fewer
-    return `<span class="need${stockOf(k,skill)<n?' missing':''}">${w==='any'?'Any wood':ITEMS[w].name} <b>${fmt(logs)}/${+(n/(BURN[w]||1)).toFixed(1)}</b></span>`;
-  }).join(' · ');
+    return need(icon(w==='any'?'firewood':w),w==='any'?'Any wood':ITEMS[w].name,logs,+(n/(BURN[w]||1)).toFixed(1),stockOf(k,skill)<n);
+  }).join('');
 }
-function starText(a){                      // how many stars a recipe has, and how far the next one is
-  const n = stars(a), next = STARS[n];
-  return `<span class="stars" role="img" aria-label="${n} of ${STARS.length} stars">${'★'.repeat(n)}<i>${'★'.repeat(STARS.length-n)}</i></span> `
-    +(next?`${fmt(S.done[a.id]||0)} / ${fmt(next)}`:'mastered');
-}
-function actionText(a,locked){             // the small lines below the name of an action
+const starText = a=>{const n = stars(a); return `<span class="stars" role="img" aria-label="${n} of ${STARS.length} stars">${'★'.repeat(n)}<i>${'★'.repeat(STARS.length-n)}</i></span>`};
+function actionText(a,locked){             // the most important things first. The rest comes when you tap the card
   if(a.later)return a.later;
-  const out = outOf(a), n = amountOf(a,out), needs = ingredientsText(a);
-  const price = ITEMS[out]&&paidFor(out), chance = doubleChance(a), extra = power('yield',a.skill.id);
-  const facts = [`${fmt(+duration(a).toFixed(1))} sec`,`${xpOf(a)} xp`];
-  if(a.gold)facts.push(a.gold+' gold');
-  else if(n>1||!needs&&!a.skill.trains)facts.unshift(n+'×');
-  if(price)facts.push(price+' gold');
+  const out = outOf(a), n = amountOf(a,out), needs = ingredientsText(a), price = ITEMS[out]&&paidFor(out);
+  const facts = [`${fmt(+duration(a).toFixed(1))} sec`,`${xpOf(a)} xp`], chance = !locked&&doubleChance(a);
+  if(a.gold)facts.push(`<span class="dbl">${a.gold} gold</span>`);
+  else if(n>1)facts.unshift(n+'×');
+  if(price)facts.push(`<span class="dbl">${price} gold</span>`);
+  if(chance)facts.push(`${chance}% double`);
   const rows = [facts.join(' · ')];
-  if(needs)rows.unshift(needs);
+  if(needs)rows.push(`<span class="needs">${needs}</span>`);
+  if(openRows.has(a.id))rows.push(...moreText(a,locked));
+  return rows.map(r=>`<span>${r}</span>`).join('');
+}
+function moreText(a,locked){
+  const out = outOf(a), extra = power('yield',a.skill.id), rows = [`Level ${a.lvl}${getsStars(a)&&!locked?' · stars '+(STARS[stars(a)]?`${fmt(S.done[a.id]||0)} of ${fmt(STARS[stars(a)])}`:'all earned'):''}`];
   if(a.skill.trains)rows.push('Leaves behind: '+ITEMS[out].name.toLowerCase());
   if(GEAR[out])rows.push(GEAR[out].text);
-  if(chance&&!locked)rows.push(`<span class="dbl">${chance}% chance of double</span>`);
-  if(a.skill.id==='fishing'&&!locked)rows.push(`${pct(rubbishChance())} chance of rubbish instead`);
-  if(extra&&!locked&&gathers(a)&&!a.out.water)rows.push(`<span class="dbl">${pct(extra)} more every time</span>`);
-  if(saveChance(a)&&getsStars(a)&&!locked)rows.push(`<span class="dbl">${pct(saveChance(a))} chance to keep your ingredients</span>`);
-  if(WEAR[out]&&!locked)rows.push(`<span class="dbl">${chanceText(qualityChance(a,'Fine'))} chance of a fine one, ${chanceText(qualityChance(a,'Master'))} of a masterwork</span>`);
-  if(MONSTER_LOOT[a.id]&&!locked)rows.push(lootLine(a.id));
-  if(getsStars(a)&&!locked)rows.push(starText(a));
-  return rows.join('<br>');
+  if(!locked){
+    if(a.skill.id==='fishing')rows.push(`${pct(rubbishChance())} chance of rubbish instead`);
+    if(extra&&gathers(a)&&!a.out.water)rows.push(`${pct(extra)} more every time`);
+    if(saveChance(a)&&getsStars(a))rows.push(`${pct(saveChance(a))} chance to keep your ingredients`);
+    if(WEAR[out])rows.push(`${chanceText(qualityChance(a,'Fine'))} chance of a fine one, ${chanceText(qualityChance(a,'Master'))} of a masterwork`);
+    if(MONSTER_LOOT[a.id])rows.push(lootLine(a.id));
+  }
+  if(ITEMS[out])rows.push(...aboutItem(out).split('\n').filter(t=>/^Good for/.test(t)));
+  return rows;
 }
 const chanceText = x=>+(x*100).toFixed(1)+'%';
 function lootLine(id){                     // the rare loot of a monster you do not have yet
@@ -55,8 +84,8 @@ function lootLine(id){                     // the rare loot of a monster you do 
 }
 function actionButton(a){
   if(a.later)return 'Later';
-  if(level(a.skill.id)<a.lvl)return 'Locked';
-  if(missingTool(a))return 'Need '+a.requires;
+  if(level(a.skill.id)<a.lvl)return 'Level '+a.lvl;
+  if(missingTool(a))return 'Get '+a.requires;
   if(alreadyHave(a))return 'Owned';
   if(isFull(a))return 'Full';
   return S.active===a.id?'Active':'Start';
@@ -64,15 +93,19 @@ function actionButton(a){
 function showActions(){
   let ahead = 0;
   all('#list [data-a]').forEach(row=>{
-    const a = ACT[row.dataset.a], b = row.querySelector('button'), locked = !!a.later||level(a.skill.id)<a.lvl;
+    const a = ACT[row.dataset.a], b = row.querySelector('.go'), locked = !!a.later||level(a.skill.id)<a.lvl, on = S.active===a.id;
     row.hidden = locked&&++ahead>LOCKED_SHOWN;
     row.classList.toggle('lock',locked);
-    row.classList.toggle('on',S.active===a.id);
-    row.classList.toggle('last',alreadyHave(a));               // tools you have go to the bottom
-    setHtml(row.querySelector('.lvBox'),a.later?'':levelLabel(a.skill.id,a.lvl));
+    row.classList.toggle('on',on);
+    row.querySelector('.more').setAttribute('aria-expanded',openRows.has(a.id));
+    setHtml(row.querySelector('.lvBox'),getsStars(a)&&!locked?starText(a):'');
     setHtml(row.querySelector('p'),actionText(a,locked));
     setText(b,actionButton(a));
-    b.disabled = locked||S.active===a.id||!canMake(a);
+    b.classList.toggle('on',on);
+    const tool = !locked&&missingTool(a);                      // then the button takes you to the shop
+    if(tool)b.dataset.open = 'shop';else delete b.dataset.open;
+    b.classList.toggle('off',!!tool);
+    b.disabled = !tool&&(locked||on||!canMake(a));
   });
   $('moreLocked').hidden = ahead<=LOCKED_SHOWN;
   setText($('moreLocked'),`And ${ahead-LOCKED_SHOWN} more at higher levels.`);
@@ -80,10 +113,9 @@ function showActions(){
 function showSkillLevel(){
   const l = level(tab), x = S.xp[tab]||0;
   const a = ACT[S.active], next = a&&a.skill.id===tab?forecast(a).next:null, time = next===null?'':` · ${next<86400*9?aboutTime(next):'more than a week'}`;
-  setText($('xpL'),'Level '+l);
+  setText($('xpL'),'Level '+l+' ');
   setText($('xpR'),l<MAX_LEVEL?`${fmt(Math.max(0,xpFor(l+1)-x))} xp to level ${l+1}${time}`:'Highest level');
   $('xpB').style.width = levelWidth(x,l);
-  $('xpB').style.setProperty('--c',TAB_COLORS[tab]);
 }
 function showPerks(){                      // what this skill gives to the others
   const l = level(tab), next = PERKS[tab].find(p=>l<p[0]), got = PERKS[tab].filter(p=>l>=p[0]).length;
@@ -95,7 +127,7 @@ function storeNote(s,used){                // the small line in the card of a st
   if(s==='rack')return '';
   if(s==='hides'||s==='essence')return used<storeMax(s)?'':`Full. You leave ${s} behind, but you still learn.`;
   if(s==='weapons')return used<storeMax(s)?'':'Full. Adventurers buy from it, or sell the spare ones in the shop.';
-  if(s==='cellar'||s==='kitchen')return used>=storeMax(s)?STORES[s].items.some(k=>S.keep[k]&&S.items[k])?'Full. Guests do not buy what you keep, so make it bigger or stop keeping something.':'Full. Use or sell something, or make it bigger.':tab==='stock'?'Tap Keep and guests no longer buy it. You and your party can still use it.':'';
+  if(s==='cellar'||s==='kitchen')return used>=storeMax(s)?STORES[s].items.some(k=>S.keep[k]&&S.items[k])?'Full. Guests do not buy what you keep, so make it bigger or stop keeping something.':'Full. Use or sell something, or make it bigger.':'';
   if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?"Full. The grocer's boy buys what you gather extra.":'Full. You keep practising for a little xp. Use or sell something, or make it bigger.';
   if(S.dirty&&!used)return `${S.dirty===1?'1 glass is':fmt(S.dirty)+' glasses are'} dirty. Fetch water, or nobody can drink.`;
   return '';
@@ -103,32 +135,40 @@ function storeNote(s,used){                // the small line in the card of a st
 function showStores(){                     // on the screen of a skill, and in the stock
   all('[data-store]').forEach(card=>{
     const s = card.dataset.store, used = storeUsed(s), max = storeMax(s), next = nextSize(s), b = card.querySelector('button'), p = card.querySelector('p');
-    setText(card.querySelector('span'),`${fmt(used)} of ${fmt(max)}`);
+    setText(card.querySelector('span'),`${fmt(used)} of ${fmt(max)}${next?'':' · biggest size'}`);
     card.querySelector('i').style.width = percent(used,max);
     card.classList.toggle('full',used>=max);
     setText(p,storeNote(s,used));
     p.hidden = !p.textContent;
-    b.hidden = !open('shop');
-    setHtml(b,next?`Room for ${fmt(next.max)}<small>${fmt(next.cost)} gold</small>`:'Biggest size');
+    b.hidden = !open('shop')||!next;
+    if(next)setHtml(b,`Room for ${fmt(next.max)}<small>${fmt(next.cost)} gold</small>`);
+    card.classList.toggle('max',!next);
     b.disabled = !next||S.gold<next.cost;
   });
 }
+function showHearth(){                     // on the brewing screen and under Upgrades
+  if(!$('hearth'))return;
+  const cost = HEARTH_COST[S.hearth-1];
+  $('hearth').hidden = !open('brewing');
+  setText($('hearthText'),`${S.hearth} ${S.hearth>1?'drinks':'drink'} per brew${cost?'':' · biggest size'}`);
+  $('hearthBtn').hidden = !cost;
+  setHtml($('hearthBtn'),`${S.hearth+1} per brew<small>${fmt(cost||0)} gold</small>`);
+  $('hearthBtn').disabled = !cost||S.gold<cost;
+}
 function showWood(){
-  $('wood').hidden = !open(tab)||!WOOD_SKILLS.includes(tab);
-  if($('wood').hidden)return;
+  if(!open(tab)||!WOOD_SKILLS.includes(tab))return;
+  const mine = S.wood[tab], count = k=>(k==='any'?WOODS:[k]).reduce((sum,h)=>sum+(S.items[h]||0),0);
+  setHtml($('woodT'),`<b>Wood to use:</b> ${mine==='any'?'any, the cheapest first':ITEMS[mine].name.toLowerCase()+(BURN[mine]>1?`, burns ${BURN[mine]}× as long`:'')}`);
   all('[data-wood]').forEach(b=>{
-    const k = b.dataset.wood, on = S.wood[tab]===k;
-    const n = (k==='any'?WOODS:[k]).reduce((sum,h)=>sum+(S.items[h]||0),0);
-    const source = makerOf(k);
+    const k = b.dataset.wood, on = mine===k, n = count(k), source = makerOf(k);
     b.setAttribute('aria-pressed',on);
-    setText(b.querySelector('small'),(source?`Level ${source.lvl} · `:'')+(BURN[k]>1?`burns ${BURN[k]}× · `:'')+`${fmt(n)}×`);
+    setText(b.querySelector('small'),short(n));
     b.hidden = !on&&!n&&!!source&&level('chopping')<source.lvl;              // hide logs you cannot chop yet
   });
 }
 const secondsText = s=>{const n = Math.ceil(s); return n<60?`${n} sec`:`${Math.floor(n/60)} min${n%60?` ${n%60} sec`:''}`};
 function showPot(){                        // the slow pot, on the cooking screen
-  $('potCard').hidden = tab!=='cooking'||!potOpen();
-  if($('potCard').hidden)return;
+  if(tab!=='cooking'||!potOpen())return;
   const a = potAction(), cooks = potCooks(), out = a&&outOf(a);
   setHtml($('potS'),'<b>Slow pot</b> · '+(!a?'choose a dish that cooks by itself':cooks?`${lowerFirst(a.name)}, ${secondsText(S.pot.rest)} to go`:`waiting, ${stopReason(a)}`));
   $('potCard').classList.toggle('waiting',!!a&&!cooks);

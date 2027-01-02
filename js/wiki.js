@@ -57,7 +57,7 @@ function skillPage(s){
     if(hasNeeds)cells.splice(1,0,needs(a));
     return {cells};
   });
-  if(s.trains)rows.forEach((r,i)=>r.cells.splice(5,2,...(acts[i].gold?[acts[i].gold+'&nbsp;gold']:[]),link(outOf(acts[i]))));
+  if(s.trains)rows.forEach((r,i)=>r.cells.splice(5,2,...(acts[i].gold?[acts[i].gold+'&nbsp;gold']:[]),(acts[i].out[outOf(acts[i])]>1?acts[i].out[outOf(acts[i])]+'× ':'')+link(outOf(acts[i]))));
   const heads = ['Action','Level','Time','Xp','Xp per minute','Makes','Worth each'];
   if(s.trains){heads[0] = acts[0].gold?'Monster':'Spell'; heads.splice(5,2,...(acts[0].gold?['Gold']:[]),'*Leaves behind')}
   if(hasNeeds)heads.splice(1,0,'*Needs');
@@ -88,7 +88,7 @@ function tablePage(){
   return `<p>Under Your table you pick one drink and one dish for yourself. One of them lasts ${TREAT_SEC/60} minutes, and then you take the next one from your stock by yourself. Guests leave ${TREAT_KEEP} of it for you. Are you out of it? Then it works again as soon as you make more. It needs no glass.</p>`
   +table(['Drink or dish','Kind','*What it does'],Object.entries(TREATS).map(([k,t])=>({cells:[named(icon(k),link(k)),t.kind==='drink'?'Drink':'Dish',powerText(t.power)]})));
 }
-const characterPage = ()=>`<p>The innkeeper in the drawing is you. The first time you play you choose a name of at most ${NAME_MAX} characters and a look: ${andList(Object.values(LOOKS).map(l=>lower(l.name)))}. You can change it as often as you like on the Character screen. It is free, and how you look makes no difference to the game.</p>
+const characterPage = ()=>`<p>The innkeeper is you. The first time you play you choose a name of at most ${NAME_MAX} characters. You can change it as often as you like on the Character screen. It is free, and how you look makes no difference to the game.</p>
   <p>Your level is your <a href="#guests">reputation</a>: all the xp from all your skills together.</p>
   <h3>What you wear</h3><p>When you can fight, you wear one weapon, one piece of armour and one jewel. The smith makes them, and the grocer sells robes. You put them on under Character. Your weapon decides who you are: with a sword you are a fighter, with a staff a mage. Armour goes with a sword and a robe with a staff, and you may switch as often as you like. Without a weapon you are what you are best at. What you wear is out of your stock, so nobody can buy it. Of every kind, nobody buys your best one, or the best one you can already wear.</p>`
   +table(['What','Kind','Level','*Where','*What it does'],WEAR_ORDER.filter(k=>!ITEMS[k].of).map(k=>({cells:[named(icon(k),link(k)),SLOTS[WEAR[k].slot],WEAR[k].skill?`<a href="#${WEAR[k].skill}">${skillOf(WEAR[k].skill).name}</a> ${WEAR[k].lvl}`:'None',WEAR[k].cost?`Shop, ${num(WEAR[k].cost)} gold`:`Smithing level ${makerOf(k).lvl}`,wearText(k)]})))
@@ -97,13 +97,13 @@ const characterPage = ()=>`<p>The innkeeper in the drawing is you. The first tim
   +table(['Quality','Chance at the level of the recipe','More for every level','Weapon','Armour','Jewel','Sells for'],[{cells:['Normal','The rest','','','','','The normal price']},...Object.keys(QUALITY).map(q=>{const x = QUALITY[q], c = n=>x.cave?'Only in the cave':+(n*100).toFixed(2)+'%'; return {cells:[named(icon('sword'+q),`${x.name} (${RARITY[x.rarity].name.toLowerCase()})`),c(x.chance),c(x.perLevel),`+${x.power} power`,`+${pct(x.health)} health`,`+${pct(x.gold)} gold`,x.price+' times']}})])
   +`<h3>The legends</h3>`+table(['Legend','What it is','*What it does'],Object.keys(LEGENDS).map(k=>({cells:[named(icon(k+'Legend'),ITEMS[k+'Legend'].name),ITEMS[k].name,wearText(k+'Legend')]})));
 function plansPage(){
-  return `<p>Big plans are for your gold. You find them in the shop, under Big plans, and the next ${PLANS_OPEN} are always on sale. They are permanent.</p>`
+  return `<p>Big plans are for your gold. You find them under Upgrades, and the next ${PLANS_OPEN} are always on sale. They are permanent.</p>`
   +table(['Plan','Costs','*What it does'],PLANS.map(p=>({cells:[p.name,num(p.cost)+' gold',planText(p)]})))
   +`<h3>${FESTIVAL.name}</h3><p>When you have every plan, you can hold a festival as often as you like. The first one costs ${num(FESTIVAL.cost)} gold, and each one after that ${pct(FESTIVAL.grow-1)} more. Every festival gives ${lower(powerText(FESTIVAL.power))}, forever.</p>`;
 }
 function furniturePage(){
   return `<p>When the smith knows you, you can furnish your taproom under Furniture. There are ${Object.keys(SPOTS).length} spots, and each one has room for one piece. Only the piece that stands there helps you. What you buy stays yours, so you can swap for free as often as you like.</p>`
-  +table(['Piece','Spot','Costs','*What it does'],Object.entries(FURNITURE).map(([f,x])=>({cells:[named(svg(ROOM_ART[f]),x.name),SPOTS[x.spot],num(x.cost)+' gold',powerText(x.power)]})));
+  +table(['Piece','Spot','Costs','*What it does'],Object.entries(FURNITURE).map(([f,x])=>({cells:[named(pieceIcon(f),x.name),SPOTS[x.spot],num(x.cost)+' gold',powerText(x.power)]})));
 }
 function gardenPage(){
   return `<p>The garden opens at foraging level ${GARDEN_LEVEL}. It grows by itself while you do other things, also when you are away. You start with 3 plots and can dig ${PLOT_COST.length-3} more, for ${andList(PLOT_COST.slice(3).map(num))} gold. The harvest goes to your pantry, and what does not fit waits on the plot. You get ${pct(GARDEN_XP)} of the normal foraging xp for it.</p>`
@@ -144,9 +144,9 @@ function storesPage(){
   +table(['Store','*Holds'],Object.keys(STORES).filter(k=>k!=='rack').map(k=>({cells:[STORES[k].name,andList(STORES[k].items.filter(i=>!ITEMS[i].of).map(link))]})))
   +'<h3>Making a store bigger</h3><p>The steps are the same for every store, and you upgrade each store on its own.</p>'
   +table(['Room for','Costs'],STORE_SIZE.map(x=>({cells:[num(x.max)+' items',x.cost?num(x.cost)+' gold':'You start with this']})))
-  +'<h3>The glass rack</h3><p>The rack decides how many glasses you can have. You make it bigger in the shop.</p>'
+  +'<h3>The glass rack</h3><p>The rack decides how many glasses you can have. You make it bigger in the shop or under Upgrades.</p>'
   +table(['Room for','Costs'],rack.sizes.map(x=>({cells:[num(x.max)+' glasses',x.cost?num(x.cost)+' gold':'You start with this']})))
-  +'<h3>Your tavern grows along</h3><p>You see every upgrade in the drawing. The tavern itself also gets something new when you have done a number of upgrades in total.</p>'
+  +'<h3>Your tavern grows along</h3><p>Your tavern gets something new when you have done a number of upgrades in total. You read about it on the Tavern screen.</p>'
   +table(['Upgrades in total','*What you get'],TAVERN_EXTRAS.map(x=>({cells:[x.from,x.text]})));
 }
 function guestsPage(){
@@ -166,7 +166,7 @@ function expeditionPage(){
   return `<p>Every adventurer has a favourite drink. You only have to sell it: an adventurer stays at the bar after every ${HERO_EVERY} you sell. The first one of each kind stays right away. You do not have to keep any drinks for them. At most ${MAX_WAITING} of each kind wait for you, and your reputation has to be high enough.</p>
   <p>You can go along yourself, for free, and take ${PARTY_SIZE-1} adventurers with you. Your power is 2 plus a fifth of your level. A fighter has 20 health plus the combat level. A mage has 20 plus half the magic level, but heals the party after every floor: 1 health, and 1 more for every 12 levels. What you <a href="#character">wear</a> comes on top. You earn combat or magic xp for every floor, and <a href="#character">adventurer xp</a> that you get nowhere else, and you can do other work in the meantime. You may also stay home and send ${PARTY_SIZE} adventurers.</p>
   <p>Pay the adventurers their wage and send the party to one of the places below. They go on until the last floor, or until you told them to turn back. Does their health run out before that? Then they lose, and everything they found is gone. When you were there yourself, you recover for a quarter of the time of the whole trip, and at least ${WOUND_MIN/60} minutes. You always keep what you wear and the xp you earned. On every floor there is a chance of ${pct(AMBUSH)} of an ambush. Then your power does not help you, only your health does. You can also call them back at any moment.</p>
-  <ul class="steps"><li>Every floor is harder than the one before. More power means less damage.</li><li>Every fifth floor has a boss with a chest of gold.</li><li>Adventurers get ${HERO_GROWTH*100}% stronger for every reputation above what they ask, up to ${Math.round((HERO_MAX-1)*100)}%.</li></ul>`
+  <ul class="steps"><li>The deeper you go, the harder the floors get. More power means less damage.</li><li>Every fifth floor has a boss with a chest of gold.</li><li>Adventurers get ${HERO_GROWTH*100}% stronger for every reputation above what they ask, up to ${Math.round((HERO_MAX-1)*100)}%.</li></ul>`
   +table(['Adventurer','Reputation','Wage','*Favourite drink','Power','Health','*Extra'],Object.entries(HEROES).map(([k,h])=>({cells:[named(heroIcon(k),h.name),h.reputation,h.wage+' gold',link(h.drink),h.power,h.health,extra(h)]})))
   +`<h3>Where you can go</h3><p>Every monster can leave something to wear behind. The chest after the last floor always has something. You only find this when you go along yourself, and your luck makes everything above basic more likely.</p>`
   +table(['Place','Floors','Takes','Monsters','Adventurer level',...Object.values(RARITY).map(r=>r.name)],Object.values(DUNGEONS).map(d=>({cells:[d.name,`${d.from} to ${d.to}`,`${round((d.to-d.from+1)*d.sec/60)} min`,num((d.to-d.from+1)*d.kills),d.hero,...Object.keys(RARITY).map(r=>'1 in '+num(d.odds[r]))]})))
@@ -182,14 +182,14 @@ function expeditionPage(){
 const helpPage = ()=>`<h3>Is my game saved?</h3><p>Yes, by itself, in the browser you play in. Your phone and your computer each have their own game. If you clear the data of your browser, your game is gone.</p>
   <h3>How do I move my game to another device?</h3><p>On the Tavern screen, open <b>Save your progress</b> and tap <b>Create save code</b>. Paste that code on the other device and tap <b>Load save code</b>. This replaces the game that is there. The name of your character is in the code too.</p>
   <h3>Can I play in two tabs?</h3><p>No, they would save over each other. The tab you opened last plays, and the other one stops. Tap <b>Play here instead</b> to go on in that one.</p>
-  <h3>Why did my action stop?</h3><p>You ran out of something, or there is no room for what you make. Gathering never stops: with a full store you go on for a little xp. The bar below the drawing tells you which one. Red numbers in a recipe show what you are short of.</p>
+  <h3>Why did my action stop?</h3><p>You ran out of something, or there is no room for what you make. Gathering never stops: with a full store you go on for a little xp. The bar at the top tells you which one. Red numbers in a recipe show what you are short of.</p>
   <h3>Why does nobody buy my beer?</h3><p>You have no clean glasses. Fetch water on the Brewing screen, or buy more glasses if they are all in use.</p>
   <h3>Guests buy what I want to save for an expedition</h3><p>Tap <b>Keep</b> next to it on the Stock screen. Then guests leave it alone.</p>
   <h3>My store is full and I hardly learn anything</h3><p>Sell something in the shop, use it in a recipe or make the store bigger. The grocer's boy, one of the first big plans in the shop, also buys what does not fit.</p>
   <h3>My beer is sold before I can start an expedition</h3><p>That is fine. You do not have to keep it. Adventurers buy the beer themselves and then wait at the bar. On the Expedition screen you see how many you still have to sell, and you only pay their wage.</p>
   <h3>Can I try things without risk?</h3><p>Yes. You find <b>Open the test version</b> on the Tavern screen, under Save your progress. It has everything unlocked and its own save.</p>`;
 const privacyPage = ()=>`<p>The old tavern is a free hobby game. There are no accounts, no ads, no purchases and no trackers, and the game never asks for your real name or email address. Your character has a name, but you can make one up.</p>
-  <h3>What is saved</h3><p>Only your game, with the name and look of your character, in the browser you play in. It is not sent to us, and nobody else can see it. The game uses no cookies.</p>
+  <h3>What is saved</h3><p>Only your game, with the name of your character, in the browser you play in. It is not sent to us, and nobody else can see it. The game uses no cookies.</p>
   <h3>Who sees that you visit</h3><p>Every website you open gets your IP address. For this game that is only GitHub, which hosts the pages and keeps it in its logs for security. We do not get to see those addresses.</p>
   <h3>Deleting your data</h3><p>Clear the data of this website in the settings of your browser, and your game is gone for good. <b>Start over</b> on the Tavern screen replaces your game with a new one.</p>
   <h3>Questions</h3><p>Ask them on <a href="https://github.com/Gino0w/old-tavern/issues" target="_blank" rel="noopener">GitHub</a>. Everybody can read what you write there, so leave out personal details.</p>`;

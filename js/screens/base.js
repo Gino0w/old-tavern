@@ -18,6 +18,8 @@ const levelWidth = (x,l,factor=1)=>{       // how full an xp bar is
   return percent(x-from,to-from);
 };
 const timeText = m=>m>=60?`${Math.floor(m/60)} h${m%60?` ${m%60} min`:''}`:`${m} min`;
+const pic = art=>`<span class="pic">${art}</span>`, picOf = k=>pic(icon(k));       // a picture in a frame
+const short = n=>n<10000?fmt(n):(n<1e6?Math.floor(n/1000)+'k':Math.floor(n/1e5)/10+'m');      // 12k, for small places
 const aName = t=>(/^[aeiou]/.test(t)?'an ':'a ')+t;
 const lowerFirst = t=>t[0].toLowerCase()+t.slice(1);
 
@@ -36,55 +38,50 @@ function findLabel(w){                     // what you need for a treasure
 }
 
 /* ---------- MENU ---------- */
+// Every screen is in the menu on the left. It slides in and out with the button at the top. On a phone there are also three quick buttons at the bottom
 let tab = 'home';                    // the screen you are looking at
-const TAB_NAMES = {home:'Tavern',character:'Character',stock:'Stock',quests:'Quests',shop:'Shop',table:'Your table',room:'Furniture',garden:'Garden',collection:'Collection',expedition:'Expedition'};     // screens that are not a skill
-const TAB_COLORS = {
-  home:'#f0cfa4', character:'#e9a58c', stock:'#d9a877',
-  chopping:'#d2965f', foraging:'#93c265', fishing:'#5fb4dc', mining:'#93b4d0',
-  brewing:'#f0aa3e', smithing:'#ee7a55', cooking:'#e08fa5', combat:'#e2737a', magic:'#a49cf5',
-  quests:'#e3c9a2', shop:'#ffd27a', table:'#e8b07a', room:'#d98f6a', garden:'#a9cf6a', collection:'#8fc7c0', expedition:'#b79ad6'
-};
+const TAB_NAMES = {home:'Tavern',quests:'Quests',garden:'Garden',table:'Your table',room:'Furniture',stock:'Stock',character:'Character',expedition:'Expedition',collection:'Collection',upgrades:'Upgrades',shop:'Shop'};     // screens that are not a skill
+const TAB_COLORS = {chopping:'#d2965f',foraging:'#93c265',fishing:'#5fb4dc',mining:'#93b4d0',brewing:'#f0aa3e',smithing:'#ee7a55',cooking:'#e08fa5',combat:'#e2737a',magic:'#a49cf5'};
+const SKILL_TABS = ['chopping','foraging','fishing','mining','brewing','cooking','smithing','combat','magic'];
 const MENU = [
-  ['Tavern',['home','character','shop','quests','garden','table','room','collection','stock']],
-  ['Skills',['chopping','foraging','fishing','mining','brewing','cooking','smithing','combat','magic']],
-  ['Cave',['expedition']]
+  ['',['home','character']],
+  ['Non-combat',['chopping','foraging','fishing','mining','brewing','cooking','smithing']],
+  ['Combat',['combat','magic','expedition']],
+  ['Utility',['shop','upgrades','stock','quests','garden','table','room','collection']]
 ];
-const TAB_NEEDS = {table:()=>open('brewing'),collection:()=>open('foraging'),garden:()=>gardenOpen(),room:()=>roomOpen()};     // these only show up in the menu when this is true
+const NAV = {home:'Tavern',skills:'Skills',shop:'Shop'};
+const TAB_NEEDS = {table:()=>open('brewing'),collection:()=>open('foraging'),garden:()=>gardenOpen(),room:()=>roomOpen(),upgrades:()=>open('shop')};     // these only show up in the menu when this is true
 const tabName = id=>TAB_NAMES[id]||skillOf(id).name;
 const skillName = id=>skillOf(id).name.toLowerCase();
+const isSkill = id=>!TAB_NAMES[id];
+// A new player only sees what is open, and the next thing that opens
+const tooEarly = id=>!!UNLOCKS[id]&&!open(id)&&id!==nextUnlock();
+const inMenu = id=>!tooEarly(id)&&(!TAB_NEEDS[id]||TAB_NEEDS[id]());
 
-const menuButton = id=>`<button data-t="${id}" style="--c:${TAB_COLORS[id]}">${MENU_ICON[id]()}<span>${tabName(id)}</span><small></small>`
-  +(TAB_NAMES[id]?'':'<div class="bar"><i></i></div>')+'</button>';
-
+const fullStores = ()=>Object.keys(STORES).filter(s=>s!=='basin'&&s!=='rack'&&storeFull(s));
+const storesToGrow = ()=>fullStores().filter(s=>nextSize(s)&&S.gold>=nextSize(s).cost);
+const ordersReady = ()=>S.orders.filter(orderDone).length;
+// A dot in the menu: something is waiting for you there
+const isReady = id=>id==='quests'?openQuests().some(questDone)||ordersReady()>0:id==='garden'?plotsReady()>0:id==='character'?open('combat')&&heroPoints()>0:id==='upgrades'?open('shop')&&storesToGrow().length>0:false;
 function menuStatus(id){
-  if(!open(id))return 'locked';
+  if(!open(id))return 'Locked';
+  if(isSkill(id))return ''+level(id);
+  const n = {stock:fullStores().length,table:Object.keys(S.treat).filter(t=>S.treatLeft[t]>0).length,garden:plotsReady()}[id];
   if(id==='quests')return questStatus();
-  if(id==='home'||id==='character')return '';
-  if(id==='stock'){
-    const n = Object.keys(STORES).filter(s=>s!=='basin'&&s!=='rack'&&storeFull(s)).length;
-    return n?n+' full':'';
-  }
-  if(id==='shop')return '';
-  if(id==='table'){
-    const n = Object.keys(S.treat).filter(t=>S.treatLeft[t]>0).length;
-    return n?n+' active':'';
-  }
+  if(id==='stock')return n?n+' full':'';
+  if(id==='table')return n?n+' active':'';
   if(id==='room')return `${Object.keys(S.room).length} of ${Object.keys(SPOTS).length}`;
-  if(id==='garden')return plotsReady()?plotsReady()+' ready':S.garden.some(p=>p.crop)?'growing':'empty';
+  if(id==='garden')return n?n+' ready':S.garden.some(p=>p.crop)?'Growing':'Empty';
   if(id==='collection')return `${Object.keys(S.finds).length} of ${Object.keys(FINDS).length}`;
-  if(id==='expedition')return S.run?'floor '+S.run.floor:waitingTotal()?waitingTotal()+' waiting':'';
-  return ''+level(id);
+  if(id==='expedition')return S.run?'Floor '+S.run.floor:waitingTotal()?waitingTotal()+' waiting':'';
+  if(id==='character')return open('combat')&&heroPoints()?heroPoints()+' points':'';
+  return '';
 }
-let menuLook = '';                         // the look that is in the menu now
+const menuButton = id=>`<button data-t="${id}"${isSkill(id)?` style="--c:${TAB_COLORS[id]}"`:''}>${MENU_ICON[id]()}<span>${tabName(id)}</span><small></small>${isSkill(id)?'<div class="bar"><i></i></div>':''}</button>`;
 function showMenu(){
-  const head = meHead(S.me);
-  if(head!==menuLook){
-    document.querySelector('#tabs [data-t=character] svg').outerHTML = head;
-    menuLook = head;
-  }
   all('#tabs button').forEach(b=>{
-    const id = b.dataset.t, bar = b.querySelector('i');
-    b.hidden = tooEarly(id)||!!TAB_NEEDS[id]&&!TAB_NEEDS[id]();
+    const id = b.dataset.t, bar = b.querySelector('i:not(.ic)');
+    b.hidden = !inMenu(id);
     if(id===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
     b.classList.toggle('locked',!open(id));
     b.classList.toggle('busy',id==='expedition'?!!S.run:!!S.active&&ACT[S.active].skill.id===id);
@@ -92,15 +89,22 @@ function showMenu(){
     setText(b.querySelector('small'),menuStatus(id));
     if(bar)bar.style.width = levelWidth(S.xp[id]||0,level(id));
   });
-  $('burger').classList.toggle('dot',!!document.querySelector('#tabs .ready:not([hidden])'));
-  all('#tabs h2').forEach((h,i)=>h.hidden = MENU[i][1].every(tooEarly));
+  all('#tabs section').forEach((x,i)=>x.hidden = !MENU[i][1].some(inMenu));
+  $('burger').classList.toggle('ready',MENU.some(([,ids])=>ids.some(id=>inMenu(id)&&isReady(id))));
+  all('#nav button').forEach(b=>{
+    const id = b.dataset.nav;
+    b.hidden = id==='shop'&&!inMenu('shop');
+    if(id===tab||id==='skills'&&isSkill(tab))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
+  });
+  const now = MENU_ICON[S.active?ACT[S.active].skill.id:lastSkill]();
+  setHtml($('navSkill'),now);
 }
-// A new player only sees what is open, and the next thing that opens
-const tooEarly = id=>!!UNLOCKS[id]&&!open(id)&&id!==nextUnlock();
-const isReady = id=>id==='quests'?openQuests().some(questDone)||S.orders.some(orderDone):id==='garden'?plotsReady()>0:id==='character'?open('combat')&&heroPoints()>0:false;
+let lastSkill = 'chopping';                // the skill you looked at last
+const skillToOpen = ()=>S.active?ACT[S.active].skill.id:lastSkill;       // the one you are busy with, or the one you looked at last
 
 /* ---------- THINGS THAT ARE DRAWN ONCE ---------- */
-$('tabs').innerHTML = MENU.map(([title,ids])=>`<h2>${title}</h2>`+ids.map(menuButton).join('')).join('');
+$('tabs').innerHTML = MENU.map(([title,ids])=>`<section>${title?`<h2>${title}</h2>`:''}${ids.map(menuButton).join('')}</section>`).join('');
+$('nav').innerHTML = Object.entries(NAV).map(([id,name])=>`<button data-nav="${id}"><span id="${id==='skills'?'navSkill':''}">${id==='skills'?'':MENU_ICON[id]()}</span>${name}</button>`).join('');
 $('introP').innerHTML = icon('firewood')+icon('berries')+icon('kettle');
 
 /* ---------- NEXT GOAL, ABOVE THE SCREEN ---------- */
@@ -135,7 +139,7 @@ function goalText(){
   if(open('magic')&&!spellsCast()&&S.active!=='spark')return 'You can read the old book now. Try your first spell under Magic.';
   if(!S.barrel&&level('brewing')>=12)return `Next goal: buy an old barrel in the shop for ${barrel.price} gold, so you can make wine.`;
   const plan = plansOpen()&&plansOnSale()[0];
-  if(plan&&S.gold>=plan.cost)return `You have enough gold for a big plan: ${lowerFirst(plan.name)}. Look in the shop, under Big plans.`;
+  if(plan&&S.gold>=plan.cost)return `You have enough gold for a big plan: ${lowerFirst(plan.name)}. Look under Upgrades.`;
   const hero = nextHero();
   if(hero)return `Next goal: reputation ${hero.reputation}, so a ${hero.name.toLowerCase()} comes by. All your xp counts.`;
   const store = Object.keys(STORES).filter(s=>!['hides','essence','weapons'].includes(s)&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];
@@ -152,7 +156,7 @@ function goalTab(t){                       // the screen where you can work on t
   if(/pond/.test(t)&&currentTool('rod'))return 'fishing';
   if(/mine coal/.test(t))return 'mining';
   if(/Expedition|expedition/.test(t))return 'expedition';
-  if(/bigger|is full/.test(t))return 'stock';
+  if(/bigger|is full|big plan/.test(t))return 'upgrades';
   if(/shop|gold for/.test(t)&&open('shop'))return 'shop';
   return null;
 }
@@ -160,8 +164,22 @@ function showGoal(){
   const t = goalText(), to = goalTab(t);
   setText($('goal'),t);
   $('goalBox').hidden = !t;
+  document.body.classList.toggle('early',!open('cooking'));       // a new player sees the goal on every screen
   $('goalGo').hidden = !to||to===tab;
   $('goalGo').dataset.t = to||'';
+}
+
+/* ---------- WHAT IS WAITING FOR YOU, ON THE TAVERN SCREEN ---------- */
+function showTodo(){
+  const rows = [], row = (when,id,text)=>{if(when&&goalTab(goalText())!==id)rows.push([id,text])}, n = fullStores();
+  row(isReady('quests'),'quests',ordersReady()?'An order is ready to hand over.':'You finished a quest.');
+  row(gardenOpen()&&plotsReady(),'garden',`${plotsReady()} ${plotsReady()===1?'plot is':'plots are'} ready in your garden.`);
+  row(isReady('character'),'character',`You have ${heroPoints()} ${heroPoints()===1?'point':'points'} to spend.`);
+  row(isReady('upgrades'),'upgrades',`Your ${STORES[storesToGrow()[0]]?.name.toLowerCase()} is full. You can pay for a bigger one.`);
+  row(!isReady('upgrades')&&open('brewing')&&n.length,'stock',`Your ${andList(n.map(s=>STORES[s].name.toLowerCase()))} ${n.length===1?'is':'are'} full.`);
+  row(!!S.run,'expedition',S.run?`Your party is on floor ${S.run.floor} of ${DUNGEONS[S.run.place].to}.`:'');
+  row(open('expedition')&&!S.run&&waitingTotal(),'expedition',`${waitingTotal()} ${waitingTotal()===1?'adventurer waits':'adventurers wait'} at the bar.`);
+  setHtml($('todo'),rows.length?'<h2>Waiting for you</h2><div class="todo">'+rows.map(([id,t])=>`<button class="card" data-open="${id}">${MENU_ICON[id]()}<span>${t}</span><b>Go</b></button>`).join('')+'</div>':'');
 }
 
 /* ---------- LOG AND POP-UPS ---------- */
@@ -198,7 +216,7 @@ function handleEvents(ev){                 // tell what just happened
   if(ev.lastSold){
     const k = ev.lastSold, name = ITEMS[k].name.toLowerCase();
     log(`${ITEMS[k].adventurerPrice?`An adventurer buys ${aName(name)}`:`A guest buys ${name}`} for ${paidFor(k)} gold.`);
-    if(!document.hidden)guestWalks(k);
+    if(!document.hidden)flash('goldUp','+'+fmt(ev.gold||paidFor(k)));
   }
   for(const k in ev.arrived)log(`A ${HEROES[k].name.toLowerCase()} stays at the bar and wants to join an expedition.`);
   for(const x of ev.perks){log(`Perk from ${skillName(x[0])}. ${perkText(x)}.`); toast(`New perk! ${perkText(x)}`)}
@@ -222,7 +240,6 @@ function handleEvents(ev){                 // tell what just happened
     const t = `You made ${aName(ITEMS[k].name.toLowerCase())}`;
     log(t+'!'); if(ITEMS[k].quality==='Master')toast('★ '+t);
   }
-  if(ev.doubled&&S.active&&!document.hidden)showDouble();
   if(ev.run){log(`Your party ${runText(ev.run)}.`); if(ev.run.lost&&ev.run.place)news('Nobody is standing',`Your party ${runText(ev.run)}. You keep what you wear, what you learned and your legend trail.`,MENU_ICON.expedition(),'Back to the tavern')}
   if(ev.stopped)message = `Stopped: ${ev.stopped}.`;
 }
@@ -244,7 +261,7 @@ function addAway(ev,sec){
 }
 function welcomeBack({ev,sec,capped}){
   const r = [];
-  for(const k in ev.made)r.push(`${fmt(ev.made[k])}× ${(ITEMS[k]||GEAR[k]).name.toLowerCase()} gained`);
+  for(const k in ev.made)if(ev.made[k])r.push(`${fmt(ev.made[k])}× ${(ITEMS[k]||GEAR[k]).name.toLowerCase()} gained`);
   for(const k of new Set(ev.better.filter(k=>ITEMS[k].quality==='Master')))r.push(`You made ${aName(ITEMS[k].name.toLowerCase())}!`);
   if(ev.sold)r.push(`${fmt(ev.sold)} guests served: ${fmt(ev.gold)} gold earned`);
   if(ev.fightGold)r.push(`You won ${fmt(ev.fightGold)} gold in fights`);
@@ -266,7 +283,7 @@ function welcomeBack({ev,sec,capped}){
   if(ev.practised)r.push(`Your store was full ${fmt(ev.practised)}×, so you ${planOf('extra')?"learned a little less":'only practised for a little xp'}`);
   if(ev.stopped)r.push(`Stopped: ${ev.stopped}`);
   if(!r.length)r.push('Nothing happened. Start an action before you leave.');
-  r.unshift(`You were away for ${timeText(Math.floor(sec/60))}${capped?` (${maxOffline()/3600} hours is the maximum)`:''}.${capped&&PLANS.some(p=>p.offline*3600>maxOffline())?' A big plan in the shop makes that longer.':''}`);
+  r.unshift(`You were away for ${timeText(Math.floor(sec/60))}${capped?` (${maxOffline()/3600} hours is the maximum)`:''}.${capped&&PLANS.some(p=>p.offline*3600>maxOffline())?' A big plan under Upgrades makes that longer.':''}`);
   $('backL').innerHTML = r.map(x=>`<li>${x}</li>`).join('');
   if(!$('back').open)$('back').showModal();
 }
@@ -281,42 +298,40 @@ function showIntro(){
 
 /* ---------- EVERYTHING TOGETHER ---------- */
 function buildList(){                      // the rows of the screen you just opened; render fills in the numbers
-  $('stores').innerHTML = (TAB_STORES[tab]||[]).map(storeCard).join('');
-  const special = {home:()=>'',character:characterList,stock:()=>'',shop:shopList,expedition:expeditionList,table:tableList,room:roomList,collection:()=>'<div id="finds"></div>',garden:gardenList,quests:()=>'<div id="orders"></div><div id="quests"></div>'}[tab];
-  $('list').innerHTML = special?special():skillOf(tab).actions.map(actionRow).join('');
+  $('stores').innerHTML = (TAB_STORES[tab]||[]).map(storeCard).join('')+(tab==='brewing'?hearthCard:'');
+  openFold = '';
+  const special = {home:()=>'',character:characterList,stock:stockList,upgrades:upgradeList,shop:shopList,expedition:expeditionList,table:tableList,room:roomList,collection:collectionList,garden:gardenList,quests:()=>'<div id="orders"></div><div id="quests"></div>'}[tab];
+  $('list').className = special?'':'cards';
+  $('list').innerHTML = special?special():inOrder(skillOf(tab).actions.map(a=>ACT[a.id])).map(actionRow).join('');
+  $('pageI').innerHTML = MENU_ICON[tab]();
+  $('head').style.cssText = isSkill(tab)&&open(tab)?placePicture('skill-'+tab,'linear-gradient(90deg,#140b07 var(--dark-to,4%),#140b0700 var(--clear-from,60%))'):'';
+  $('head').style.setProperty('--c',TAB_COLORS[tab]||'var(--gold)');
 }
 function render(){
-  const locked = !open(tab);
+  const locked = !open(tab), skill = isSkill(tab);
+  if(skill)lastSkill = tab;
   document.body.dataset.tab = tab;
+  document.body.dataset.part = skill?'skills':'';
   $('home').hidden = tab!=='home';
-  $('stockPage').hidden = tab!=='stock';
-  $('screen').hidden = tab==='home'||tab==='stock';
-  showCharacter();
+  $('screen').hidden = tab==='home';
+  noteSeen();
+  showReputation();
   showGold();
   showMenu();
   setText($('pageT'),tabName(tab));
   showGoal();
   $('slot').hidden = !locked;
-  $('stores').hidden = locked;
   $('list').hidden = locked;
-  $('xpV').hidden = locked||!!TAB_NAMES[tab];
+  $('xpV').hidden = locked||!skill;
+  $('moreLocked').hidden = true;
   if(locked)showLocked();
-  else if(tab==='shop')showShop();
-  else if(tab==='character')showMe();
-  else if(tab==='quests'){showOrders(); showQuests()}
-  else if(tab==='expedition')showExpedition();
-  else if(tab==='table')showTable();
-  else if(tab==='room')showRoom();
-  else if(tab==='garden')showGarden();
-  else if(tab==='collection')showCollection();
-  $('perks').hidden = locked||!!TAB_NAMES[tab]||level(tab)<PERKS_FROM;
-  if(!TAB_NAMES[tab]){showSkillLevel(); showPerks(); showActions()}
+  else if(skill){showSkillLevel(); showPerks(); showActions()}
+  else ({home:()=>{showSkills(); showTodo()},shop:showShop,upgrades:showUpgrades,stock:showStock,character:showMe,quests:()=>{showOrders(); showQuests()},expedition:showExpedition,table:showTable,room:showRoom,garden:showGarden,collection:showCollection})[tab]();
   showWood();
   showPot();
+  showChips(locked);
   announceQuests();
-  showStock();
   showStores();
-  showEquipment();
-  showDrawing();
+  showHearth();
   showCurrent();
 }

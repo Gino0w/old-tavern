@@ -41,10 +41,11 @@ function doing(id){
 }
 function healthy(when){                    // things that must always be true, whatever happened
   const walk = (x,path)=>{
-    if(typeof x==='number')check(Number.isFinite(x)&&x>=-1e-6,`${when}: ${path} is ${x}`);
+    if(typeof x==='number')check(Number.isFinite(x)&&(x>=-1e-6||path==='game.headstart'),`${when}: ${path} is ${x}`);
     else if(x&&typeof x==='object')for(const k in x)walk(x[k],path+'.'+k);
   };
   walk(S,'game');
+  check(totalXp()>=0,`${when}: all your xp together is ${totalXp()}`);      // only the headstart may be below 0
   for(const k in S.items)check(Number.isInteger(S.items[k]),`${when}: you have ${S.items[k]} ${k}`);
   check(Number.isInteger(S.gold),`${when}: you have ${S.gold} gold`);
   check(S.glassesInUse.length+S.dirty<=S.glasses,`${when}: more used glasses than you own`);
@@ -556,6 +557,33 @@ for(const v in OLD_SAVES)test(`A save from ${v} keeps everything`,()=>{
   simulate(3600);
   healthy('One hour later');
 });
+test('The pace: quick until level 10, about twice as long to 40 and 60, and no dip on the way',()=>{
+  for(let l=1;l<MAX_LEVEL;l++)check(xpFor(l+1)-xpFor(l)>(l>1?xpFor(l)-xpFor(l-1):0),`Level ${l+1} costs less than the one before`);
+  for(let l=1;l<=10;l++)check(xpFor(l)<=PACES[2][l],`Level ${l} takes longer than before`);
+  near(xpFor(40)/PACES[2][40],1.85,.1,'To level 40'); near(xpFor(60)/PACES[2][60],1.85,.1,'To level 60'); near(xpFor(99)/PACES[2][99],1.03,.03,'To level 99');
+});
+test('A save from 2.1 keeps every level and the reputation with the new pace, and is converted once',()=>{
+  const was = PACES[2], repWas = x=>levelFor(x,l=>was[l]*CHARACTER_FACTOR);
+  for(const l of [1,2,9,10,11,25,45,60,80,98,99])for(const x of [was[l],Math.floor((was[l]+was[l+1])/2),was[l+1]-1]){
+    const old = {v:2,pace:2,headstart:5000,xp:Object.fromEntries(SKILLS.map(s=>[s.id,x]))}, total = x*SKILLS.length+5000;
+    S = restore(copy(old));
+    same([S.pace,level('chopping'),characterLevel()],[PACE,l,repWas(total)],`With ${x} xp`);
+    const again = restore(copy(S)); same([again.xp,again.headstart],[S.xp,S.headstart],`The second time, with ${x} xp`);
+    if(l===99)continue;
+    const part = (have,need)=>(have-need(l))/(need(l+1)-need(l)), is = part(S.xp.chopping,xpFor), before = part(x,l=>was[l]);
+    check(Math.abs(is-before)<=.01,`With ${x} xp: ${is} of the way to the next level, it was ${before}`);
+  }
+  const x = 52733, total = x*SKILLS.length+5000;         // here the skills grow more than the reputation should
+  S = restore({v:2,pace:2,headstart:5000,xp:Object.fromEntries(SKILLS.map(s=>[s.id,x]))});
+  check(S.headstart<0,`The headstart is ${S.headstart}`); same(characterLevel(),repWas(total),'Reputation with a headstart below 0');
+  healthy('With a headstart below 0');
+});
+test('A save from a later pace stays as it is, and an unknown pace is read as the oldest',()=>{
+  const xpOfPace = pace=>restore({v:2,pace,xp:{chopping:30000}}).xp.chopping;
+  same(xpOfPace(PACE+1),30000,'From a later pace');
+  for(const pace of ['toString','x'])same(xpOfPace(pace),xpOfPace(1),`With pace ${pace}`);
+  check(xpOfPace(1)>30000,'The oldest pace is not converted');
+});
 test('Saving and loading changes nothing',()=>{
   S = restore(copy(OLD_SAVES['1.7']));
   const once = copy(S);
@@ -713,6 +741,21 @@ test('An old save can fight at the next moment, and loses nothing',()=>{
   S.unlocked.expedition = true; while(nextUnlock()&&nextUnlock()!=='combat')S.unlocked[nextUnlock()] = true;
   same(openNextPlace(),'combat','What opens'); same([S.gold,characterLevel(),level('combat')],[before[0],before[1],1],'Gold, reputation and combat level');
   check(S.along===S.party.some(isMe),'You are in the party');
+});
+const goldAnHour = a=>((a.gold||0)+Object.entries(a.out).reduce((n,[k,x])=>n+x*ITEMS[k].sellPrice,0))*3600/a.sec;
+test('A stronger monster or a harder spell always pays better than the one before',()=>{
+  for(const id of ['combat','magic']){const list = skillOf(id).actions; list.forEach((a,i)=>i&&check(goldAnHour(a)>goldAnHour(list[i-1]),`${a.name} pays less than ${list[i-1].name}`))}
+});
+test('Combat and Magic pay about as much as chopping with a steel axe, without tools',()=>{
+  for(const [id,tree] of [['caveTrolls','chestnut'],['stoneSkin','chestnut'],['dragonWhelps','ancientOak'],['starfall','ancientOak']]){
+    const part = goldAnHour(ACT[id])/(goldAnHour(ACT[tree])*1.5); check(part>.8&&part<1.4,`${id} pays ${part.toFixed(2)} times as much as ${tree}`);
+  }
+});
+test('A well-prepared party can finish the crypt when it opens, and it is still dangerous',()=>{
+  everythingOpen(45); S.hero = {xp:heroNeed(DUNGEONS.crypt.hero),might:9,vigour:10,luck:0}; S.wear = {weapon:'silversteelSword',armour:'silversteelArmour',jewel:null};
+  const told = scout([ME,...team('champion','champion')],'crypt',{drink:'cider',dish:'truffleDish'},.25,4000);
+  check(told.done>.3&&told.done<.6,`They finish ${told.done}`); check(told.lost>.04,`They lose ${told.lost}`);
+  same([rawDamage(15),rawDamage(31)],[66,130],'The places before and after it did not change');
 });
 
 /* ---------- MAGIC ---------- */

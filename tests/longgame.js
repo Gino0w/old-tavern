@@ -1,14 +1,14 @@
 /* RECORD OF THE LONG GAME: where the robot in tests.js is after every hour. Only change it when you change the balance on purpose. */
 
 const LONG_GAME = [
-  {"gold":69,"earned":1864,"reputation":17,"levels":"16 15 14 9 1 9 1 1 1","xp":9059,"made":1100,"sold":34,"quests":1,"open":6,"orders":1,"bestFloor":0,"finds":1},
-  {"gold":345,"earned":4430,"reputation":24,"levels":"24 24 17 14 2 11 4 1 10","xp":21553,"made":2356,"sold":60,"quests":1,"open":8,"orders":2,"bestFloor":0,"finds":5},
-  {"gold":538,"earned":6533,"reputation":28,"levels":"24 25 21 17 4 17 4 1 20","xp":30347,"made":3393,"sold":101,"quests":2,"open":8,"orders":2,"bestFloor":0,"finds":5},
-  {"gold":358,"earned":9243,"reputation":31,"levels":"29 28 21 23 9 17 4 1 23","xp":42654,"made":4452,"sold":105,"quests":3,"open":8,"orders":2,"bestFloor":0,"finds":5},
-  {"gold":1090,"earned":12865,"reputation":34,"levels":"29 29 26 25 11 21 4 1 28","xp":54864,"made":5632,"sold":146,"quests":3,"open":8,"orders":3,"bestFloor":0,"finds":6},
-  {"gold":1272,"earned":14937,"reputation":35,"levels":"30 31 27 25 11 23 4 1 30","xp":64135,"made":6736,"sold":173,"quests":3,"open":8,"orders":3,"bestFloor":0,"finds":6},
-  {"gold":2716,"earned":19561,"reputation":38,"levels":"33 33 27 28 19 25 4 14 31","xp":80372,"made":8135,"sold":222,"quests":6,"open":10,"orders":3,"bestFloor":0,"finds":7},
-  {"gold":2741,"earned":23736,"reputation":39,"levels":"33 34 27 31 22 26 4 22 33","xp":94385,"made":9247,"sold":261,"quests":6,"open":10,"orders":3,"bestFloor":0,"finds":8},
-  {"gold":2946,"earned":28091,"reputation":41,"levels":"35 34 30 31 23 26 7 26 34","xp":108279,"made":10346,"sold":289,"quests":6,"open":10,"orders":4,"bestFloor":5,"finds":8},
-  {"gold":2286,"earned":33581,"reputation":42,"levels":"39 36 32 31 24 26 13 26 34","xp":125202,"made":11606,"sold":360,"quests":10,"open":10,"orders":4,"bestFloor":5,"finds":8}
+  {"gold":132,"earned":2177,"reputation":16,"levels":"16 15 9 14 1 10 1 1 1","xp":9078,"made":1122,"sold":36,"quests":1,"open":6,"orders":1,"bestFloor":0,"finds":1},
+  {"gold":181,"earned":4266,"reputation":21,"levels":"16 22 14 16 1 11 4 1 14","xp":19252,"made":2205,"sold":61,"quests":1,"open":8,"orders":2,"bestFloor":0,"finds":3},
+  {"gold":488,"earned":6483,"reputation":23,"levels":"17 23 18 19 5 15 4 1 19","xp":29086,"made":3239,"sold":89,"quests":3,"open":8,"orders":2,"bestFloor":0,"finds":3},
+  {"gold":407,"earned":8592,"reputation":26,"levels":"20 24 21 19 9 17 4 1 21","xp":39183,"made":4109,"sold":121,"quests":3,"open":8,"orders":2,"bestFloor":0,"finds":3},
+  {"gold":606,"earned":12381,"reputation":28,"levels":"21 27 22 21 11 20 4 1 23","xp":53285,"made":5371,"sold":144,"quests":3,"open":8,"orders":2,"bestFloor":0,"finds":5},
+  {"gold":2024,"earned":15689,"reputation":29,"levels":"23 28 24 22 11 22 7 1 23","xp":63228,"made":6573,"sold":209,"quests":7,"open":8,"orders":3,"bestFloor":0,"finds":5},
+  {"gold":2103,"earned":18948,"reputation":31,"levels":"25 29 25 24 12 22 7 16 23","xp":76716,"made":8109,"sold":214,"quests":7,"open":10,"orders":3,"bestFloor":0,"finds":6},
+  {"gold":1209,"earned":24344,"reputation":33,"levels":"25 29 27 27 18 23 7 19 24","xp":92882,"made":9171,"sold":239,"quests":10,"open":10,"orders":3,"bestFloor":4,"finds":7},
+  {"gold":1181,"earned":28466,"reputation":34,"levels":"27 32 27 27 18 23 10 24 25","xp":110019,"made":10605,"sold":285,"quests":10,"open":10,"orders":3,"bestFloor":5,"finds":8},
+  {"gold":1253,"earned":32788,"reputation":35,"levels":"28 32 28 27 19 24 13 24 25","xp":121081,"made":11831,"sold":371,"quests":10,"open":10,"orders":3,"bestFloor":5,"finds":8}
 ];

@@ -9,11 +9,11 @@ const PARTY_SIZE = 3;            // adventurers per expedition
 const HERO_EVERY = 4;            // every so many drinks sold, an adventurer stays. The first one of each kind stays right away
 const MAX_WAITING = 3;           // how many of each kind wait at the bar
 // DUNGEONS: where a party can go. from, to = the floors of the cave. sec = for every floor. hero = the adventurer level you need
-// xp = adventurer xp for every floor. loot = times as much ore, gold = part of the gold. kills = monsters on every floor. odds = one in so many monsters leaves it behind. tiers = how good the metal is you find
+// xp = adventurer xp for every floor. loot = times as much ore, gold = part of the gold. hit = how hard they hit there, compared to the normal damage of a floor. kills = monsters on every floor. odds = one in so many monsters leaves it behind. tiers = how good the metal is you find
 const DUNGEONS = {
   tunnels:{name:'The rat tunnels',  from:1, to:5, sec:120, hero:1, xp:30,  loot:2, gold:1,  tiers:[0],  kills:6,  odds:{basic:40,rare:200,super:2000,legendary:25000},text:'Dark, narrow and full of teeth. A good place to learn.'},
   halls:  {name:'The goblin halls', from:6, to:15,sec:270, hero:8, xp:110, loot:4, gold:.6, tiers:[0,1],kills:18, odds:{basic:100,rare:250,super:1500,legendary:15000},text:'Torches, drums and a king who does not like visitors.'},
-  crypt:  {name:'The sunken crypt', from:16,to:30,sec:720, hero:20,xp:480, loot:8, gold:.5, tiers:[1,2],kills:50, odds:{basic:300,rare:500,super:2000,legendary:12000},text:'Nobody down here is really asleep.'},
+  crypt:  {name:'The sunken crypt', from:16,to:30,sec:720, hero:20,xp:480, loot:8, gold:.5, hit:.9, tiers:[1,2],kills:50, odds:{basic:300,rare:500,super:2000,legendary:12000},text:'Nobody down here is really asleep.'},
   deep:   {name:"The dragon's deep",from:31,to:45,sec:1920,hero:35,xp:1900,loot:15,gold:.4,tiers:[2,3],kills:130,odds:{basic:800,rare:800,super:2500,legendary:10000},text:'It is warm down there. That is not a good sign.'}
 };
 // THE LEGEND TRAIL: every monster you fight yourself brings you closer. After this many times the normal luck the trail is full, and the next chest holds a legend
@@ -47,7 +47,7 @@ const HEROES = {
 const MONSTERS = [['Cave rats','Bats','Giant spiders','Goblins'],['Goblins','Wolves','Giant spiders','Cave trolls'],['Cave trolls','Wraiths','Wolves','Shadows'],['Dragon whelps','Wraiths','Shadows','Stone giants']];     // every ten floors others
 const BOSSES = ['The cave troll','The goblin king','The wraith lord','The old dragon'];      // every 5th floor is a boss with a chest
 const deepOf = (list,floor)=>list[Math.min(list.length-1,Math.floor((floor-1)/10))];
-const rawDamage = floor=>6+4*floor;
+const rawDamage = floor=>(6+4*floor)*(DUNGEONS[placeOf(floor)].hit||1);
 const floorDamage = (floor,power)=>Math.max(2,SCRATCH*rawDamage(floor),rawDamage(floor)-power);
 const floorGold = floor=>(3+4*floor+floor*floor/2)*(1+(floor-1)/5);
 const floorOre = floor=>1+Math.floor(floor/4);
