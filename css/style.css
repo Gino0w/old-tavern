@@ -239,6 +239,18 @@ h3+.lvBox .lvTag{margin-left:7px}
 .need.missing,.need.missing b{color:var(--red);font-weight:700}
 .stars{display:inline!important;color:var(--gold);letter-spacing:1px;white-space:nowrap}
 .stars i{font-style:normal;color:#836b5e}
+.fill{display:block;height:6px;border-radius:3px;background:#0f0a08;overflow:hidden}
+.fill>i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#9a6a3c,#d3a068)}
+.fill.full>i{background:#e88a4b}
+.fills{display:flex;gap:6px;margin-top:5px}
+.fills .fill{flex:1}
+.toStar{display:inline-flex!important;align-items:center;gap:5px;font-size:13px;color:var(--soft);white-space:nowrap}
+.toStar .fill{width:38px;height:5px}
+.toStar .fill>i{background:var(--gold)}
+[data-shelf]>.fill{margin:2px 0 10px}
+#fullNote:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid #c98332}
+#fullNote p{margin:0}
+#fullNote .go{flex:none}
 /* choosing from small pictures */
 .chooser{padding:9px 12px 11px;display:grid;gap:7px}
 .chooser p{line-height:1.2;color:var(--soft)}

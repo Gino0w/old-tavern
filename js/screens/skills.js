@@ -16,7 +16,7 @@ $('potD').innerHTML = skillOf('cooking').actions.filter(a=>!a.later).map(a=>
 let openFold = '';
 function foldsNow(){
   const stores = TAB_STORES[tab]||[], full = stores.filter(s=>s!=='basin'&&storeFull(s)), r = [];
-  if(stores.length)r.push(['stores','Storage',full.length?'Full':stores.length>1?stores.map(s=>Math.floor(storeUsed(s)/storeMax(s)*100)+'%').join(' · '):`${short(storeUsed(stores[0]))} / ${short(storeMax(stores[0]))}`,full.length>0]);
+  if(stores.length)r.push(['stores','Storage',full.length?'Full':stores.length>1?stores.map(s=>Math.floor(storeUsed(s)/storeMax(s)*100)+'%').join(' · '):`${short(storeUsed(stores[0]))} / ${short(storeMax(stores[0]))}`,full.length>0,stores.map(s=>`<i class="fill${s!=='basin'&&storeFull(s)?' full':''}"><i style="width:${percent(storeUsed(s),storeMax(s))}"></i></i>`).join('')]);
   if(WOOD_SKILLS.includes(tab))r.push(['wood','Wood',WOOD_NAMES[S.wood[tab]]]);
   if(tab==='cooking'&&potOpen())r.push(['pot','Slow pot',!potAction()?'Empty':potCooks()?'Cooking':'Waiting',!!potAction()&&!potCooks()]);
   if(level(tab)>=PERKS_FROM)r.push(['perks','Perks',`${PERKS[tab].filter(p=>level(tab)>=p[0]).length} of ${PERKS[tab].length}`]);
@@ -25,9 +25,18 @@ function foldsNow(){
 function showChips(locked){
   const list = locked||!isSkill(tab)?[]:foldsNow();
   $('chips').hidden = !list.length;
-  setHtml($('chips'),list.map(([id,name,text,warn])=>`<button data-fold="${id}" aria-expanded="${openFold===id}"${warn?' class="warn"':''}><small>${name}</small><b>${text}</b></button>`).join(''));
+  setHtml($('chips'),list.map(([id,name,text,warn,bars=''])=>`<button data-fold="${id}" aria-expanded="${openFold===id}"${warn?' class="warn"':''}><small>${name}</small><b>${text}</b>${bars&&`<span class="fills">${bars}</span>`}</button>`).join(''));
+  showFull(list.length>0);
   const show = (el,id)=>$(el).hidden = openFold!==id||!list.some(x=>x[0]===id);
   show('stores','stores'); show('perks','perks'); show('wood','wood'); show('potCard','pot');
+}
+
+// A full store on the screen of a skill: say so, and take you to where you can do something about it
+const canSell = s=>STORES[s].items.some(k=>S.items[k]>0&&(ITEMS[k].sellPrice||ITEMS[k].adventurerPrice));
+function showFull(shown){
+  const full = shown?(TAB_STORES[tab]||[]).filter(s=>s!=='basin'&&storeFull(s)):[], sell = full.some(canSell);
+  $('fullNote').hidden = !full.length||!open('shop');
+  if(full.length)setHtml($('fullNote'),`<p><b>Your ${andList(full.map(s=>STORES[s].name.toLowerCase()))} ${full.length===1?'is':'are'} full.</b> ${sell?'Sell something to make room.':'Your guests buy from it, or make it bigger.'}</p><button class="go" data-open="${sell?'shop':'upgrades'}"${sell?' data-sell':''}>${sell?'To the shop':'To upgrades'}</button>`);
 }
 
 /* ---------- SKILL SCREEN ---------- */
@@ -50,6 +59,10 @@ function ingredientsText(a){               // 14/2 = you have 14 and need 2
   }).join('');
 }
 const starText = a=>{const n = stars(a); return `<span class="stars" role="img" aria-label="${n} of ${STARS.length} stars">${'★'.repeat(n)}<i>${'★'.repeat(STARS.length-n)}</i></span>`};
+const starGoal = a=>{                      // how far you are to the next star
+  const goal = STARS[stars(a)], n = S.done[a.id]||0;
+  return goal?` <span class="toStar" title="Made ${fmt(n)} of ${fmt(goal)} times for the next star"><i class="fill"><i style="width:${percent(n,goal)}"></i></i>${short(n)}/${short(goal)}</span>`:'';
+};
 function actionText(a,locked){             // the most important things first. The rest comes when you tap the card
   if(a.later)return a.later;
   const out = outOf(a), n = amountOf(a,out), needs = ingredientsText(a), price = ITEMS[out]&&paidFor(out);
@@ -64,7 +77,7 @@ function actionText(a,locked){             // the most important things first. T
   return rows.map(r=>`<span>${r}</span>`).join('');
 }
 function moreText(a,locked){
-  const out = outOf(a), extra = power('yield',a.skill.id), rows = [`Level ${a.lvl}${getsStars(a)&&!locked?' · stars '+(STARS[stars(a)]?`${fmt(S.done[a.id]||0)} of ${fmt(STARS[stars(a)])}`:'all earned'):''}`];
+  const out = outOf(a), extra = power('yield',a.skill.id), rows = [`Level ${a.lvl}${getsStars(a)&&!locked&&!STARS[stars(a)]?' · all stars earned':''}`];
   if(a.skill.trains)rows.push('Leaves behind: '+ITEMS[out].name.toLowerCase());
   if(GEAR[out])rows.push(GEAR[out].text);
   if(!locked){
@@ -98,7 +111,7 @@ function showActions(){
     row.classList.toggle('lock',locked);
     row.classList.toggle('on',on);
     row.querySelector('.more').setAttribute('aria-expanded',openRows.has(a.id));
-    setHtml(row.querySelector('.lvBox'),getsStars(a)&&!locked?starText(a):'');
+    setHtml(row.querySelector('.lvBox'),getsStars(a)&&!locked?starText(a)+starGoal(a):'');
     setHtml(row.querySelector('p'),actionText(a,locked));
     setText(b,actionButton(a));
     b.classList.toggle('on',on);

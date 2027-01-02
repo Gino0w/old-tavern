@@ -59,9 +59,10 @@ function showQuick(b,a,id){                // starts what you did last in this s
 const fanOf = k=>Object.values(HEROES).find(h=>h.drink===k);       // the adventurer who comes for this drink
 const noteSeen = ()=>{for(const k in S.items)if(S.items[k]&&ITEMS[k])S.seen[k] = true; if(open('brewing'))S.seen.water = true};       // what you have had once stays visible
 const stockList = ()=>'<p class="hint">Tap something to read where it comes from and what it is good for.</p><p id="noStock">Nothing in stock yet.</p>'
-  +Object.keys(STORES).filter(id=>id!=='rack').map(id=>`<section data-shelf="${id}"><div class="title"><h2>${STORES[id].name}</h2><span></span></div><div class="stock">`
+  +Object.keys(STORES).filter(id=>id!=='rack').map(id=>`<section data-shelf="${id}"><div class="title"><h2>${STORES[id].name}</h2><span></span></div><i class="fill"><i></i></i><div class="stock">`
   +(id==='basin'?'':STORES[id].items.map(k=>`<button class="card" data-k="${k}" data-about="${k}">${icon(k)}<b></b><span>${ITEMS[k].name}</span><em hidden>Kept</em></button>`).join(''))+'</div></section>').join('');
 function showStock(){
+  all('#list [data-shelf]').forEach(x=>{const s = x.dataset.shelf, f = x.querySelector('.fill'); f.firstChild.style.width = percent(storeUsed(s),storeMax(s)); f.classList.toggle('full',s!=='basin'&&storeFull(s))});
   all('#list [data-k]').forEach(b=>{
     const k = b.dataset.k, n = S.items[k]||0;
     b.hidden = !S.seen[k];

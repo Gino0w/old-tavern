@@ -265,7 +265,7 @@ document.addEventListener('click',e=>{      // these buttons are on more than on
   if(!d)return;
   if(d.bigger)biggerStore(d.bigger);
   else if('hearth' in d)biggerHearth();
-  else if(d.open)openTab(d.open);
+  else if(d.open){if('sell' in d)shopTab = 'sell'; openTab(d.open)}
 });
 $('lvl').onclick = ()=>openTab('home');
 
