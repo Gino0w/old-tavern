@@ -17,7 +17,7 @@ const DUNGEONS = {
   deep:   {name:"The dragon's deep",from:31,to:45,sec:1920,hero:35,xp:1900,loot:15,gold:.4,tiers:[2,3],kills:130,odds:{basic:800,rare:800,super:2500,legendary:10000},text:'It is warm down there. That is not a good sign.'}
 };
 // THE LEGEND TRAIL: every monster you fight yourself brings you closer. After this many times the normal luck the trail is full, and the next chest holds a legend
-const TRAIL_SURE = 1;
+const TRAIL_SURE = 1.5;
 const placeSec = id=>DUNGEONS[id].sec/(TEST?60:1);
 const placeOf = floor=>Object.keys(DUNGEONS).find(id=>floor<=DUNGEONS[id].to)||'deep';
 const FINISH_XP = .5;            // when you clear the last floor: this part of all the xp of that place on top
