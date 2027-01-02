@@ -652,6 +652,12 @@ test('Nobody can get stuck: from the old tools you can reach everything',()=>{
   }
   same([...left].filter(a=>!Object.keys(a.in).includes('scrapIron')).map(a=>a.name),[],'Out of reach');
 });
+test('You can buy every tool only once',()=>{
+  everythingOpen(99); S.gold = 1e9; for(const g in TOOL_GROUPS)for(const k of [...TOOL_GROUPS[g]].reverse()){
+    buyItem(k,1); check(hasTool(k),`You can not buy ${k}`); const gold = S.gold; same([buyItem(k,1),buyItem(k,5),S.gold,owned(k)],[null,null,gold,1],`Buying ${k} again`);
+  }
+  for(const g in TOOL_GROUPS)for(const k of TOOL_GROUPS[g])same(buyItem(k,1),null,`${k} when you have them all`);
+});
 test('You can smith weapons and armour as often as you like, and you keep learning',()=>{
   for(const k of ['sword','ironHelmet','ironArmour','steelHelmet','steelSword','steelArmour','silversteelHelmet','moonstoneHelmet']){
     everythingOpen(70); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{ironBar:25,steelBar:25,silverBar:25,moonstone:25,firewood:20}); const xp = S.xp.smithing;

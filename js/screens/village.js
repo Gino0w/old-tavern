@@ -6,7 +6,17 @@ let buyQty = 1, sellQty = 1;
 const SHOP_TABS = {buy:'Buy',sell:'Sell'};
 let shopTab = null;                        // the part of the shop you are looking at. Empty = pick one when you walk in
 const shopRow = (attr,art,name,text,button)=>`<div class="card act" ${attr}>${pic(art)}<div><h3>${name}</h3><p>${text}</p></div>${button}</div>`;
-const buyRow = ([k,w])=>shopRow(`data-w="${k}"`,icon(k),w.name,`<span class="lvBox"></span><span>${w.text}</span>${TOOL_EXTRAS[k]?`<span><b>${TOOL_EXTRAS[k].name}:</b> ${lowerFirst(TOOL_EXTRAS[k].text)}</span>`:''}<span class="st"></span>`,`<button class="go" data-buy="${k}"><span></span><small></small></button>`);
+// SKILL UPGRADES: one row for every kind of tool. You buy each step once, and then the row shows the next one
+function skillUpgrade(g){
+  const kinds = [...TOOL_GROUPS[g]].reverse(), at = kinds.indexOf(currentTool(g)), next = kinds[at+1], k = next||kinds[at], w = SHOP[k];
+  if(at<0&&!inReach(k))return '';
+  const steps = `<span class="steps"><span aria-hidden="true">${kinds.map((x,i)=>`<i class="${i<=at?'on':''}"></i>`).join('')}</span>${at+1} of ${kinds.length}</span>`;
+  const extra = TOOL_EXTRAS[k]?`<span><b>${TOOL_EXTRAS[k].name}:</b> ${lowerFirst(TOOL_EXTRAS[k].text)}</span>`:'';
+  return shopRow(`data-upgrade="${g}"`,icon(k),w.name,steps+(at<0||!next?'':`<span>Replaces your ${lowerFirst(SHOP[kinds[at]].name)}.</span>`)
+    +(next&&w.lvl?`<span class="lvBox">${levelLabel(w.skill,w.lvl,`${skillOf(w.skill).name} level ${w.lvl}`)}</span>`:'')+`<span>${w.text}</span>`+extra,
+    next?`<button class="go" data-buy="${k}"${S.gold<w.price||!canBuy(k)?' disabled':''}><span>Buy</span><small>${fmt(w.price)} gold</small></button>`:'<button class="go" disabled><span>✓ Bought</span><small>The best one</small></button>');
+}
+const glassRow = ()=>shopRow('data-glass',icon('glass'),SHOP.glass.name,`<span>${SHOP.glass.text}</span><span class="st"></span>`,'<button class="go" data-buy="glass"><span></span><small></small></button>');
 const robeRow = k=>shopRow(`data-robes="${k}"`,icon(k),ITEMS[k].name,`<span class="lvBox"></span><span>${wearText(k)}</span>`,`<button class="go" data-robe="${k}"><span></span><small></small></button>`);
 const sellRow = k=>shopRow(`data-v="${k}"`,icon(k),ITEMS[k].name,'',`<button class="go" data-sell="${k}">Sell<small></small></button>`);
 const qtyRow = (what,list)=>`<div class="qty" role="group" aria-label="Amount to ${what} at once"><span>How many?</span>${list.map(n=>`<button data-${what}qty="${n}">${n||'All'}</button>`).join('')}</div>`;
@@ -14,33 +24,28 @@ function shopList(){
   if(!shopTab)shopTab = !currentTool('kettle')&&S.gold<SHOP.kettle.price?'sell':'buy';                 // no money for a kettle yet? Then you come to sell
   return '<div class="seg" role="group" aria-label="Parts of the shop">'
     +Object.entries(SHOP_TABS).map(([id,name])=>`<button data-shoptab="${id}">${name}</button>`).join('')+'</div>'
-    +'<div data-part="buy">'+storeCard('rack')+qtyRow('buy',BUY_AMOUNTS)+'<div class="cards">'+Object.entries(SHOP).map(buyRow).join('')+'</div>'
-      +'<p class="hint" id="allBought">You have every tool the grocer sells.</p>'
+    +'<div data-part="buy"><h2>Skill upgrades</h2><p class="hint">You buy every upgrade once and keep it forever.</p><div class="cards" id="skillUp"></div>'
+      +'<div id="glasses"><h2>Glasses</h2>'+storeCard('rack')+qtyRow('buy',BUY_AMOUNTS)+'<div class="cards">'+glassRow()+'</div></div>'
       +'<h2 data-robes>Robes for a mage</h2><div class="cards">'+WEAR_ORDER.filter(k=>WEAR[k].cost).map(robeRow).join('')+'</div></div>'
     +'<div data-part="sell">'+qtyRow('sell',SELL_AMOUNTS)+'<div class="cards">'
       +`<div class="card act" id="spare">${picOf('sword')}<div><h3>Spare weapons, helmets, armour, robes, cloaks and jewels</h3><p></p></div><button class="go" data-spare>Sell all<small></small></button></div>`
       +Object.keys(ITEMS).filter(k=>ITEMS[k].sellPrice).map(sellRow).join('')+'</div><p class="hint" id="noSell">You have nothing the grocer wants to buy.</p></div>';
 }
 
-const buyAmount = k=>isTool(k)?1:Math.min(buyQty,roomForGlasses()||1);       // never more than fits in the rack
+const glassAmount = ()=>Math.min(buyQty,roomForGlasses()||1);       // never more than fits in the rack
 function showShop(){
   all('[data-shoptab]').forEach(b=>{
     b.setAttribute('aria-pressed',b.dataset.shoptab===shopTab);
   });
   all('#list [data-part]').forEach(p=>p.hidden = p.dataset.part!==shopTab);
-  let tools = 0;
-  all('[data-w]').forEach(row=>{
-    const k = row.dataset.w, once = isTool(k), qty = buyAmount(k), price = SHOP[k].price*qty, b = row.querySelector('button');
-    row.hidden = !inReach(k)||once&&hasTool(k);               // a tool you have is under Upgrades
-    if(once&&!row.hidden)tools++;
-    setHtml(row.querySelector('.lvBox'),SHOP[k].lvl?levelLabel(SHOP[k].skill,SHOP[k].lvl,`${skillOf(SHOP[k].skill).name} level ${SHOP[k].lvl}`):'');
-    setText(row.querySelector('.st'),once?SHOP[k].lvl?'':'You only need one.':`${fmt(owned(k))} owned`);
-    setText(b.firstChild,once?owned(k)?'Owned':'Buy':roomForGlasses()?`Buy ${qty}`:'Rack full');
-    setText(b.lastChild,fmt(price)+' gold');
-    b.disabled = S.gold<price||!canBuy(k);
-  });
-  $('allBought').hidden = tools>0||!open('fishing')||!open('mining');
-  all('.qty:has([data-buyqty])').forEach(q=>q.hidden = !open(SHOP.glass.unlock)||!roomForGlasses());
+  setHtml($('skillUp'),GEAR_ROWS.map(skillUpgrade).join(''));
+  const glass = document.querySelector('[data-glass]'), buy = glass.querySelector('button'), qty = glassAmount(), price = SHOP.glass.price*qty;
+  $('glasses').hidden = !open(SHOP.glass.unlock);
+  setText(glass.querySelector('.st'),`${fmt(S.glasses)} owned`);
+  setText(buy.firstChild,roomForGlasses()?`Buy ${qty}`:'Rack full');
+  setText(buy.lastChild,fmt(price)+' gold');
+  buy.disabled = S.gold<price||!canBuy('glass');
+  all('.qty:has([data-buyqty])').forEach(q=>q.hidden = !roomForGlasses());
   all('[data-robes]').forEach(row=>{
     const k = row.dataset.robes, b = row.querySelector('button');
     row.hidden = !open('magic')||(k?hasRobe(k):WEAR_ORDER.every(x=>!WEAR[x].cost||hasRobe(x)));

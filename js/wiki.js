@@ -142,7 +142,7 @@ function toolsPage(){
     return {id:'tool-'+k,cells:[named(icon(k),nameOf(k)),`${num(SHOP[k].price)} gold`,SHOP[k].lvl?`${skillOf(SHOP[k].skill).name} level ${SHOP[k].lvl}`:'',GEAR[k].text+(TOOL_EXTRAS[k]?`. <b>${TOOL_EXTRAS[k].name}:</b> ${lower(TOOL_EXTRAS[k].text[0])+TOOL_EXTRAS[k].text.slice(1)}`:'')]};
   });
   rows.push({id:'tool-glass',cells:[named(icon('glass'),SHOP.glass.name),`${SHOP.glass.price} gold each`,'',SHOP.glass.text]});
-  return '<p>Tools never break and you need only one of each. You buy them in the shop, one after the other. For a better one you need enough gold and the right level. You always use the best one you have.</p><p>From steel on, an axe, pickaxe or fishing rod also does something extra. You keep that when you buy a better one. It also works while you are away, but not when your store is full.</p>'+table(['Tool','Price','You need','*What it does'],rows);
+  return '<p>Tools never break and you need only one of each. You buy them in the shop, under Skill upgrades: every one only once, one after the other. For a better one you need enough gold and the right level. You always use the best one you have.</p><p>From steel on, an axe, pickaxe or fishing rod also does something extra. You keep that when you buy a better one. It also works while you are away, but not when your store is full.</p>'+table(['Tool','Price','You need','*What it does'],rows);
 }
 function storesPage(){
   const rack = STORES.rack;

@@ -64,9 +64,12 @@ function tick(){                           // runs ten times per second
 // The rules are in engine.js. Here you only get the message, and the screen and your save are updated.
 const update = ()=>{render(); save()};
 function startAction(id){if(beginAction(id))update()}
+let upgradedAt = 0;
 function buy(k){
-  const got = buyItem(k,buyAmount(k));
+  if(isTool(k)&&Date.now()-upgradedAt<700)return;            // the next upgrade comes in the same place, so a double tap would buy that one too
+  const got = buyItem(k,isTool(k)?1:glassAmount());
   if(!got)return;
+  if(isTool(k))upgradedAt = Date.now();
   log(`${got.n}× ${SHOP[k].name.toLowerCase()} bought for ${fmt(got.cost)} gold.`);
   if(SHOP[k].lvl)toast(`Your new ${SHOP[k].name.toLowerCase()}. ${SHOP[k].text}`);
   update();

@@ -218,6 +218,10 @@ body[data-tab=upgrades] .store:not(#hearth) p,body[data-tab=stock] .store p{disp
 .act h3{display:inline}
 .act p{font-size:16px;color:var(--soft);line-height:1.3}
 .act p>span:not(.rar,.lvBox){display:block}
+.act p>.steps{color:var(--gold);font-weight:700}
+.steps>span{display:inline-flex;gap:3px;margin-right:8px;vertical-align:middle}
+.steps i{width:12px;height:8px;border-radius:2px;background:#4a382c}
+.steps i.on{background:#e0a04a}
 .act>.go{min-width:84px;position:relative;z-index:1}
 .act>.bar{grid-column:1/-1;height:8px;margin-top:5px;display:none}
 .act.on{border-color:#6dbb5d;background:linear-gradient(#2f4a29,#203319)}
