@@ -11,7 +11,6 @@ const makerOf = k=>ACTIONS.find(a=>a.out[k]);               // the first action 
 const plainOf = k=>ITEMS[k]?.of||k;       // a fine sword is still a sword
 const sourceOf = k=>{                      // the skill and level you need for an item. Rubbish comes up while fishing
   const a = makerOf(plainOf(k));
-  if(WEAR[k]?.cost||WEAR[k]?.found)return {skill:WEAR[k].skill,lvl:WEAR[k].lvl};               // a robe comes from the grocer, but you need the level to wear it
   return a?{skill:a.skill.id,lvl:a.lvl}:RUBBISH.some(r=>r.out[k])?{skill:'fishing',lvl:1}:null;
 };
 

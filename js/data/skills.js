@@ -108,7 +108,18 @@ const SKILLS = [
     {id:'lightning',   name:'Lightning',    lvl:30,sec:11,xp:125,in:{},out:{deepEssence:1}},
     {id:'stoneSkin',   name:'Stone skin',   lvl:45,sec:12,xp:170,in:{},out:{deepEssence:2}},
     {id:'storm',       name:'Storm',        lvl:60,sec:13,xp:215,in:{},out:{starEssence:1}},
-    {id:'starfall',    name:'Starfall',     lvl:75,sec:14,xp:272,in:{},out:{starEssence:2}}]}
+    {id:'starfall',    name:'Starfall',     lvl:75,sec:14,xp:272,in:{},out:{starEssence:2}}]},
+  {id:'crafting', name:'Crafting', place:'tannery', actions:[       // cloaks and robes from what monsters leave behind
+    {id:'patchworkCloak',name:'Patchwork cloak',lvl:1, sec:10,xp:63, in:{smallHide:6},out:{patchworkCloak:1}},
+    {id:'linenRobe',     name:'Linen robe',     lvl:8, sec:12,xp:140,in:{spiderSilk:6},out:{linenRobe:1}},
+    {id:'silkCloak',     name:'Silk cloak',     lvl:15,sec:14,xp:210,in:{spiderSilk:8},out:{silkCloak:1}},
+    {id:'hideCloak',     name:'Hide cloak',     lvl:25,sec:14,xp:266,in:{thickHide:6},out:{hideCloak:1}},
+    {id:'silverRobe',    name:'Silver robe',    lvl:35,sec:16,xp:343,in:{spiderSilk:8,silverBar:2},out:{silverRobe:1}},
+    {id:'warmRobe',      name:'Warm robe',      lvl:48,sec:16,xp:367,in:{thickHide:8,spiderSilk:4},out:{warmRobe:1}},
+    {id:'trollCloak',    name:'Troll cloak',    lvl:55,sec:17,xp:413,in:{trollHide:6},out:{trollCloak:1}},
+    {id:'moonstoneRobe', name:'Moonstone robe', lvl:68,sec:18,xp:483,in:{shadowCloth:5,moonstone:2},out:{moonstoneRobe:1}},
+    {id:'shadowCloak',   name:'Shadow cloak',   lvl:72,sec:18,xp:497,in:{shadowCloth:5},out:{shadowCloak:1}},
+    {id:'dragonCloak',   name:'Dragon cloak',   lvl:80,sec:20,xp:574,in:{dragonHide:5},out:{dragonCloak:1}}]}
 ];
 // RUBBISH: what you sometimes pull out of the water instead of a fish. Less often with every fishing level.
 const RUBBISH_CHANCE = {start:.25,perLevel:.0025,min:.05};
@@ -136,7 +147,8 @@ const PERKS = {
   brewing:[[20,'A good name',{price:.05}],[40,'Word gets around',{heroes:.5}],[60,'Refreshed',{speed:{foraging:.1,mining:.1,fishing:.1}}],[80,'Famous beer',{guests:.1}],[99,'Master brewer',{price:.15}]],
   cooking:[[20,'Packed lunch',{partyHealth:.15}],[40,'A full stomach',{yield:{chopping:.1,foraging:.1,mining:.1,fishing:.1}}],[60,'Hearty meals',{partyPower:.15}],[80,'A table for two',{price:.1}],[99,'Master chef',{double:{all:.1}}]],
   combat:[[20,'Thick skin',{partyHealth:.1}],[40,'Stories at the bar',{guests:.1}],[60,'Knows where to look',{caveGold:.2}],[80,'Living legend',{heroes:.25}],[99,'Master fighter',{speed:{all:.1}}]],
-  magic:[[20,'Warm hands',{save:{brewing:.05,cooking:.05}}],[40,'Shielding words',{partyHealth:.1}],[60,'Enchanted hearth',{speed:{brewing:.1,cooking:.1}}],[80,'Words of power',{partyPower:.15}],[99,'Archmage',{xp:.1}]]
+  magic:[[20,'Warm hands',{save:{brewing:.05,cooking:.05}}],[40,'Shielding words',{partyHealth:.1}],[60,'Enchanted hearth',{speed:{brewing:.1,cooking:.1}}],[80,'Words of power',{partyPower:.15}],[99,'Archmage',{xp:.1}]],
+  crafting:[]
 };
 // SLOW POT: a second dish that cooks by itself, whatever you are doing. It uses your stock, and waits when something runs out or the shelf is full
 const POT_LEVEL = 8;                      // cooking level at which you get it

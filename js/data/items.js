@@ -56,10 +56,10 @@ const ITEMS = {
   silverStaff:    {name:'Silver staff',    icon:['staff',['#e4e0ec','#d9a7e8']],adventurerPrice:340},
   yewStaff:       {name:'Yew staff',       icon:['staff',['#c5584a','#ffd27a']],adventurerPrice:470},
   moonstoneStaff: {name:'Moonstone staff', icon:['staff',['#6f7a5a','#8fcbe6']],adventurerPrice:640},
-  linenRobe:      {name:'Linen robe',      icon:['robe','#d9c3a5']},
-  silverRobe:     {name:'Silver robe',     icon:['robe','#b9b3c4']},
-  warmRobe:       {name:'Warm robe',       icon:['robe','#a14643']},
-  moonstoneRobe:  {name:'Moonstone robe',  icon:['robe','#6f9fd0']},
+  linenRobe:      {name:'Linen robe',      icon:['robe','#d9c3a5'],adventurerPrice:130},
+  silverRobe:     {name:'Silver robe',     icon:['robe','#b9b3c4'],adventurerPrice:460},
+  warmRobe:       {name:'Warm robe',       icon:['robe','#a14643'],adventurerPrice:600},
+  moonstoneRobe:  {name:'Moonstone robe',  icon:['robe','#6f9fd0'],adventurerPrice:2000},
   faintEssence:   {name:'Faint essence',   icon:['essence','#a9b8c4'],sellPrice:4},
   brightEssence:  {name:'Bright essence',  icon:['essence','#ffd27a'],sellPrice:10},
   deepEssence:    {name:'Deep essence',    icon:['essence','#8f8af0'],sellPrice:30},
@@ -148,12 +148,11 @@ const LEGENDS = {
 const WEAR = {};                          // with the better ones in it: sword, swordFine, swordMaster, steelSword and so on. of = the plain one
 for(const k in PLAIN_WEAR){
   const w = WEAR[k] = PLAIN_WEAR[k];
-  if(w.cost)ITEMS[k].adventurerPrice = w.cost/10;      // a robe from the cave has to go somewhere too
   for(const q in QUALITY){
     if(q==='Legend'&&!LEGENDS[k])continue;                // there are no legendary cloaks
     const {name,rarity,power,health,gold,luck,price} = QUALITY[q], it = ITEMS[k], legend = q==='Legend'&&LEGENDS[k];
-    WEAR[k+q] = {...w,...(w.power&&{power:w.power+power}),...(w.health&&{health:Math.round(w.health*(1+health))}),...(w.gold&&{gold:+(w.gold+gold).toFixed(2)}),...(w.luck&&{luck:+(w.luck+luck).toFixed(2)}),rarity,...(legend&&{gives:legend[1]}),...(w.cost&&{cost:0,found:true})};
-    ITEMS[k+q] = {name:legend?legend[0]:name+' '+it.name.toLowerCase(),icon:it.icon,adventurerPrice:Math.round((it.adventurerPrice||w.cost/10)*price),of:k,quality:q};
+    WEAR[k+q] = {...w,...(w.power&&{power:w.power+power}),...(w.health&&{health:Math.round(w.health*(1+health))}),...(w.gold&&{gold:+(w.gold+gold).toFixed(2)}),...(w.luck&&{luck:+(w.luck+luck).toFixed(2)}),rarity,...(legend&&{gives:legend[1]}),...(w.cost&&{cost:0})};
+    ITEMS[k+q] = {name:legend?legend[0]:name+' '+it.name.toLowerCase(),icon:it.icon,adventurerPrice:Math.round(it.adventurerPrice*price),of:k,quality:q};
   }
 }
 const HEARTH_COST = [75,400];          // cost per upgrade; each one gives +1 drink per brew, for kettle and barrel

@@ -863,7 +863,7 @@ test('A plain robe from the cave does not stay on the rack forever',()=>{
   everythingOpen(60); S.items = {linenRobe:5,silverRobe:1};
   sellSpare(); same([S.items.linenRobe,S.items.silverRobe],[0,1],'Only your best one stays');
   S.items = {linenRobe:3,silverRobe:1}; S.adventurerIn = 1; S.guest = 1e9; const gold = S.gold; simulate(2);
-  same([S.items.linenRobe,S.gold-gold],[2,15],'An adventurer buys one');
+  same([S.items.linenRobe,S.gold-gold],[2,130],'An adventurer buys one');
 });
 test('You also recover while you are away',()=>{
   everythingOpen(1); S.items = {}; S.place = 'tunnels'; S.retreat = 0; S.party = [{kind:'me'}]; S.along = true; startRun(); S.run.health = 1;
@@ -1053,7 +1053,6 @@ test('Before the first expedition you can choose: a sword or a staff',()=>{
 about('Level labels');
 test('Every item says which skill and level it needs',()=>{
   for(const k in ITEMS){
-    if(WEAR[k]?.slot==='cloak'&&!makerOf(plainOf(k)))continue;      // nobody makes cloaks yet, that comes with Crafting
     const from = sourceOf(k);
     check(from&&skillOf(from.skill)&&from.lvl>=1,`${k} has no skill or level`);
   }
@@ -1064,6 +1063,37 @@ test('The level on a treasure is really high enough to find it',()=>{
     const w = FINDS[f].where;
     if(w.skill)check(skillOf(w.skill).actions.some(a=>!a.later&&a.lvl===w.lvl),`${f}: there is nothing to do at level ${w.lvl}`);
   }
+});
+
+/* ---------- CRAFTING ---------- */
+about('Crafting');
+test('Six small hides make a cloak, and it goes to the weapon rack',()=>{
+  everythingOpen(1); S.guest = S.adventurerIn = 1e9; S.items.smallHide = 6; same(beginAction('patchworkCloak')?.id,'patchworkCloak','Start'); simulate(60);
+  const made = ['','Fine','Master'].reduce((n,q)=>n+(S.items['patchworkCloak'+q]||0),0);
+  same([made,S.items.smallHide,S.xp.crafting,storeUsed('weapons')],[1,0,63,1],'After one');
+});
+test('Making something always pays more than selling the hides, also at the grocer',()=>{
+  for(const a of skillOf('crafting').actions){
+    const loose = Object.entries(a.in).reduce((n,[k,x])=>n+x*ITEMS[k].sellPrice,0);
+    check(ITEMS[outOf(a)].adventurerPrice*GROCER_PAYS>loose,`${a.name} pays less than its hides`);
+  }
+});
+test('Crafting to level 60 takes about 4.6 hours of making, and to 99 about 91',()=>{
+  const hours = to=>{let h = 0; for(let l=1;l<to;l++)h += (xpFor(l+1)-xpFor(l))/Math.max(...skillOf('crafting').actions.filter(a=>a.lvl<=l).map(a=>a.xp/a.sec))/3600; return h};
+  near(hours(60),4.6,.1,'To 60'); near(hours(99),91,.1,'To 99');
+});
+test('A robe says which crafting level it needs, and you never earn gold by buying one to sell',()=>{
+  same([sourceOf('warmRobe'),sourceOf('warmRobeFine')],[{skill:'crafting',lvl:48},{skill:'crafting',lvl:48}],'Level');
+  for(const k in WEAR)if(WEAR[k].cost)check(WEAR[k].cost>ITEMS[k].adventurerPrice,`${k} sells for more than it costs`);
+});
+test('With a full rack you can stop or go on, just like the smith',()=>{
+  const full = (id,stock,rack=50)=>{everythingOpen(20); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{swordFine:rack,...stock}); const a = beginAction(id); simulate(ACT[id].sec*3); return [!!a,S.active===id,storeUsed('weapons')]};
+  same(full('patchworkCloak',{smallHide:30}),full('sword',{ironBar:30,firewood:30}),'The same as a sword');
+  same(full('patchworkCloak',{smallHide:30}),[false,false,50],'On a full rack');
+  same([S.items.smallHide,S.xp.crafting],[30,xpFor(20)],'Your hides and xp stay');
+  same(full('sword',{ironBar:30,firewood:30},49),[true,false,50],'A sword with room for one');
+  same(full('patchworkCloak',{smallHide:30},49),[true,false,50],'A cloak with room for one');
+  same([S.items.smallHide,S.xp.crafting],[24,xpFor(20)+63],'Only the hides of that one are used');
 });
 
 /* ---------- WHAT'S NEW ---------- */
