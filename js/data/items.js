@@ -40,6 +40,12 @@ const ITEMS = {
   steelSword: {name:'Steel sword',     icon:['sword','#8fa3bd'],adventurerPrice:580},
   goldRing:   {name:'Gold ring',       icon:['ring','#ffd27a'],adventurerPrice:400},
   amulet:     {name:'Moonstone amulet',icon:['amulet','#a9d3e6'],adventurerPrice:700},
+  patchworkCloak: {name:'Patchwork cloak',icon:['cloak','#b08a6a'],adventurerPrice:50},
+  silkCloak:      {name:'Silk cloak',icon:['cloak','#e4e0ec'],adventurerPrice:170},
+  hideCloak:      {name:'Hide cloak',icon:['cloak','#8a5f45'],adventurerPrice:350},
+  trollCloak:     {name:'Troll cloak',icon:['cloak','#6f8a6a'],adventurerPrice:800},
+  shadowCloak:    {name:'Shadow cloak',icon:['cloak','#6a5a8a'],adventurerPrice:1150},
+  dragonCloak:    {name:'Dragon cloak',icon:['cloak','#c5485e'],adventurerPrice:1850},
   ironArmour:      {name:'Iron armour',      icon:['armour','#b9b3c4'],adventurerPrice:160},
   steelArmour:     {name:'Steel armour',     icon:['armour','#8fa3bd'],adventurerPrice:880},
   silversteelSword:{name:'Silversteel sword',icon:['sword','#d5e6ef'],adventurerPrice:920},
@@ -89,7 +95,7 @@ const ITEMS = {
 };
 // WEAR: what your character can wear, the weakest first. lvl = the level you need in that skill. gold:.05 = 5% more gold from an expedition
 // A sword and armour are for combat, a staff and a robe for magic. They do not go together. cost = what the grocer asks for it
-const SLOTS = {weapon:'Weapon',armour:'Armour or robe',jewel:'Jewel'};
+const SLOTS = {weapon:'Weapon',armour:'Armour or robe',cloak:'Cloak',jewel:'Jewel'};
 const PLAIN_WEAR = {
   sword:           {slot:'weapon',skill:'combat',lvl:1, power:2},
   steelSword:      {slot:'weapon',skill:'combat',lvl:20,power:5},
@@ -107,15 +113,21 @@ const PLAIN_WEAR = {
   silverRobe:       {slot:'armour',skill:'magic',lvl:20,health:12,cost:1500},
   warmRobe:         {slot:'armour',skill:'magic',lvl:40,health:17,cost:6000},
   moonstoneRobe:    {slot:'armour',skill:'magic',lvl:65,health:25,cost:20000},
+  patchworkCloak:  {slot:'cloak',lvl:1,luck:.02},
+  silkCloak:       {slot:'cloak',lvl:1,luck:.04},
+  hideCloak:       {slot:'cloak',lvl:1,luck:.06},
+  trollCloak:      {slot:'cloak',lvl:1,luck:.08},
+  shadowCloak:     {slot:'cloak',lvl:1,luck:.10},
+  dragonCloak:     {slot:'cloak',lvl:1,luck:.12},
   silverRing:{slot:'jewel',lvl:1,gold:.05},
   goldRing:  {slot:'jewel',lvl:1,gold:.1},
   amulet:    {slot:'jewel',lvl:1,gold:.15}
 };
 // QUALITY: what the smith makes for you to wear sometimes turns out better. chance = at the level of the recipe, perLevel = more for every level above it
-// power and gold come on top, health:.1 = 10% more, price = times the normal price. A masterwork is never better than the plain one of the next metal
+// power, gold and luck come on top, health:.1 = 10% more, price = times the normal price. A masterwork is never better than the plain one of the next metal
 const QUALITY = {
-  Fine:  {name:'Fine',      rarity:'rare', chance:.05, perLevel:.002, power:1,health:.1, gold:.02,price:1.5},
-  Master:{name:'Masterwork',rarity:'super',chance:.002,perLevel:.0002,power:2,health:.25,gold:.05,price:3},
+  Fine:  {name:'Fine',      rarity:'rare', chance:.05, perLevel:.002, power:1,health:.1, gold:.02,luck:.01,price:1.5},
+  Master:{name:'Masterwork',rarity:'super',chance:.002,perLevel:.0002,power:2,health:.25,gold:.05,luck:.02,price:3},
   Legend:{name:'Legendary', rarity:'legendary',cave:true,power:4,health:.6,gold:.1,price:10}
 };
 // RARITY: how special a piece is, from the first to the last. The smith makes the first three. A legendary only lies in the cave
@@ -125,7 +137,7 @@ const RARITY = {
   super:    {name:'Super rare',color:'#c79bff'},
   legendary:{name:'Legendary', color:'#ffb640'}
 };
-// LEGENDS: every kind has one legend, with its own name and something extra that only works while you wear it
+// LEGENDS: every kind but a cloak has one legend, with its own name and something extra that only works while you wear it
 const LEGENDS = {
   sword:['Ratcleaver',{speed:{combat:.05}}], steelSword:['The Last Round',{caveGold:.1}], silversteelSword:['Wolfsbane',{partyPower:.05}], moonstoneBlade:['Moonrender',{partyPower:.1}],
   oakStaff:['Old Root',{speed:{magic:.05}}], silverStaff:['Whisperwood',{finds:.15}], yewStaff:['Stormcaller',{partyPower:.05}], moonstoneStaff:['Star of the Deep',{partyPower:.1}],
@@ -138,8 +150,9 @@ for(const k in PLAIN_WEAR){
   const w = WEAR[k] = PLAIN_WEAR[k];
   if(w.cost)ITEMS[k].adventurerPrice = w.cost/10;      // a robe from the cave has to go somewhere too
   for(const q in QUALITY){
-    const {name,rarity,power,health,gold,price} = QUALITY[q], it = ITEMS[k], legend = q==='Legend'&&LEGENDS[k];
-    WEAR[k+q] = {...w,...(w.power&&{power:w.power+power}),...(w.health&&{health:Math.round(w.health*(1+health))}),...(w.gold&&{gold:+(w.gold+gold).toFixed(2)}),rarity,...(legend&&{gives:legend[1]}),...(w.cost&&{cost:0,found:true})};
+    if(q==='Legend'&&!LEGENDS[k])continue;                // there are no legendary cloaks
+    const {name,rarity,power,health,gold,luck,price} = QUALITY[q], it = ITEMS[k], legend = q==='Legend'&&LEGENDS[k];
+    WEAR[k+q] = {...w,...(w.power&&{power:w.power+power}),...(w.health&&{health:Math.round(w.health*(1+health))}),...(w.gold&&{gold:+(w.gold+gold).toFixed(2)}),...(w.luck&&{luck:+(w.luck+luck).toFixed(2)}),rarity,...(legend&&{gives:legend[1]}),...(w.cost&&{cost:0,found:true})};
     ITEMS[k+q] = {name:legend?legend[0]:name+' '+it.name.toLowerCase(),icon:it.icon,adventurerPrice:Math.round((it.adventurerPrice||w.cost/10)*price),of:k,quality:q};
   }
 }

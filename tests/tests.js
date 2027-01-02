@@ -681,7 +681,7 @@ test('You only wear what you have and are good enough for',()=>{
   refused(()=>wearItem('steelSword'),'A steel sword at combat level 1'); refused(()=>wearItem('berries'),'Berries'); refused(()=>takeOff('weapon'),'Taking off nothing');
   same(wearItem('goldRing'),'goldRing','A ring');
   same(wearItem('sword'),'sword','A plain sword at combat level 1');
-  same([S.items.sword,S.items.goldRing,S.wear],[0,0,{weapon:'sword',armour:null,jewel:'goldRing'}],'What you wear is out of your stock');
+  same([S.items.sword,S.items.goldRing,S.wear],[0,0,{weapon:'sword',armour:null,cloak:null,jewel:'goldRing'}],'What you wear is out of your stock');
   S.unlocked.combat = false; S.items.silverRing = 1; refused(()=>wearItem('silverRing'),'Before you can fight');
 });
 test('Something new goes on, and the old one goes back to your stock',()=>{
@@ -734,7 +734,7 @@ test('What you wear and going along are saved, and nonsense is not',()=>{
   everythingOpen(20); S.items.sword = S.items.amulet = 1; wearItem('sword'); wearItem('amulet'); joinParty(); startRun();
   const kept = d=>[d.wear,d.along,d.party,d.run,d.items.sword]; same(kept(fromCode(toCode(S))),copy(kept(S)),'After a save code');
   const s = restore({v:2,wear:{weapon:'ironArmour',armour:'__proto__',jewel:7},along:'yes',party:[ME,{kind:'me'},'knight']});
-  same([s.wear,s.along,s.party],[{weapon:null,armour:null,jewel:null},false,[ME,...team('knight')]],'After nonsense');
+  same([s.wear,s.along,s.party],[{weapon:null,armour:null,cloak:null,jewel:null},false,[ME,...team('knight')]],'After nonsense');
 });
 test('An old save can fight at the next moment, and loses nothing',()=>{
   S = restore(copy(OLD_SAVES['1.7'])); const before = [S.gold,characterLevel(),S.party.length];
@@ -772,7 +772,7 @@ test('Your weapon decides if you fight or cast, and armour and robes do not mix'
   everythingOpen(20); S.xp.magic = xpFor(21); S.items.sword = S.items.ironArmour = S.items.oakStaff = S.items.linenRobe = S.items.goldRing = 1;
   same(myStyle(),'magic','Without a weapon you are what you are best at');
   wearItem('sword'); wearItem('ironArmour'); wearItem('goldRing'); same(myStyle(),'combat','With a sword');
-  wearItem('oakStaff'); same([myStyle(),S.wear,S.items.sword,S.items.ironArmour],['magic',{weapon:'oakStaff',armour:null,jewel:'goldRing'},1,1],'With a staff');
+  wearItem('oakStaff'); same([myStyle(),S.wear,S.items.sword,S.items.ironArmour],['magic',{weapon:'oakStaff',armour:null,cloak:null,jewel:'goldRing'},1,1],'With a staff');
   wearItem('linenRobe'); wearItem('ironArmour'); same([myStyle(),S.wear.weapon,S.items.oakStaff,S.items.linenRobe],['combat',null,1,1],'With armour again');
   S.xp.magic = 0; S.items.silverStaff = 1; refused(()=>wearItem('silverStaff'),'A silver staff at magic level 1');
 });
@@ -803,7 +803,7 @@ test('A mage heals the party and earns magic xp',()=>{
 });
 test('What does not go together or make sense in a save is put right',()=>{
   const s = restore({v:2,wear:{weapon:'oakStaff',armour:'ironArmour'},heat:{cooking:1e9,brewing:'hot',fishing:2}});
-  same([s.wear,s.items.ironArmour,s.heat],[{weapon:'oakStaff',armour:null,jewel:null},1,{cooking:4}],'After loading');
+  same([s.wear,s.items.ironArmour,s.heat],[{weapon:'oakStaff',armour:null,cloak:null,jewel:null},1,{cooking:4}],'After loading');
 });
 
 /* ---------- LONGER EXPEDITIONS ---------- */
@@ -897,12 +897,12 @@ test('The chance of something better is what the design says',()=>{
   same(n.sword+n.swordFine+n.swordMaster,20000,'Swords'); near(n.swordFine,2120,.1,'Fine ones'); near(n.swordMaster,152,.3,'Masterworks');
 });
 test('A better one is stronger and worth more, but never beats the next metal',()=>{
-  for(const list of [['sword','steelSword','silversteelSword','moonstoneBlade'],['oakStaff','silverStaff','yewStaff','moonstoneStaff'],['ironArmour','steelArmour','silversteelArmour','moonstoneArmour'],['silverRing','goldRing','amulet']])list.forEach((k,i)=>{
-    const stat = ['power','health','gold'].find(x=>WEAR[k][x]), v = x=>WEAR[x][stat], next = list[i+1];
+  for(const list of [['sword','steelSword','silversteelSword','moonstoneBlade'],['oakStaff','silverStaff','yewStaff','moonstoneStaff'],['ironArmour','steelArmour','silversteelArmour','moonstoneArmour'],['silverRing','goldRing','amulet'],['patchworkCloak','silkCloak','hideCloak','trollCloak','shadowCloak','dragonCloak']])list.forEach((k,i)=>{
+    const stat = ['power','health','gold','luck'].find(x=>WEAR[k][x]), v = x=>WEAR[x][stat], next = list[i+1];
     check(v(k)<v(k+'Fine')&&v(k+'Fine')<v(k+'Master')&&(!next||v(k+'Master')<=v(next)),`The ${stat} of ${k}`);
     check(!next||ITEMS[next].adventurerPrice>ITEMS[k].adventurerPrice,`${next} is worth less than ${k}`);
   });
-  for(const k in PLAIN_WEAR)for(const q in QUALITY){const w = WEAR[k+q]; check(w&&ITEMS[k+q].adventurerPrice>0&&RARITY[w.rarity]&&wearText(k+q),`${k+q} is not complete`); check(!w.cost,`The grocer sells ${k+q}`)}
+  for(const k in PLAIN_WEAR)for(const q in QUALITY){if(q==='Legend'&&PLAIN_WEAR[k].slot==='cloak')continue; const w = WEAR[k+q]; check(w&&ITEMS[k+q].adventurerPrice>0&&RARITY[w.rarity]&&wearText(k+q),`${k+q} is not complete`); check(!w.cost,`The grocer sells ${k+q}`)}
 });
 test('What you smith goes to the weapon rack, the plain ones to an order first',()=>{
   everythingOpen(99); S.guest = S.adventurerIn = 1e9; S.xp.smithing = xpFor(12); Object.assign(S.orders[0],{item:'sword',n:3,have:0,who:0,wait:0}); Object.assign(S.items,{ironBar:4000,firewood:1000}); S.store.weapons = 8; S.store.forge = 8;
@@ -949,7 +949,31 @@ test('The smith never makes a legend, and nobody buys one',()=>{
 });
 test('A legend gives something extra, only while you wear it',()=>{
   everythingOpen(99); S.items.amuletLegend = 1; const before = power('xp'); wearItem('amuletLegend'); near(power('xp')-before,LEGENDS.amulet[1].xp,.01,'Extra xp'); takeOff('jewel'); near(power('xp'),before,.001,'After taking it off');
-  same(Object.keys(LEGENDS).sort(),Object.keys(PLAIN_WEAR).sort(),'A legend for every kind');
+  same(Object.keys(LEGENDS).sort(),Object.keys(PLAIN_WEAR).filter(k=>PLAIN_WEAR[k].slot!=='cloak').sort(),'A legend for every kind');
+});
+test('A cloak goes with a sword and a staff, needs no level and is saved',()=>{
+  everythingOpen(99); for(const k of ['dragonCloak','sword','oakStaff'])S.items[k] = 1;
+  wearItem('sword'); same(wearItem('dragonCloak'),'dragonCloak','On'); wearItem('oakStaff');
+  same([S.wear.weapon,S.wear.cloak],['oakStaff','dragonCloak'],'After swapping to a staff');
+  same(fromCode(toCode(S)).wear.cloak,'dragonCloak','After saving');
+  everythingOpen(1); S.items.dragonCloak = 1; same(wearItem('dragonCloak'),'dragonCloak','At level 1');
+});
+test('A cloak makes rare things more likely, and the party no stronger',()=>{
+  everythingOpen(60); const o = DUNGEONS.crypt.odds, before = [dropChance(o,'basic'),dropChance(o,'rare')], me = member(ME);
+  S.wear.cloak = 'trollCloak';
+  same(dropChance(o,'basic'),before[0],'Basic'); near(dropChance(o,'rare')/before[1],1.08,.0001,'Rare');
+  S.hero.luck = 5; near(luckOf(),1.18,.0001,'Together with 5 points');
+  same([member(ME).power,member(ME).health],[me.power,me.health],'Power and health');
+});
+test('A fine cloak gives 1% more luck, a masterwork 2%, and there are no legendary cloaks',()=>{
+  const list = ['patchworkCloak','silkCloak','hideCloak','trollCloak','shadowCloak','dragonCloak'];
+  same(list.map(k=>[WEAR[k].luck,WEAR[k+'Fine'].luck,WEAR[k+'Master'].luck]),[[.02,.03,.04],[.04,.05,.06],[.06,.07,.08],[.08,.09,.1],[.1,.11,.12],[.12,.13,.14]],'Luck');
+  same(list.filter(k=>WEAR[k+'Legend']||ITEMS[k+'Legend']),[],'Legends');
+});
+test('Nobody buys your best cloak, and it brings nothing when you stay home',()=>{
+  everythingOpen(99); Object.assign(S.items,{patchworkCloak:2,trollCloak:1}); sellAll();
+  same([S.items.patchworkCloak,S.items.trollCloak],[0,1],'Left');
+  wearItem('trollCloak'); onFloor(5,team('champion')); const ev = newEvents(); finishFloor(ev); same(ev.gear,[],'Gear without you');
 });
 test('Only who goes along learns and finds something to wear',()=>{
   const end = party=>{everythingOpen(60); onFloor(5,party); const ev = newEvents(); finishFloor(ev); return [S.hero.xp,gearIn(S.lastRun.loot)]}, gearIn = l=>Object.keys(l).filter(k=>WEAR[k]).length>0;
@@ -1029,6 +1053,7 @@ test('Before the first expedition you can choose: a sword or a staff',()=>{
 about('Level labels');
 test('Every item says which skill and level it needs',()=>{
   for(const k in ITEMS){
+    if(WEAR[k]?.slot==='cloak'&&!makerOf(plainOf(k)))continue;      // nobody makes cloaks yet, that comes with Crafting
     const from = sourceOf(k);
     check(from&&skillOf(from.skill)&&from.lvl>=1,`${k} has no skill or level`);
   }

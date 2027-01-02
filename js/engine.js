@@ -152,7 +152,7 @@ const hasTool = k=>{                       // you have this one, or a better one
 const bucketSize = ()=>GEAR[currentTool('bucket')]?.water||GEAR.smallBucket.water;
 
 /* ---------- WHAT YOU WEAR ---------- */
-const wearValue = k=>WEAR[k].power||WEAR[k].health||WEAR[k].gold*100;
+const wearValue = k=>WEAR[k].power||WEAR[k].health||(WEAR[k].gold||WEAR[k].luck)*100;
 const WEAR_ORDER = Object.keys(WEAR).sort((a,b)=>wearValue(a)-wearValue(b));        // the weakest first, for every kind
 const rarityOf = k=>WEAR[k]&&(WEAR[k].rarity||'basic');
 const wearStat = stat=>Object.values(S.wear).reduce((n,k)=>n+(WEAR[k]?.[stat]||0),0);
@@ -182,8 +182,8 @@ const fightsWon = ()=>skillOf('combat').actions.reduce((n,a)=>n+(S.done[a.id]||0
 const spellsCast = ()=>skillOf('magic').actions.reduce((n,a)=>n+(S.done[a.id]||0),0);
 const lowerPower = p=>{const t = powerText(p); return t[0].toLowerCase()+t.slice(1)};
 const wearText = k=>{
-  const {power:p,health,gold,skill,gives} = WEAR[k];
-  return [p&&`+${p} power, and you ${skill==='magic'?'cast spells':'fight'} ${pct(p*WEAPON_SPEED)} faster`,health&&`+${health} health`,gold&&`+${pct(gold)} gold from expeditions you join`,gives&&lowerPower(gives)].filter(Boolean).join(', ');
+  const {power:p,health,gold,luck,skill,gives} = WEAR[k];
+  return [p&&`+${p} power, and you ${skill==='magic'?'cast spells':'fight'} ${pct(p*WEAPON_SPEED)} faster`,health&&`+${health} health`,gold&&`+${pct(gold)} gold from expeditions you join`,luck&&`+${pct(luck)} more chance of something rare on expeditions you join`,gives&&lowerPower(gives)].filter(Boolean).join(', ');
 };
 
 /* ---------- STOCK AND GOLD ---------- */
@@ -553,7 +553,7 @@ function gainHeroXp(n,ev){
 }
 const placeOpen = id=>heroLevel()>=DUNGEONS[id].hero;
 // What you find to wear. Luck makes everything above basic more likely
-const luckOf = ()=>1+(S?S.hero.luck:0)*TRAITS.luck.each;            // the wiki has no game, so there it is the normal luck
+const luckOf = ()=>1+(S?S.hero.luck*TRAITS.luck.each+wearStat('luck'):0);            // the wiki has no game, so there it is the normal luck
 const dropChance = (odds,r)=>(r==='basic'?1:luckOf())/odds[r];       // for every monster
 function rollRarity(odds){                 // for the chest: always something, and rare things stay as rare compared to each other
   const list = Object.keys(odds).map(r=>[r,dropChance(odds,r)]);
