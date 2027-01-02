@@ -10,7 +10,7 @@ const runText = r=>r.lost?`never made it out of ${r.place?lowerFirst(DUNGEONS[r.
   :(r.done?`cleared all of ${lowerFirst(DUNGEONS[r.place].name)} and brought back `:r.floors?`${r.back?'turned back in time, ':''}cleared ${floorsText(r.floors)} and brought back `:'came home from the first floor with ')+(r.floors?bagText(r.loot):'nothing');
 const bagText = l=>lootText(l)+(gearOf(l).length?`, and ${andList(gearOf(l).map(k=>ITEMS[k].name))}`:'');
 const goesAlong = party=>party.some(isMe);
-const metHtml = met=>!met?.length?'':'<ul class="met">'+met.slice(-4).reverse().map(({id,floor,ok})=>`<li class="${ok?'got':''}">${ok?'✓':'✗'} Floor ${floor}. ${MEETINGS[id].name}, ${ok?'and somebody '+MEETINGS[id].done:`but nobody had ${skillName(MEETINGS[id].skill)} level ${meetLevel(floor)}`}</li>`).join('')+'</ul>';
+const metHtml = met=>!met?.length?'':'<ul class="met">'+met.slice(-4).reverse().map(({id,floor,ok})=>`<li class="${ok?'got':''}">${ok?'✓':'✗'} Floor ${floorIn(floor)}. ${MEETINGS[id].name}, ${ok?'and somebody '+MEETINGS[id].done:`but nobody had ${skillName(MEETINGS[id].skill)} level ${meetLevel(floor)}`}</li>`).join('')+'</ul>';
 const packNames = pack=>andList(Object.values(pack).map(k=>ITEMS[k].name.toLowerCase()));
 const drinkName = k=>ITEMS[HEROES[k].drink].name.toLowerCase();
 
@@ -27,7 +27,7 @@ function fightHtml(r){                     // your party in the cave, and what t
 function runHtml(r){                       // while a party is in the cave
   const max = runStat('health'), health = Math.min(r.health,max), withMe = goesAlong(r.party);
   const d = DUNGEONS[r.place], left = r.rest+(d.to-r.floor)*placeSec(r.place);
-  return `<div class="card slot run">${fightHtml(r)}<div class="title"><h2>${d.name}</h2><b class="dbl">Floor ${r.floor} of ${d.to}</b></div><div class="bar"><i id="floorB"></i></div><p>Fighting ${monsterOn(r.floor).toLowerCase()}. Home in about ${timeText(Math.max(1,Math.ceil(left/60)))}, if everybody stays on their feet.</p>`
+  return `<div class="card slot run">${fightHtml(r)}<div class="title"><h2>${d.name}</h2><b class="dbl">Floor ${floorIn(r.floor)} of ${d.to-d.from+1}</b></div><div class="bar"><i id="floorB"></i></div><p>Fighting ${monsterOn(r.floor).toLowerCase()}. Home in about ${timeText(Math.max(1,Math.ceil(left/60)))}, if everybody stays on their feet.</p>`
     +`<div class="line"><b>Health</b><span>${fmt(health)} of ${max}</span></div><div class="bar green"><i style="width:${health/max*100}%"></i></div></div>`
     +`<div class="card slot"><h3>In the bag</h3><p>${lootText(r.loot)[0].toUpperCase()+lootText(r.loot).slice(1)}.</p>${gearHtml(r.loot)}<p class="hint"><b>Nothing is yours until you are home.</b> When everybody falls, the bag is gone.</p>`
     +(withMe?`<p>Legend trail: ${trailPct(S.trail)}${trailFull()&&!hasLegend(r.loot)?'. <b>The chest at the end holds a legend.</b>':''}</p>`:'')+metHtml(r.met)+'</div>'
@@ -86,7 +86,7 @@ function partyHtml(party){                 // while you put a party together
   const join = !withMe&&open('combat')?`<button class="plain" data-join ${party.length<partySize()?'':'disabled'}>${party.length<partySize()?'Go along yourself, for free':'Send somebody away to go along yourself'}</button>`:'';
   const last = S.lastRun;
   const loot = `<details class="card fold"><summary><b>What can you find here?</b></summary><p class="odds">Every monster can leave behind: ${oddsText(S.place)}</p><p>The chest after the last floor always has something to wear.</p>${trailHtml()}</details>`;
-  const before = !last?'':`<details class="card fold"><summary><b>Last expedition</b>${last.record?' · a new record!':''}</summary><p>Your party ${runText(last)}. You paid ${fmt(last.paid)} gold.</p>${last.lost?'':gearHtml(last.loot)}${metHtml(last.met)}<p>Deepest floor so far: ${S.bestFloor}</p></details>`;
+  const before = !last?'':`<details class="card fold"><summary><b>Last expedition</b>${last.record?' · a new record!':''}</summary><p>Your party ${runText(last)}. You paid ${fmt(last.paid)} gold.</p>${last.lost?'':gearHtml(last.loot)}${metHtml(last.met)}${S.bestFloor?`<p>Deepest so far: ${floorText(S.bestFloor)}</p>`:''}</details>`;
   return [before+placesHtml()+loot+`<h2>2. Who comes along?</h2><div class="crew${partySize()>3?' four':''}">${seats}</div><p>${info}</p>${join}${withMe||!open('combat')?'':'<p class="warn">You only find something to wear, and only learn, when you go along yourself.</p>'}`,
     packHtml(party)+(party.length?dangerHtml(party,pack):'')
     +`<button class="go big" data-send ${party.length&&!(withMe&&S.wound>0)?'':'disabled'}>${withMe?S.wound>0?`You are recovering, ${secondsText(S.wound)} to go`:'Go into the cave':'Send them into the cave'}</button>`];

@@ -67,7 +67,7 @@ function menuStatus(id){
   if(id==='room')return `${Object.keys(S.room).length} of ${Object.keys(SPOTS).length}`;
   if(id==='garden')return n?n+' ready':S.garden.some(p=>p.crop)?'Growing':'Empty';
   if(id==='collection')return `${Object.keys(S.finds).length} of ${Object.keys(FINDS).length}`;
-  if(id==='expedition')return S.run?'Floor '+S.run.floor:waitingTotal()?waitingTotal()+' waiting':'';
+  if(id==='expedition')return S.run?'Floor '+floorIn(S.run.floor):waitingTotal()?waitingTotal()+' waiting':'';
   if(id==='character')return open('combat')&&heroPoints()?heroPoints()+' points':'';
   return '';
 }
@@ -173,7 +173,7 @@ function showTodo(){
   row(isReady('character'),'character',`You have ${heroPoints()} ${heroPoints()===1?'point':'points'} to spend.`);
   row(isReady('upgrades'),'upgrades',`Your ${STORES[storesToGrow()[0]]?.name.toLowerCase()} is full. You can pay for a bigger one.`);
   row(!isReady('upgrades')&&open('brewing')&&n.length,'stock',`Your ${andList(n.map(s=>STORES[s].name.toLowerCase()))} ${n.length===1?'is':'are'} full.`);
-  row(!!S.run,'expedition',S.run?`Your party is on floor ${S.run.floor} of ${DUNGEONS[S.run.place].to}.`:'');
+  row(!!S.run,'expedition',S.run?`Your party is on ${floorText(S.run.floor)}.`:'');
   row(open('expedition')&&!S.run&&waitingTotal(),'expedition',`${waitingTotal()} ${waitingTotal()===1?'adventurer waits':'adventurers wait'} at the bar.`);
   setHtml($('todo'),rows.length?'<h2>Waiting for you</h2><div class="todo">'+rows.map(([id,t])=>`<button class="card" data-open="${id}">${MENU_ICON[id]()}<span>${t}</span><b>Go</b></button>`).join('')+'</div>':'');
 }
@@ -276,7 +276,7 @@ function welcomeBack({ev,sec,capped}){
   if(ev.run)r.push(`Your party ${runText(ev.run)}`);
   for(const k of ev.gear)r.push(`<span style="color:${RARITY[rarityOf(k)].color}">${RARITY[rarityOf(k)].name} find: ${ITEMS[k].name}</span>`);
   if(ev.heroLevel)r.push(`You are now an adventurer of level ${ev.heroLevel}`);
-  if(ev.practised)r.push(`Your store was full ${fmt(ev.practised)}×, so you ${planOf('extra')?"learned a little less":'only practised for a little xp'}`);
+  if(ev.practised)r.push(`Your store was full ${fmt(ev.practised)}×, so you only got ${pct(practiceXp())} of the xp`);
   if(ev.stopped)r.push(`Stopped: ${ev.stopped}`);
   if(!r.length)r.push('Nothing happened. Start an action before you leave.');
   r.unshift(`You were away for ${timeText(Math.floor(sec/60))}${capped?` (${maxOffline()/3600} hours is the maximum)`:''}.${capped&&PLANS.some(p=>p.offline*3600>maxOffline())?' A big plan under Upgrades makes that longer.':''}`);

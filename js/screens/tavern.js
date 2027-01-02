@@ -140,7 +140,7 @@ function aboutItem(k){                     // where something comes from and wha
   const it = ITEMS[k], plain = plainOf(k), can = a=>open(a.skill.id)&&level(a.skill.id)>=a.lvl, r = [];
   const from = rarityOf(k)==='legendary'&&WEAR[k]?['the cave, and nowhere else']:ACTIONS.filter(a=>a.out[plain]&&!a.later).map(a=>`${a.skill.name}, level ${a.lvl}`);
   if(CROPS[k])from.push('your garden');
-  if(CAVE_LOOT[k])from.push(`expeditions, from floor ${CAVE_LOOT[k]}`);
+  if(CAVE_LOOT[k])from.push(`expeditions, from ${floorText(CAVE_LOOT[k])}`);
   if(WEAR[plain]?.cost&&k===plain)from.push('the shop');
   if(from.length)r.push(`Comes from: ${[...new Set(from)].join('; ')}.`);
   const recipes = ACTIONS.filter(a=>a.in[k]&&!a.later), use = recipes.filter(can).map(a=>a.name.toLowerCase()), later = recipes.length-use.length;
@@ -178,7 +178,7 @@ function flash(id,text){                    // what you just earned, next to wha
 }
 function showGain(ev,xp){                  // every time something is ready: what it was and how much xp
   const n = Object.entries(ev.made).reduce((sum,[k,n])=>ITEMS[k]?sum+n:sum,0);
-  if(xp>0&&S.active)flash('gain',(n?`+${fmt(n)} · `:'')+`+${fmt(Math.round(xp))} xp`+(ev.doubled?' · double!':''));
+  if(xp>0&&S.active)flash('gain',(n?`+${fmt(n)} · `:'')+`+${fmt(Math.round(xp))} xp`+(ev.doubled?' · double!':'')+(ev.practised?' · store full':''));
 }
 
 /* ---------- YOUR TABLE ---------- */

@@ -53,7 +53,7 @@ const starText = a=>{const n = stars(a); return `<span class="stars" role="img" 
 function actionText(a,locked){             // the most important things first. The rest comes when you tap the card
   if(a.later)return a.later;
   const out = outOf(a), n = amountOf(a,out), needs = ingredientsText(a), price = ITEMS[out]&&paidFor(out);
-  const facts = [`${fmt(+duration(a).toFixed(1))} sec`,`${xpOf(a)} xp`], chance = !locked&&doubleChance(a);
+  const facts = [`${fmt(+duration(a).toFixed(1))} sec`,noRoom(a)?`<b class="low">${xpNow(a)} xp, store full</b>`:`${xpOf(a)} xp`], chance = !locked&&doubleChance(a);
   if(a.gold)facts.push(`<span class="dbl">${a.gold} gold</span>`);
   else if(n>1)facts.unshift(n+'×');
   if(price)facts.push(`<span class="dbl">${price} gold</span>`);
@@ -129,7 +129,7 @@ function storeNote(s,used){                // the small line in the card of a st
   if(s==='hides'||s==='essence')return used<storeMax(s)?'':`Full. You leave ${s} behind, but you still learn.`;
   if(s==='weapons')return used<storeMax(s)?'':'Full. Adventurers buy from it, or sell the spare ones in the shop.';
   if(s==='cellar'||s==='kitchen')return used>=storeMax(s)?STORES[s].items.some(k=>S.keep[k]&&S.items[k])?'Full. Guests do not buy what you keep, so make it bigger or stop keeping something.':'Full. Use or sell something, or make it bigger.':'';
-  if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?"Full. The grocer's boy buys what you gather extra.":'Full. You keep practising for a little xp. Use or sell something, or make it bigger.';
+  if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?`Full. The grocer's boy buys what you gather extra, but you only get ${pct(FULL_XP)} of the xp. Use or sell something, or make it bigger.`:`Full. You only get ${pct(PRACTICE_XP)} of the xp. Use or sell something, or make it bigger.`;
   if(S.dirty&&!used)return `${S.dirty===1?'1 glass is':fmt(S.dirty)+' glasses are'} dirty. Fetch water, or nobody can drink.`;
   return '';
 }

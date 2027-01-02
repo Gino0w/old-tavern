@@ -120,7 +120,9 @@ function powerText(p){
 const planText = p=>[powerText(p.power),p.extra&&`When a store is full, he buys what you gather for ${pct(p.extra)} of the price, and you get ${pct(FULL_XP)} of the xp instead of ${pct(PRACTICE_XP)}`,p.keep&&`Guests leave ${p.keep} of your own drink and dish for you instead of ${TREAT_KEEP}, enough for ${p.keep*TREAT_SEC/3600} hours`,
   p.waiting&&`${p.waiting} of each kind of adventurer can wait at the bar`,p.offline&&`Your tavern keeps going for ${p.offline} hours while you are away`].filter(Boolean).join('. ');
 const rewardText = q=>q.reward||powerText(q.power);
-const whereText = w=>w.floor?`In the cave, on floor ${w.floor} or deeper`:w.guest?'Something a guest may leave behind'   // where you can find a treasure
+const floorIn = floor=>floor-DUNGEONS[placeOf(floor)].from+1;       // the cave counts on from place to place, but players see every place start at floor 1
+const floorText = floor=>{const {name} = DUNGEONS[placeOf(floor)]; return `floor ${floorIn(floor)} of ${name[0].toLowerCase()+name.slice(1)}`};
+const whereText = w=>w.floor?`On ${floorText(w.floor)} or deeper`:w.guest?'Something a guest may leave behind'   // where you can find a treasure
   :MONSTER_LOOT[w.action]?`From ${ACT[w.action].name.toLowerCase()}`:w.action?`While you ${ACT[w.action].name.toLowerCase()}`:`${skillOf(w.skill).name}${w.lvl>1?`, with anything from level ${w.lvl} up`:', with anything you do there'}`;
 const planOf = key=>Math.max(0,...PLANS.filter(p=>p[key]&&S.plans[p.id]).map(p=>p[key]));      // the best one you have, or 0
 const plansOnSale = ()=>PLANS.filter(p=>!S.plans[p.id]&&!(p.offline<planOf('offline'))).slice(0,PLANS_OPEN);
@@ -237,6 +239,8 @@ const pullUpRubbish = a=>a.skill.id==='fishing'&&Math.random()<rubbishChance()?p
 const soldAsExtra = a=>practises(a)&&planOf('extra')&&ITEMS[outOf(a)]?.sellPrice;       // the grocer's boy takes what does not fit
 const practises = a=>gathers(a)&&!a.skill.trains&&!!storeOf(outOf(a))&&!a.out.water;      // here you can always go on. A full store only gives a little xp
 const noRoom = a=>practises(a)&&storeFull(storeOf(outOf(a)));
+const practiceXp = ()=>planOf('extra')?FULL_XP:PRACTICE_XP;       // the part of the xp you still get with a full store
+const xpNow = a=>+(xpOf(a)*(noRoom(a)?practiceXp():1)).toFixed(1);
 const isFull = a=>{                       // what a recipe uses up from the same store makes room first
   if(practises(a)||a.skill.trains||orderFor(outOf(a)))return false;         // you can always fight or cast a spell, and leave behind what does not fit
   const s = storeOf(outOf(a));
@@ -274,7 +278,7 @@ function makeOnce(a,ev,learned=1){         // uses the ingredients and gives wha
   const skill = a.skill.id;
   const rubbish = pullUpRubbish(a), out = rubbish?rubbish.out:a.out;
   const full = noRoom(a);
-  if(full){learned *= planOf('extra')?FULL_XP:PRACTICE_XP; ev.practised++}
+  if(full){learned *= practiceXp(); ev.practised++}
   const times = !rubbish&&Math.random()*100<doubleChance(a)?2:1;
   const cost = ingredients(a), kept = Math.random()<saveChance(a);
   if(kept)ev.kept++;
@@ -314,7 +318,7 @@ function makeOnce(a,ev,learned=1){         // uses the ingredients and gives wha
 }
 // What happens when you just go on, in seconds from now: the next level, the store full, and when you have to stop. null = not on the way. It is a guess, because luck and guests are not in it
 function forecast(a){
-  const sec = duration(a), skill = a.skill.id, l = level(skill), out = outOf(a), s = storeOf(out), cost = ingredients(a), practice = planOf('extra')?FULL_XP:PRACTICE_XP;
+  const sec = duration(a), skill = a.skill.id, l = level(skill), out = outOf(a), s = storeOf(out), cost = ingredients(a), practice = practiceXp();
   const made = s?amountOf(a,out)*(1+doubleChance(a)/100)*(1+power('yield',skill))*(skill==='fishing'?1-rubbishChance():1):0;
   const used = s?Object.entries(cost).reduce((n,[k,q])=>n+(STORES[s].items.includes(k)?q:0),0)*(1-saveChance(a)):0;
   const counts = s&&!a.skill.trains&&!ITEMS[out]?.price&&!orderFor(out)&&made>used;          // guests buy drinks and dishes, so nobody knows when those are full

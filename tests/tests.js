@@ -1099,6 +1099,20 @@ test('No order for a robe the grocer sells for less than the order pays, but a c
   try{simulate(ACT.patchworkCloak.sec+.01)}finally{Math.random = real}
   same([o.item,o.have,S.items.patchworkCloak||0],['patchworkCloak',1,0],'For the order, not the rack');
 });
+test('Every place starts at floor 1 for the player, and the cave itself still counts on',()=>{
+  same([1,5,6,15,16,30,31,45].map(floorIn),[1,5,1,10,1,15,1,15],'Floors');
+  same([floorText(8),floorText(31)],['floor 3 of the goblin halls',"floor 1 of the dragon's deep"],'In words');
+  for(const id of ['oneMoreChair','intoTheDark'])check(Object.values(DUNGEONS).some(d=>d.to===QUESTS.find(q=>q.id===id).max),id+' is not about a last floor');
+});
+test('The xp on the card is what you really get, also with a full store',()=>{
+  const a = ACT.goldOre, got = (boy,full)=>{
+    everythingOpen(60); S.plans.boy = boy; if(full)S.items.coal = storeMax('forge');
+    const now = xpNow(a), before = S.xp.mining; let n = 0;
+    for(;n<400;n++){S.items.goldOre = 0; makeOnce(a,newEvents())}
+    near((S.xp.mining-before)/n,now,.3,`Boy ${boy}, full ${full}`); return now;
+  };
+  const all = got(false,false); same([got(true,false),got(false,true),got(true,true)],[all,+(all*PRACTICE_XP).toFixed(1),+(all*FULL_XP).toFixed(1)],'On the card');
+});
 test('A full rack stops you, just like the smith',()=>{
   const full = (id,stock,rack=50)=>{everythingOpen(20); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{swordFine:rack,...stock}); const a = beginAction(id); simulate(ACT[id].sec*3); return [!!a,S.active===id,storeUsed('weapons')]};
   same(full('patchworkCloak',{smallHide:30}),full('sword',{ironBar:30,firewood:30}),'The same as a sword');

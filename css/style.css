@@ -26,6 +26,7 @@ button:disabled{cursor:default}
 .bar.green>i{background:linear-gradient(90deg,#4b8f3f,#8fcf6f)}
 .hint{color:var(--soft);font-size:16px}
 .dbl{color:var(--gold)}
+.low{color:var(--red)}
 .warn{color:var(--red);font-size:16px}
 .title,.line{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .title span,.line span{color:var(--soft)}
