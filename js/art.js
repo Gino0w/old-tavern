@@ -45,9 +45,11 @@ const roomHtml = room=>'<div role="img" aria-label="Your taproom with the furnit
 
 /* ---------- WHAT YOU WEAR, AND THE PLACES ---------- */
 const WEAR_LOOKS = ['ironArmour','steelArmour','silversteelArmour','moonstoneArmour','linenRobe','silverRobe','warmRobe','moonstoneRobe'];       // img/wear.webp, 4 in a row
-const meFigure = ()=>{                     // you, in the armour or robe you are wearing
-  const i = WEAR_LOOKS.indexOf(S.wear.armour&&plainOf(S.wear.armour));
-  return i<0?'<img class="man" src="img/man.webp" alt="">':`<i class="man worn-look" style="background-position:${i%4*33.333}% ${i<4?0:100}%"></i>`;
+const HEAD_AT = [52.9,52.9,54.1,52.9,54.1,52.4,52.9,54.1];      // the middle of the head in every one of those pictures, in % from the left
+const meFigure = ()=>{                     // you, in the armour or robe you are wearing, with your helmet on
+  const i = WEAR_LOOKS.indexOf(S.wear.armour&&plainOf(S.wear.armour)), helmet = S.wear.helmet&&plainOf(S.wear.helmet);
+  const look = name=>i<0?`<img class="${name}" src="img/man.webp" alt="">`:`<i class="${name} worn-look" style="background-position:${i%4*33.333}% ${i<4?0:100}%"></i>`;
+  return helmet?`<span class="man helmed${i<0?' plain-man':''}"${i<0?'':` style="--head:${HEAD_AT[i]}%"`}>${look('under')}${painted(helmet)}</span>`:look('man');
 };
 const placePicture = (name,shade)=>`background-image:${shade},url(img/${name}.webp)`;
 
