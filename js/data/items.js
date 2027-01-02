@@ -46,6 +46,10 @@ const ITEMS = {
   trollCloak:     {name:'Troll cloak',icon:['cloak','#6f8a6a'],gearPrice:1050},
   shadowCloak:    {name:'Shadow cloak',icon:['cloak','#6a5a8a'],gearPrice:1800},
   dragonCloak:    {name:'Dragon cloak',icon:['cloak','#c5485e'],gearPrice:1900},
+  oakBow:         {name:'Oak bow',icon:['bow','#c79a62'],gearPrice:190},
+  chestnutBow:    {name:'Chestnut bow',icon:['bow','#a5603f'],gearPrice:980},
+  yewBow:         {name:'Yew bow',icon:['bow','#c5584a'],gearPrice:1840},
+  ancientBow:     {name:'Ancient bow',icon:['bow','#6f7a5a'],gearPrice:3130},
   ironHelmet:       {name:'Iron helmet',       icon:['helmet','#b9b3c4'],gearPrice:110},
   steelHelmet:      {name:'Steel helmet',      icon:['helmet','#8fa3bd'],gearPrice:360},
   silversteelHelmet:{name:'Silversteel helmet',icon:['helmet','#d5e6ef'],gearPrice:900},
@@ -98,6 +102,7 @@ const ITEMS = {
   sturgeonFeast:   {name:'Sturgeon feast',icon:['fishDish','#a9b8d4'],price:290}
 };
 // WEAR: what your character can wear, the weakest first. lvl = the level you need in that skill. gold:.05 = 5% more gold from an expedition
+// A bow is for combat too: a bit weaker than a sword, but with more luck in the cave. kind:'bow' = counts apart from the swords, so you keep your best sword and your best bow
 // A sword and armour are for combat, a staff and a robe for magic. They do not go together. A helmet goes with both. cost = what the grocer asks for it
 const SLOTS = {weapon:'Weapon',helmet:'Helmet',armour:'Armour or robe',cloak:'Cloak',jewel:'Jewel'};
 const PLAIN_WEAR = {
@@ -105,6 +110,10 @@ const PLAIN_WEAR = {
   steelSword:      {slot:'weapon',skill:'combat',lvl:20,power:5},
   silversteelSword:{slot:'weapon',skill:'combat',lvl:40,power:7},
   moonstoneBlade:  {slot:'weapon',skill:'combat',lvl:65,power:10},
+  oakBow:          {slot:'weapon',skill:'combat',kind:'bow',lvl:1, power:1,luck:.04},
+  chestnutBow:     {slot:'weapon',skill:'combat',kind:'bow',lvl:20,power:4,luck:.07},
+  yewBow:          {slot:'weapon',skill:'combat',kind:'bow',lvl:40,power:6,luck:.10},
+  ancientBow:      {slot:'weapon',skill:'combat',kind:'bow',lvl:65,power:9,luck:.14},
   oakStaff:        {slot:'weapon',skill:'magic',lvl:1, power:2},
   silverStaff:     {slot:'weapon',skill:'magic',lvl:20,power:5},
   yewStaff:        {slot:'weapon',skill:'magic',lvl:40,power:7},
@@ -145,7 +154,7 @@ const RARITY = {
   super:    {name:'Super rare',color:'#c79bff'},
   legendary:{name:'Legendary', color:'#ffb640'}
 };
-// LEGENDS: every kind but a cloak has one legend, with its own name and something extra that only works while you wear it
+// LEGENDS: every kind but a cloak and a bow has one legend, with its own name and something extra that only works while you wear it
 const LEGENDS = {
   sword:['Ratcleaver',{speed:{combat:.05}}], steelSword:['The Last Round',{caveGold:.1}], silversteelSword:['Wolfsbane',{partyPower:.05}], moonstoneBlade:['Moonrender',{partyPower:.1}],
   oakStaff:['Old Root',{speed:{magic:.05}}], silverStaff:['Whisperwood',{finds:.15}], yewStaff:['Stormcaller',{partyPower:.05}], moonstoneStaff:['Star of the Deep',{partyPower:.1}],
@@ -158,7 +167,7 @@ const WEAR = {};                          // with the better ones in it: sword, 
 for(const k in PLAIN_WEAR){
   const w = WEAR[k] = PLAIN_WEAR[k];
   for(const q in QUALITY){
-    if(q==='Legend'&&!LEGENDS[k])continue;                // there are no legendary cloaks
+    if(q==='Legend'&&!LEGENDS[k])continue;                // there are no legendary cloaks or bows
     const {name,rarity,power,health,gold,luck,price} = QUALITY[q], it = ITEMS[k], legend = q==='Legend'&&LEGENDS[k];
     WEAR[k+q] = {...w,...(w.power&&{power:w.power+power}),...(w.health&&{health:Math.round(w.health*(1+health))}),...(w.gold&&{gold:+(w.gold+gold).toFixed(2)}),...(w.luck&&{luck:+(w.luck+luck).toFixed(2)}),rarity,...(legend&&{gives:legend[1]}),...(w.cost&&{cost:0})};
     ITEMS[k+q] = {name:legend?legend[0]:name+' '+it.name.toLowerCase(),icon:it.icon,gearPrice:Math.round(it.gearPrice*price),of:k,quality:q};

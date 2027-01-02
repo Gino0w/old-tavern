@@ -103,17 +103,21 @@ const SKILLS = [
     {id:'stoneSkin',   name:'Stone skin',   lvl:45,sec:12,xp:170,in:{},out:{deepEssence:2}},
     {id:'storm',       name:'Storm',        lvl:60,sec:13,xp:215,in:{},out:{starEssence:1}},
     {id:'starfall',    name:'Starfall',     lvl:75,sec:14,xp:272,in:{},out:{starEssence:2}}]},
-  {id:'crafting', name:'Crafting', place:'tannery', actions:[       // cloaks and robes from what monsters leave behind
-    {id:'patchworkCloak',name:'Patchwork cloak',lvl:1, sec:10,xp:63, in:{smallHide:6},out:{patchworkCloak:1}},
-    {id:'linenRobe',     name:'Linen robe',     lvl:8, sec:12,xp:140,in:{spiderSilk:6},out:{linenRobe:1}},
-    {id:'silkCloak',     name:'Silk cloak',     lvl:15,sec:14,xp:210,in:{spiderSilk:8},out:{silkCloak:1}},
-    {id:'hideCloak',     name:'Hide cloak',     lvl:25,sec:14,xp:266,in:{thickHide:6},out:{hideCloak:1}},
-    {id:'silverRobe',    name:'Silver robe',    lvl:35,sec:16,xp:343,in:{spiderSilk:8,silverBar:2},out:{silverRobe:1}},
-    {id:'warmRobe',      name:'Warm robe',      lvl:48,sec:16,xp:367,in:{thickHide:8,spiderSilk:4},out:{warmRobe:1}},
-    {id:'trollCloak',    name:'Troll cloak',    lvl:55,sec:17,xp:413,in:{trollHide:6},out:{trollCloak:1}},
-    {id:'moonstoneRobe', name:'Moonstone robe', lvl:68,sec:18,xp:483,in:{shadowCloth:5,moonstone:2},out:{moonstoneRobe:1}},
-    {id:'shadowCloak',   name:'Shadow cloak',   lvl:72,sec:18,xp:497,in:{shadowCloth:5},out:{shadowCloak:1}},
-    {id:'dragonCloak',   name:'Dragon cloak',   lvl:80,sec:20,xp:574,in:{dragonHide:5},out:{dragonCloak:1}}]}
+  {id:'crafting', name:'Crafting', place:'tannery', actions:[       // cloaks, robes and bows, from what monsters leave behind and from logs
+    {id:'patchworkCloak',name:'Patchwork cloak',lvl:1, sec:10,xp:75, in:{smallHide:6},out:{patchworkCloak:1}},
+    {id:'linenRobe',     name:'Linen robe',     lvl:8, sec:12,xp:145,in:{spiderSilk:6},out:{linenRobe:1}},
+    {id:'silkCloak',     name:'Silk cloak',     lvl:15,sec:14,xp:275,in:{spiderSilk:8},out:{silkCloak:1}},
+    {id:'oakBow',        name:'Oak bow',        lvl:18,sec:14,xp:225,in:{oakLogs:4,spiderSilk:3},out:{oakBow:1}},
+    {id:'hideCloak',     name:'Hide cloak',     lvl:25,sec:14,xp:380,in:{thickHide:6},out:{hideCloak:1}},
+    {id:'silverRobe',    name:'Silver robe',    lvl:35,sec:16,xp:660,in:{spiderSilk:8,silverBar:2},out:{silverRobe:1}},
+    {id:'chestnutBow',   name:'Chestnut bow',   lvl:42,sec:16,xp:645,in:{chestnutLogs:5,spiderSilk:4,steelBar:1},out:{chestnutBow:1}},
+    {id:'warmRobe',      name:'Warm robe',      lvl:48,sec:16,xp:900,in:{thickHide:8,spiderSilk:4},out:{warmRobe:1}},
+    {id:'trollCloak',    name:'Troll cloak',    lvl:55,sec:17,xp:700,in:{trollHide:6},out:{trollCloak:1}},
+    {id:'yewBow',        name:'Yew bow',        lvl:58,sec:17,xp:960,in:{yewLogs:6,spiderSilk:5,silverBar:2},out:{yewBow:1}},
+    {id:'moonstoneRobe', name:'Moonstone robe', lvl:68,sec:18,xp:880,in:{shadowCloth:5,moonstone:2},out:{moonstoneRobe:1}},
+    {id:'shadowCloak',   name:'Shadow cloak',   lvl:72,sec:18,xp:795,in:{shadowCloth:5},out:{shadowCloak:1}},
+    {id:'ancientBow',    name:'Ancient bow',    lvl:78,sec:20,xp:1090,in:{ancientLogs:6,spiderSilk:6,moonstone:2},out:{ancientBow:1}},
+    {id:'dragonCloak',   name:'Dragon cloak',   lvl:80,sec:20,xp:955,in:{dragonHide:5},out:{dragonCloak:1}}]}
 ];
 // RUBBISH: what you sometimes pull out of the water instead of a fish. Less often with every fishing level.
 const RUBBISH_CHANCE = {start:.25,perLevel:.0025,min:.05};

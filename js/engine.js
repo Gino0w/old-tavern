@@ -184,10 +184,10 @@ const canWear = k=>!WEAR[k].skill||open(WEAR[k].skill)&&level(WEAR[k].skill)>=WE
 const myStyle = ()=>WEAR[S.wear.weapon]?.skill||WEAR[S.wear.armour]?.skill||(level('magic')>level('combat')?'magic':'combat');
 const weaponFor = skill=>WEAR[S.wear.weapon]?.skill===skill?WEAR[S.wear.weapon].power:0;
 const hasRobe = k=>S.items[k]>0||S.wear.armour===k;
-function keptForYou(k){                    // of every kind (a sword, a staff, armour) you never sell the best one, or the best one you can already wear
+function keptForYou(k){                    // of every kind (a sword, a bow, a staff, armour) you never sell the best one, or the best one you can already wear
   if(!open('combat')||!WEAR[k])return 0;
   if(rarityOf(k)==='legendary')return S.items[k]||0;            // a legend is never for sale
-  const {slot,skill} = WEAR[k], kind = WEAR_ORDER.filter(x=>WEAR[x].slot===slot&&WEAR[x].skill===skill), worn = kind.indexOf(S.wear[slot]);
+  const {slot,skill,kind:type} = WEAR[k], kind = WEAR_ORDER.filter(x=>WEAR[x].slot===slot&&WEAR[x].skill===skill&&WEAR[x].kind===type), worn = kind.indexOf(S.wear[slot]);
   const better = kind.filter((x,i)=>i>worn&&S.items[x]>0);
   return k===better.at(-1)||k===better.filter(canWear).at(-1)?1:0;
 }

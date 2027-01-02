@@ -110,13 +110,16 @@ to{opacity:0}}
 .sp.tools{background-image:url(../img/tools.webp);background-size:500% 200%}
 .sp.foraging{background-image:url(../img/foraging.webp);background-size:400% 200%}
 .sp.kitchen{background-image:url(../img/kitchen.webp);background-size:300% 200%}
+.sp.bows{background-image:url(../img/bows.webp);background-size:200% 200%}
 .sp.helmets{background-image:url(../img/helmets.webp);background-size:200% 200%}
 
 .worn-look{display:block;aspect-ratio:170/370;background:url(../img/wear.webp) 0 0/400% 200% no-repeat}
-.helmed{position:relative;aspect-ratio:170/370}
-.helmed .under{display:block;height:100%;clip-path:inset(11.5% 0 0)}       /* no hair sticking out from under the helmet */
-.helmed .sp{position:absolute;left:var(--head);top:-.3%;height:18.9%;width:auto;aspect-ratio:1;margin:0;transform:translateX(-50%) scaleX(-1)}       /* the helmets look left, you look right */
-.helmed.plain-man{--head:55%;aspect-ratio:146/520}
+.dressed{position:relative;isolation:isolate;aspect-ratio:170/370}
+.dressed .under{display:block;height:100%}
+.dressed .back{position:absolute;z-index:-1;left:50%;top:9%;height:60%;width:auto;aspect-ratio:1;margin:0;transform:translateX(-50%)}       /* your bow */
+.helmed .under{clip-path:inset(11.5% 0 0)}       /* no hair sticking out from under the helmet */
+.helmed .sp:not(.back){position:absolute;left:var(--head);top:-.3%;height:18.9%;width:auto;aspect-ratio:1;margin:0;transform:translateX(-50%) scaleX(-1)}       /* the helmets look left, you look right */
+.dressed.plain-man{--head:55%;aspect-ratio:146/520}
 .person{width:60px;height:102px;background:url(../img/people.webp) 0 0/600% 200% no-repeat}
 @keyframes step{from{transform:rotate(-1.6deg)}
 to{transform:translateY(-3px) rotate(1.6deg)}}

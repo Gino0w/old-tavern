@@ -655,13 +655,14 @@ test('You can buy every tool only once',()=>{
   }
   for(const g in TOOL_GROUPS)for(const k of TOOL_GROUPS[g])same(buyItem(k,1),null,`${k} when you have them all`);
 });
+const chainFor = skill=>function chain(k){  // seconds, and xp in this skill, for one of these with everything you need for it
+  if(k==='wood')k = 'firewood';
+  const a = k==='ironOre'?ACT.ironVein:makerOf(k), n = a.out[k]*(1+doubleChance(a)/100), need = Object.entries(a.in).map(([x,q])=>chain(x).map(v=>v*q));
+  return [duration(a)+need.reduce((t,x)=>t+x[0],0),(a.skill.id===skill?a.xp:0)+need.reduce((t,x)=>t+x[1],0)].map(v=>v/n);
+};
 test('Weapons and armour teach you more than jewels and loose bars, and better metal teaches more',()=>{
   everythingOpen(80); for(const g of ['axe','pickaxe'])giveTool(TOOL_GROUPS[g][0]); S.claimed = {}; forget();
-  const chain = k=>{                       // seconds and smithing xp for one of these, with everything you need for it
-    if(k==='wood')k = 'firewood';
-    const a = k==='ironOre'?ACT.ironVein:makerOf(k), n = a.out[k]*(1+doubleChance(a)/100), need = Object.entries(a.in).map(([x,q])=>chain(x).map(v=>v*q));
-    return [duration(a)+need.reduce((t,x)=>t+x[0],0),(a.skill.id==='smithing'?a.xp:0)+need.reduce((t,x)=>t+x[1],0)].map(v=>v/n);
-  };
+  const chain = chainFor('smithing');
   const rate = k=>{const [sec,xp] = chain(k); return xp/sec}, metals = [['ironHelmet','sword','ironArmour'],['steelHelmet','steelSword','steelArmour'],['silversteelHelmet','silversteelSword','silversteelArmour'],['moonstoneHelmet','moonstoneBlade','moonstoneArmour']];
   const least = metals.map(m=>Math.min(...m.map(rate))), most = metals.map(m=>Math.max(...m.map(rate)));
   for(let i=1;i<4;i++)check(least[i]>most[i-1],`Metal ${i+1} teaches less than the one before it`);
@@ -1032,12 +1033,12 @@ test('The chance of something better is what the design says',()=>{
   same(n.sword+n.swordFine+n.swordMaster,20000,'Swords'); near(n.swordFine,2400,.1,'Fine ones'); near(n.swordMaster,180,.3,'Masterworks');
 });
 test('A better one is stronger and worth more, but never beats the next metal',()=>{
-  for(const list of [['sword','steelSword','silversteelSword','moonstoneBlade'],['oakStaff','silverStaff','yewStaff','moonstoneStaff'],['ironArmour','steelArmour','silversteelArmour','moonstoneArmour'],['ironHelmet','steelHelmet','silversteelHelmet','moonstoneHelmet'],['silverRing','goldRing','amulet'],['patchworkCloak','silkCloak','hideCloak','trollCloak','shadowCloak','dragonCloak']])list.forEach((k,i)=>{
+  for(const list of [['sword','steelSword','silversteelSword','moonstoneBlade'],['oakStaff','silverStaff','yewStaff','moonstoneStaff'],['ironArmour','steelArmour','silversteelArmour','moonstoneArmour'],['ironHelmet','steelHelmet','silversteelHelmet','moonstoneHelmet'],['silverRing','goldRing','amulet'],['oakBow','chestnutBow','yewBow','ancientBow'],['patchworkCloak','silkCloak','hideCloak','trollCloak','shadowCloak','dragonCloak']])list.forEach((k,i)=>{
     const stat = ['power','health','gold','luck'].find(x=>WEAR[k][x]), v = x=>WEAR[x][stat], next = list[i+1];
     check(v(k)<v(k+'Fine')&&v(k+'Fine')<v(k+'Master')&&(!next||v(k+'Master')<=v(next)),`The ${stat} of ${k}`);
     check(!next||ITEMS[next].gearPrice>ITEMS[k].gearPrice,`${next} is worth less than ${k}`);
   });
-  for(const k in PLAIN_WEAR)for(const q in QUALITY){if(q==='Legend'&&PLAIN_WEAR[k].slot==='cloak')continue; const w = WEAR[k+q]; check(w&&ITEMS[k+q].gearPrice>0&&RARITY[w.rarity]&&wearText(k+q),`${k+q} is not complete`); check(!w.cost,`The grocer sells ${k+q}`)}
+  for(const k in PLAIN_WEAR)for(const q in QUALITY){if(q==='Legend'&&(PLAIN_WEAR[k].slot==='cloak'||PLAIN_WEAR[k].kind==='bow'))continue; const w = WEAR[k+q]; check(w&&ITEMS[k+q].gearPrice>0&&RARITY[w.rarity]&&wearText(k+q),`${k+q} is not complete`); check(!w.cost,`The grocer sells ${k+q}`)}
 });
 test('What you smith goes to the weapon rack, the plain ones to an order first',()=>{
   everythingOpen(99); S.xp.smithing = xpFor(12); Object.assign(S.orders[0],{item:'sword',n:3,have:0,who:0,wait:0}); Object.assign(S.items,{ironBar:4000,firewood:1000}); S.store.weapons = 8; S.store.forge = 8;
@@ -1093,7 +1094,7 @@ test('The smith never makes a legend, and you never sell one',()=>{
 });
 test('A legend gives something extra, only while you wear it',()=>{
   everythingOpen(99); S.items.amuletLegend = 1; const before = power('xp'); wearItem('amuletLegend'); near(power('xp')-before,LEGENDS.amulet[1].xp,.01,'Extra xp'); takeOff('jewel'); near(power('xp'),before,.001,'After taking it off');
-  same(Object.keys(LEGENDS).sort(),Object.keys(PLAIN_WEAR).filter(k=>PLAIN_WEAR[k].slot!=='cloak').sort(),'A legend for every kind');
+  same(Object.keys(LEGENDS).sort(),Object.keys(PLAIN_WEAR).filter(k=>PLAIN_WEAR[k].slot!=='cloak'&&PLAIN_WEAR[k].kind!=='bow').sort(),'A legend for every kind');
 });
 test('A cloak goes with a sword and a staff, needs no level and is saved',()=>{
   everythingOpen(99); for(const k of ['dragonCloak','sword','oakStaff'])S.items[k] = 1;
@@ -1219,7 +1220,7 @@ about('Crafting');
 test('Six small hides make a cloak, and it goes to the weapon rack',()=>{
   everythingOpen(1); S.items.smallHide = 6; same(beginAction('patchworkCloak')?.id,'patchworkCloak','Start'); simulate(60);
   const made = ['','Fine','Master'].reduce((n,q)=>n+(S.items['patchworkCloak'+q]||0),0);
-  same([made,S.items.smallHide,S.xp.crafting,storeUsed('weapons')],[1,0,63,1],'After one');
+  same([made,S.items.smallHide,S.xp.crafting,storeUsed('weapons')],[1,0,75,1],'After one');
 });
 test('Making something always pays more than selling the hides',()=>{
   for(const a of skillOf('crafting').actions){
@@ -1227,9 +1228,26 @@ test('Making something always pays more than selling the hides',()=>{
     check(ITEMS[outOf(a)].gearPrice>loose,`${a.name} pays less than its hides`);
   }
 });
-test('Crafting to level 60 takes about 4.6 hours of making, and to 99 about 91',()=>{
-  const hours = to=>{let h = 0; for(let l=1;l<to;l++)h += (xpFor(l+1)-xpFor(l))/Math.max(...skillOf('crafting').actions.filter(a=>a.lvl<=l).map(a=>a.xp/a.sec))/3600; return h};
-  near(hours(60),4.6,.1,'To 60'); near(hours(99),91,.1,'To 99');
+test('Better materials teach you more crafting, with the fights and the logs counted in, and 99 takes about 250 hours without any help from perks',()=>{
+  const list = skillOf('crafting').actions, chain = chainFor('crafting'), rate = a=>{const [sec,xp] = chain(outOf(a)); return xp/sec};
+  const at = l=>{everythingOpen(l); S.claimed = {}; for(const g of ['axe','pickaxe'])giveTool(TOOL_GROUPS[g].find(k=>(SHOP[k].lvl||0)<=l)); forget()};       // with the tools you have by then
+  const own = list.map(a=>{at(a.lvl); return rate(a)});
+  list.forEach((a,i)=>i&&check(a.lvl>list[i-1].lvl&&own[i]>own[i-1],`${a.name} is not better than ${list[i-1].name}`));
+  let h = 0; for(let l=1;l<99;l++){at(l); h += (xpFor(l+1)-xpFor(l))/Math.max(...list.filter(a=>a.lvl<=l).map(rate))/3600}
+  near(h,248,.05,'To 99');
+});
+test('A bow is a weapon for a fighter: one power less than the sword, but more luck in the cave',()=>{
+  for(const [bow,sword] of [['oakBow','sword'],['chestnutBow','steelSword'],['yewBow','silversteelSword'],['ancientBow','moonstoneBlade']])
+    same([WEAR[bow].power,WEAR[bow].lvl,WEAR[bow].skill,WEAR[bow].luck>0,WEAR[sword].luck],[WEAR[sword].power-1,WEAR[sword].lvl,'combat',true,undefined],bow);
+  everythingOpen(65); Object.assign(S.items,{ancientBow:1,moonstoneArmour:1,moonstoneRobe:1}); const fight = duration(ACT.goblins), luck = luckOf();
+  wearItem('moonstoneArmour'); wearItem('ancientBow'); same([S.wear.weapon,S.wear.armour,myStyle()],['ancientBow','moonstoneArmour','combat'],'With armour');
+  near(luckOf()-luck,.14,.001,'Luck'); check(duration(ACT.goblins)<fight,'You do not fight faster');
+  wearItem('moonstoneRobe'); same([S.wear.weapon,S.items.ancientBow],[null,1],'A robe takes it off'); wearItem('ancientBow'); same(restore(copy(S)).wear,copy(S.wear),'After loading');
+});
+test('You keep your best sword and your best bow, and never find a bow in the cave',()=>{
+  everythingOpen(99); Object.assign(S.items,{sword:1,steelSword:2,oakBow:2,yewBow:2}); sellAll();
+  same(['sword','steelSword','oakBow','yewBow'].map(k=>S.items[k]),[0,1,0,1],'What is left');
+  check(!GEAR_KINDS.flat().some(k=>WEAR[k].kind==='bow')&&!Object.keys(WEAR).some(k=>WEAR[k].kind==='bow'&&rarityOf(k)==='legendary'),'A bow in the cave');
 });
 test('A robe says which crafting level it needs, and you never earn gold by buying one to sell',()=>{
   same([sourceOf('warmRobe'),sourceOf('warmRobeFine')],[{skill:'crafting',lvl:48},{skill:'crafting',lvl:48}],'Level');
@@ -1270,7 +1288,7 @@ test('A full rack stops you, just like the smith',()=>{
   same([S.items.smallHide,S.xp.crafting],[30,xpFor(20)],'Your hides and xp stay');
   same(full('sword',{ironBar:30,firewood:30},49),[true,false,50],'A sword with room for one');
   same(full('patchworkCloak',{smallHide:30},49),[true,false,50],'A cloak with room for one');
-  same([S.items.smallHide,S.xp.crafting],[24,xpFor(20)+63],'Only the hides of that one are used');
+  same([S.items.smallHide,S.xp.crafting],[24,xpFor(20)+75],'Only the hides of that one are used');
 });
 test('Crafting opens at combat level 10, after everything else',()=>{
   everythingOpen(1); S.unlocked.crafting = false; same(nextUnlock(),'crafting','What is next'); refused(openNextPlace,'At combat level 1');
