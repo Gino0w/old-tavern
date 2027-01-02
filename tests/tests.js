@@ -815,13 +815,13 @@ test('You keep fighting and learning when the hide rack is full',()=>{
     same([S.active,S.items.smallHide,S.xp.combat],['caveRats',50,200],`With a full rack${boy?" and the grocer's boy":''}`);
   }
 });
-test('Combat to level 99 takes about 130 hours without bonuses',()=>{
+test('Combat to level 99 takes about 181 hours without bonuses',()=>{
   let hours = 0;
   for(let l=1;l<99;l++){
     const best = Math.max(...skillOf('combat').actions.filter(a=>a.lvl<=l).map(a=>a.xp/a.sec));
     hours += (xpFor(l+1)-xpFor(l))/best/3600;
   }
-  near(hours,130,.1,'Hours');
+  near(hours,181,.1,'Hours');
 });
 test('You only wear what you have and are good enough for',()=>{
   everythingOpen(1); refused(()=>wearItem('sword'),'A sword you do not have');
@@ -900,6 +900,15 @@ test('An old save can fight at the next moment, and loses nothing',()=>{
 const goldAnHour = a=>((a.gold||0)+Object.entries(a.out).reduce((n,[k,x])=>n+x*ITEMS[k].sellPrice,0))*3600/a.sec;
 test('A stronger monster or a harder spell always pays better than the one before',()=>{
   for(const id of ['combat','magic']){const list = skillOf(id).actions; list.forEach((a,i)=>i&&check(goldAnHour(a)>goldAnHour(list[i-1]),`${a.name} pays less than ${list[i-1].name}`))}
+});
+test('Combat and Magic take about 150 hours to 99, and a stronger monster or a harder spell always teaches more',()=>{
+  const gear = {combat:['sword','steelSword','silversteelSword','moonstoneBlade'],magic:['oakStaff','silverStaff','yewStaff','moonstoneStaff']};
+  for(const id in gear){
+    const list = ACTIONS.filter(a=>a.skill.id===id); let h = 0;
+    list.forEach((a,i)=>i&&check(a.xp/a.sec>list[i-1].xp/list[i-1].sec,`${a.name} teaches less than ${list[i-1].name}`));
+    for(let l=1;l<99;l++){everythingOpen(l); S.claimed = {}; forget(); S.wear.weapon = gear[id].filter(k=>WEAR[k].lvl<=l).at(-1); h += (xpFor(l+1)-xpFor(l))/Math.max(...list.filter(a=>a.lvl<=l).map(a=>xpOf(a)/duration(a)))/3600}
+    near(h,152,.03,id);
+  }
 });
 test('Combat and Magic pay about as much as chopping with a steel axe, without tools',()=>{
   for(const [id,tree] of [['caveTrolls','chestnut'],['stoneSkin','chestnut'],['dragonWhelps','ancientOak'],['starfall','ancientOak']]){
