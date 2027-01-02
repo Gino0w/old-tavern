@@ -6,20 +6,13 @@ const svg = art=>`<svg class="ic" viewBox="0 0 52 50" aria-hidden="true">${art}<
 const SHEET = {wide:12,names:('firewood birchLogs pineLogs oakLogs walnutLogs chestnutLogs yewLogs ancientLogs berries mushrooms herbs grapes apples truffles honey saffron roach perch trout eel pike salmon sturgeon oldBoot scrapIron coal ironOre ironBar silverOre goldOre moonstone steelBar silverBar goldBar sword silverRing steelSword goldRing amulet ironArmour steelArmour silversteelSword silversteelArmour moonstoneBlade moonstoneArmour oakStaff silverStaff yewStaff moonstoneStaff linenRobe silverRobe warmRobe moonstoneRobe faintEssence brightEssence deepEssence starEssence smallHide spiderSilk thickHide trollHide shadowCloth dragonHide water berryBeer strongBeer herbalBeer wine cider port mead goldenAle roastedMushrooms mushroomSoup herbSoup applePie truffleDish honeyCake saffronStew grilledPerch fishSoup smokedEel bakedPike honeySalmon sturgeonFeast beefStew kettle glass smallBucket bigBucket oldPan barrel axe pickaxe rod pan ironAxe ironPickaxe ironRod ironKettle ironBucket steelPan steelAxe steelPickaxe steelRod steelKettle caveRats giantSpiders caveTrolls dragonWhelps bats goblins wolves wraiths spark candlelight frost healingLight lightning stoneSkin storm starfall might vigour luck ui-home ui-character ui-stock ui-expedition ui-shop ui-quests ui-garden ui-collection ui-coin ui-chopping ui-foraging ui-fishing ui-mining ui-brewing ui-cooking ui-smithing ui-combat ui-magic ui-upgrades hero-drifter hero-miner hero-healer hero-thief hero-knight hero-champion find-oldCoin find-owlFeather find-clover find-fossil find-message find-horseshoe find-notebook find-spoon find-lute find-mapLeft find-mapRight find-lantern find-cat find-recipe find-crystal find-goldenHook find-hammer find-goldenTap find-pepperMill find-trollTooth find-dragonScale find-deepCrown ui-plan ui-unknown').split(' ')};
 SHEET.high = Math.ceil(SHEET.names.length/SHEET.wide);
 const SHEET_AT = Object.fromEntries(SHEET.names.map((n,i)=>[n,`${+(i%SHEET.wide/(SHEET.wide-1)*100).toFixed(3)}% ${+(Math.floor(i/SHEET.wide)/(SHEET.high-1)*100).toFixed(3)}%`]));
-const painted = (name,more='')=>`<i class="ic sp${more}" style="background-position:${SHEET_AT[name]}" aria-hidden="true"></i>`;
-const icon = k=>{                          // an item or a tool. A star in the corner shows the quality
-  const more = ITEMS[k]?.quality?' q-'+ITEMS[k].quality:'', [shape,color] = ITEMS[plainOf(k)]?.icon||[];
-  return shape==='cloak'?`<i class="ic sp drawn${more}" aria-hidden="true">${svg(cloakArt(color))}</i>`:painted(plainOf(k),more);
+const CRAFTED = ['patchworkCloak','silkCloak','hideCloak','trollCloak','shadowCloak','dragonCloak','ui-crafting'];       // img/crafting.webp, 4 in a row
+const painted = (name,more='')=>{
+  const i = CRAFTED.indexOf(name);
+  return `<i class="ic sp${i<0?'':' crafted'}${more}" style="background-position:${i<0?SHEET_AT[name]:`${i%4*33.333}% ${i<4?0:100}%`}" aria-hidden="true"></i>`;
 };
+const icon = k=>painted(plainOf(k),ITEMS[k]?.quality?' q-'+ITEMS[k].quality:'');       // an item or a tool. A star in the corner shows the quality
 const actionIcon = a=>SHEET_AT[a.id]&&(ACT[a.id].skill.trains||a.later)?painted(a.id):icon(outOf(a));
-
-/* ---------- CLOAKS ---------- */
-// Not painted yet, so drawn here: the cloth in the colour of the cloak, with folds, a hood and a gold clasp
-const cloakArt = color=>`<g stroke="#2a1810" stroke-width="2" stroke-linejoin="round"><path fill="${color}" d="M17 11C12 20 7 32 4 43q5 5 11 1q5 5 11 1q6 4 11-1q6 4 11-1C45 32 40 20 35 11Z"/>`
-  +`<path fill="${color}" d="M15 13C14 5 19 2 26 2s12 3 11 11q-4 6-11 5q-7 1-11-5Z"/></g>`
-  +'<path fill="#000" opacity=".5" d="M19 11q0-6 7-6t7 6q-3 4-7 4t-7-4Z"/><path fill="#000" opacity=".38" d="M26 20L19 43q3 2 7 1q4 2 7-1Z"/>'
-  +'<path fill="#000" opacity=".22" d="M34 17c5 9 9 18 11 25q-3 2-7 0c0-9-1-17-4-25Z"/><path fill="#fff3d6" opacity=".28" d="M18 17C14 25 10 34 7 42q3 2 6 0c0-9 2-17 5-25Z"/>'
-  +'<circle cx="26" cy="18" r="3.5" fill="#ffcf6b" stroke="#6b4210" stroke-width="1.500"/>';
 
 /* ---------- TREASURES ---------- */
 const findIcon = f=>{                      // rare loot of a monster is a medal: bronze, silver or gold
@@ -59,7 +52,6 @@ const slowPotArt = steam=>(steam?'<path fill="none" stroke="#f3e6d3" stroke-widt
   +'<path fill="none" stroke="#5b4257" stroke-width="4" d="M10 27q-8 0-6 8M42 27q8 0 6 8"/><path fill="#a14643" d="M8 22h36v14q0 11-12 11H20Q8 47 8 36z"/><path fill="#c5605a" d="M12 27h5v10q0 4 3 6-8-1-8-8z"/><path fill="#7a3034" d="M5 18h42v6H5z"/>';
 const MENU_ICON = {
   table:()=>painted('beefStew'),
-  crafting:()=>icon('hideCloak'),
   room:()=>pieceIcon('rockingChair')
 };
-for(const id of 'home character stock upgrades expedition shop quests garden collection chopping foraging fishing mining brewing cooking smithing combat magic'.split(' '))MENU_ICON[id] = ()=>painted('ui-'+id);
+for(const id of 'home character stock upgrades expedition shop quests garden collection chopping foraging fishing mining brewing cooking smithing crafting combat magic'.split(' '))MENU_ICON[id] = ()=>painted('ui-'+id);

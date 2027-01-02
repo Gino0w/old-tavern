@@ -104,9 +104,7 @@ to{opacity:0}}
 /* a dot: something is waiting for you there */
 .ready::before{content:"";position:absolute;right:6px;top:5px;width:11px;height:11px;border-radius:50%;background:#7fd066;border:2px solid #1b0f09;z-index:1}
 .locked .ic{filter:grayscale(1);opacity:.6}
-/* a picture drawn in code, in the same frame as a painted one, so it gets the same star */
-.sp.drawn{background:none}
-.drawn>.ic{width:100%;height:100%;margin:0;filter:none;opacity:1}
+.sp.crafted{background-image:url(../img/crafting.webp);background-size:400% 200%}      /* the cloaks and the menu picture of Crafting, see CRAFTED in js/art.js */
 
 .worn-look{display:block;aspect-ratio:170/370;background:url(../img/wear.webp) 0 0/400% 200% no-repeat}
 .person{width:60px;height:102px;background:url(../img/people.webp) 0 0/600% 200% no-repeat}
@@ -488,7 +486,6 @@ body[data-part=skills] .panel{padding-top:0}
 .calm .head[style*=url]::after{content:"";position:absolute;inset:auto 0 0;height:44px;background:linear-gradient(#18110e00,#18110e);pointer-events:none}
 .calm .head{position:relative}
 .calm .head>*{position:relative;z-index:1}
-.calm .head.bare{margin:0 -14px;min-height:120px;padding:17px 16px 16px;align-content:center;background:radial-gradient(circle at 92% 20%,#c98f5f3d,#c98f5f00 60%),linear-gradient(#33231a,#18110e)}
 .calm #xpB{background:#e0a04a}
 .calm .chips{gap:0;border-block:1px solid var(--line)}
 .calm .chips button{padding:8px 22px 8px 2px;background:none;border:0;border-radius:0}
@@ -578,7 +575,6 @@ body[data-part=skills] .panel{padding-top:0}
 .calm .panel .act.on:not(.rec){margin-inline:0}
 .menu{background:#1d1511;border-right:1px solid #3a2a20}
 .calm .head[style*=url]{margin:0 -22px;padding:22px 24px 20px!important;min-height:148px!important}
-.calm .head.bare{margin:0 -22px;padding:22px 24px 20px;min-height:148px}
 }
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

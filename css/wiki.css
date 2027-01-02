@@ -37,8 +37,7 @@ td:first-child{font-weight:700}
 .sp{background:url(../img/items.webp?v=174) 0 0/1200% 1500% no-repeat}
 
 .piece{background:url(../img/furniture.webp) 0 0/500% 300% no-repeat}
-.sp.drawn{background:none}
-.drawn>.ic{width:100%;height:100%}
+.sp.crafted{background-image:url(../img/crafting.webp);background-size:400% 200%}
 .sp[class*=" q-"]::after{content:"★";position:absolute;right:-5%;top:-12%;font-size:17px;line-height:1;color:#dfe9f2;-webkit-text-stroke:4px #20140d;paint-order:stroke}
 .sp.q-Master::after{color:#ffc23d}
 .sp.q-Legend::after{color:#ff9d2e}

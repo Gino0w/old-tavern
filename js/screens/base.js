@@ -293,7 +293,6 @@ function showIntro(){
 }
 
 /* ---------- EVERYTHING TOGETHER ---------- */
-const NO_PICTURE = ['crafting'];           // skills without img/skill-<id>.webp
 function buildList(){                      // the rows of the screen you just opened; render fills in the numbers
   $('stores').innerHTML = (TAB_STORES[tab]||[]).map(storeCard).join('')+(tab==='brewing'?hearthCard:'');
   openFold = '';
@@ -301,9 +300,8 @@ function buildList(){                      // the rows of the screen you just op
   $('list').className = special?'':'cards';
   $('list').innerHTML = special?special():inOrder(skillOf(tab).actions.map(a=>ACT[a.id])).map(actionRow).join('');
   $('pageI').innerHTML = MENU_ICON[tab]();
-  const band = isSkill(tab)&&open(tab), painting = band&&!NO_PICTURE.includes(tab);
+  const painting = isSkill(tab)&&open(tab);
   $('head').style.cssText = painting?placePicture('skill-'+tab,'linear-gradient(90deg,#140b07 var(--dark-to,4%),#140b0700 var(--clear-from,60%))'):'';
-  $('head').classList.toggle('bare',band&&!painting);       // no painting yet: a warm band with the drawing instead
   $('head').style.setProperty('--c',TAB_COLORS[tab]||'var(--gold)');
 }
 function render(){
