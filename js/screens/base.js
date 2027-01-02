@@ -88,13 +88,13 @@ function showMenu(){
   all('#nav button').forEach(b=>{
     const id = b.dataset.nav;
     b.hidden = id==='shop'&&!inMenu('shop');
+    b.classList.toggle('ready',id==='home'&&['quests','garden'].some(x=>inMenu(x)&&isReady(x)));          // the Tavern screen tells you what it is
     if(id===tab||id==='skills'&&isSkill(tab))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   });
   const now = MENU_ICON[S.active?ACT[S.active].skill.id:lastSkill]();
   setHtml($('navSkill'),now);
 }
 let lastSkill = 'chopping';                // the skill you looked at last
-const skillToOpen = ()=>S.active?ACT[S.active].skill.id:lastSkill;       // the one you are busy with, or the one you looked at last
 
 /* ---------- THINGS THAT ARE DRAWN ONCE ---------- */
 $('tabs').innerHTML = MENU.map(([title,ids])=>`<section>${title?`<h2>${title}</h2>`:''}${ids.map(menuButton).join('')}</section>`).join('');

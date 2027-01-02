@@ -199,10 +199,12 @@ $('tabs').onclick = e=>{
   const b = e.target.closest('button');
   if(b)openTab(b.dataset.t);
 };
-$('nav').onclick = e=>{                    // Skills again while you look at a skill: the menu, to choose another one
+$('nav').onclick = e=>{                    // Skills: the menu, to choose one. The picture at the top takes you to what you are doing
   const id = e.target.closest('button')?.dataset.nav;
-  if(id==='skills'&&isSkill(tab))showMenuPanel(!menuIsOpen());
-  else if(id)openTab(id==='skills'?skillToOpen():id);
+  if(id==='skills'){
+    showMenuPanel(!menuIsOpen());
+    if(!isSkill(tab))$('tabs').scrollTop = 0;      // the skills are at the top of the list
+  }else if(id)openTab(id);
 };
 $('burger').onclick = ()=>showMenuPanel(!menuIsOpen());
 $('shade').onclick = closeDrawer;
