@@ -139,7 +139,7 @@ function restore(d){                       // turns any save into a valid one
   });
   if(Array.isArray(d.orders))s.orders = s.orders.map((o,i)=>{
     const x = d.orders[i], it = Object.hasOwn(ITEMS,x?.item)&&ITEMS[x.item], n = Math.min(whole(x?.n),50);
-    return it&&(it.price||it.adventurerPrice)&&n?{item:x.item,n,have:Math.min(whole(x.have),n),who:whole(x.who)%VILLAGERS.length,wait:0}:{...o,wait:Math.min(num(x?.wait),ORDER_WAIT)};
+    return it&&(it.price||it.adventurerPrice)&&makerOf(x.item)&&n?{item:x.item,n,have:Math.min(whole(x.have),n),who:whole(x.who)%VILLAGERS.length,wait:0}:{...o,wait:Math.min(num(x?.wait),ORDER_WAIT)};
   });
 
   // stars, treasures, plans and your own table
@@ -245,7 +245,20 @@ function save(){                           // true when it worked
   catch{saveProblem = 'failed'}
   return !saveProblem;
 }
-function load(){try{return JSON.parse(localStorage.getItem(SAVE_KEY))}catch{return null}}
+let brokenSave = false;                    // there was a save, but nobody can read it
+function load(){                           // a save that is damaged is put aside, so the new game does not wipe it out
+  let text = null;
+  try{
+    text = localStorage.getItem(SAVE_KEY);
+    const d = JSON.parse(text);
+    if(!text||d&&typeof d==='object')return d;
+  }catch{}
+  if(text){
+    brokenSave = true;
+    try{localStorage.setItem(SAVE_KEY+'-broken',text)}catch{}
+  }
+  return null;
+}
 try{localStorage.removeItem('oude-taverne-v1')}catch{}        // drop the save of the old Dutch version
 
 /* ---------- SAVE CODE ---------- */

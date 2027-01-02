@@ -93,7 +93,7 @@ function showPerks(){                      // what this skill gives to the other
 }
 function storeNote(s,used){                // the small line in the card of a store
   if(s==='rack')return '';
-  if(s==='hides'||s==='essence')return used<storeMax(s)||planOf('extra')?'':`Full. You leave ${s} behind, but you still learn.`;
+  if(s==='hides'||s==='essence')return used<storeMax(s)?'':`Full. You leave ${s} behind, but you still learn.`;
   if(s==='weapons')return used<storeMax(s)?'':'Full. Adventurers buy from it, or sell the spare ones in the shop.';
   if(s==='cellar'||s==='kitchen')return used>=storeMax(s)?STORES[s].items.some(k=>S.keep[k]&&S.items[k])?'Full. Guests do not buy what you keep, so make it bigger or stop keeping something.':'Full. Use or sell something, or make it bigger.':tab==='stock'?'Tap Keep and guests no longer buy it. You and your party can still use it.':'';
   if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?"Full. The grocer's boy buys what you gather extra.":'Full. You keep practising for a little xp. Use or sell something, or make it bigger.';

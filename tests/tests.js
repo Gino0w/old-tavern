@@ -816,6 +816,30 @@ test('What you keep still goes to an order first',()=>{
   everythingOpen(1); S.guest = 1e9; Object.assign(S.orders[0],{item:'berryBeer',n:1,have:0,who:0,wait:0}); S.items = {water:5,berries:9,firewood:4}; keepItem('berryBeer');
   doing('berryBeer'); simulate(13); same([S.orders[0].have,S.items.berryBeer],[1,1],'For the order, and kept');
 });
+test('A plain robe from the cave does not stay on the rack forever',()=>{
+  everythingOpen(60); S.items = {linenRobe:5,silverRobe:1};
+  sellSpare(); same([S.items.linenRobe,S.items.silverRobe],[0,1],'Only your best one stays');
+  S.items = {linenRobe:3,silverRobe:1}; S.adventurerIn = 1; S.guest = 1e9; const gold = S.gold; simulate(2);
+  same([S.items.linenRobe,S.gold-gold],[2,15],'An adventurer buys one');
+});
+test('You also recover while you are away',()=>{
+  everythingOpen(1); S.items = {}; S.place = 'tunnels'; S.retreat = 0; S.party = [{kind:'me'}]; S.along = true; startRun(); S.run.health = 1;
+  const ev = simulate(placeSec('tunnels')+100);
+  same([ev.run.lost,Math.round(S.wound)],[true,Math.round(woundTime('tunnels')-100)],'100 seconds after you lost'); simulate(4*3600); same(S.wound,0,'Much later');
+});
+test('Remembering sums while time passes changes nothing',()=>{
+  const real = Math.random, run = pass=>{
+    let x = 7; Math.random = ()=>(x = (x*16807)%2147483647)/2147483647;
+    everythingOpen(30); S.party = [{kind:'me'}]; S.items = {cider:9,applePie:9,water:50,berries:50,firewood:50,mushrooms:50}; S.treat = {drink:'cider',dish:'applePie'};
+    startRun(); beginAction('firewood'); for(let i=0;i<6;i++)pass(3600); S.savedAt = 0;
+    return JSON.stringify(S);
+  };
+  try{check(run(simulate)===run(passTime),'The game is different')}finally{Math.random = real}
+  same(known,null,'Nothing stays remembered');
+});
+test('An order for something nobody can make is dropped',()=>{
+  const d = newGame(); d.orders[0] = {item:'swordFine',n:3,have:3,who:0,wait:0}; same(restore(d).orders[0].item,null,'The order');
+});
 test('An expedition with nonsense in it is put right',()=>{
   const s = restore({v:2,pack:{drink:'applePie',dish:'__proto__'},run:{party:['knight'],floor:3,rest:1e9,health:9,loot:{gold:5,moonstone:'x',ghost:3},pack:{drink:7,dish:'applePie'},met:[{id:'ghost'},{id:'ore',floor:3,ok:1},4,null]}});
   same([s.pack,s.run.rest,s.run.loot,s.run.pack,s.run.met],[{},placeSec('tunnels'),{gold:5,moonstone:0},{dish:'applePie'},[{id:'ore',floor:3,ok:false}]],'After loading');

@@ -19,11 +19,11 @@ const heroRow = ([k,h])=>`<div class="rec" data-hero="${k}">${heroIcon(k)}<div><
 const expeditionList = ()=>'<div class="slot" id="crew"></div><h2>Waiting at the bar</h2><p class="hint">Adventurers come for their favourite drink. Just sell it: every few drinks one of them stays.</p>'+Object.entries(HEROES).map(heroRow).join('');
 
 function runHtml(r){                       // while a party is in the cave
-  const max = runStat('health'), withMe = goesAlong(r.party);
+  const max = runStat('health'), health = Math.min(r.health,max), withMe = goesAlong(r.party);
   const d = DUNGEONS[r.place], left = r.rest+(d.to-r.floor)*placeSec(r.place);
   return `<h2>${d.name}</h2><p><b>Floor ${r.floor} of ${d.to}: ${monsterOn(r.floor).toLowerCase()}</b></p>`
     +`<div class="crew${r.party.length>3?' four':''}">${r.party.map(member).map(m=>`<div>${personIcon(m)}${m.name}</div>`).join('')}</div>`
-    +`<p>Health ${fmt(r.health)} of ${max}</p><div class="bar"><i style="width:${r.health/max*100}%;background:#7fae62"></i></div>`
+    +`<p>Health ${fmt(health)} of ${max}</p><div class="bar"><i style="width:${health/max*100}%;background:#7fae62"></i></div>`
     +`<p>Home in about ${timeText(Math.max(1,Math.ceil(left/60)))}, if everybody stays on their feet</p>`+'<div class="bar"><i id="floorB"></i></div>'
     +`<p>You paid ${fmt(r.paid)} gold. Found so far: ${lootText(r.loot)}. ${packNames(r.pack)?`They had ${packNames(r.pack)} with them. `:''}<b>Nothing is yours until you are home.</b> Does everybody fall, then the bag is gone.</p>${retreatHtml(r.retreat)}`+gearHtml(r.loot)
     +(withMe?`<p>Legend trail: ${trailPct(S.trail)}${trailFull()&&!hasLegend(r.loot)?'. <b>The chest at the end holds a legend.</b>':''}</p>`:'')+metHtml(r.met)+`<button class="plain" data-callback>${withMe?'Go home now':'Call them back'}</button>`+packHtml(S.party,true);

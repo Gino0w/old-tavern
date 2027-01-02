@@ -55,7 +55,15 @@ const questDone = q=>q.progress()>=q.max;
 const skillsAt = l=>SKILLS.filter(s=>level(s.id)>=l).length;
 
 /* ---------- POWER: everything that makes you better ---------- */
-function power(kind,skill){                // sum of your quests, perks, treasures, treats, plans and furniture
+let known = null;                          // while time passes, every sum is remembered until something changes. That makes a long time away much quicker
+const forget = ()=>known?.clear();
+function power(kind,skill){
+  if(!known)return sumPower(kind,skill);
+  const key = kind+' '+(skill||'');
+  if(!known.has(key))known.set(key,sumPower(kind,skill));
+  return known.get(key);
+}
+function sumPower(kind,skill){             // sum of your quests, perks, treasures, treats, plans and furniture
   let n = 0;
   const add = p=>{const v = p[kind]; if(v)n += skill?(v[skill]||0)+(v.all||0):v};
   for(const q of QUESTS)if(S.claimed[q.id])add(q.power);
@@ -102,7 +110,7 @@ function powerText(p){
   return t&&t[0].toUpperCase()+t.slice(1);
 }
 const planText = p=>[powerText(p.power),p.extra&&`When a store is full, he buys what you gather for ${pct(p.extra)} of the price, and you get ${pct(FULL_XP)} of the xp instead of ${pct(PRACTICE_XP)}`,p.keep&&`Guests leave ${p.keep} of your own drink and dish for you instead of ${TREAT_KEEP}, enough for ${p.keep*TREAT_SEC/3600} hours`,
-  p.waiting&&`${p.waiting} of each kind of adventurer can wait at the bar`,p.offline&&`Your tavern keeps going for ${p.offline} hours while you are away instead of ${MAX_OFFLINE/3600}`].filter(Boolean).join('. ');
+  p.waiting&&`${p.waiting} of each kind of adventurer can wait at the bar`,p.offline&&`Your tavern keeps going for ${p.offline} hours while you are away`].filter(Boolean).join('. ');
 const rewardText = q=>q.reward||powerText(q.power);
 const whereText = w=>w.floor?`In the cave, on floor ${w.floor} or deeper`:w.guest?'Something a guest may leave behind'   // where you can find a treasure
   :MONSTER_LOOT[w.action]?`From ${ACT[w.action].name.toLowerCase()}`:w.action?`While you ${ACT[w.action].name.toLowerCase()}`:`${skillOf(w.skill).name}${w.lvl>1?`, with anything from level ${w.lvl} up`:', with anything you do there'}`;
@@ -183,7 +191,8 @@ function take(k,n,skill){
   if(k==='wood')burn(n,skill);
   else S.items[k] = Math.max(0,(S.items[k]||0)-n);
 }
-const storeOf = k=>Object.keys(STORES).find(s=>STORES[s].items.includes(k));      // undefined for tools
+const STORE_OF = Object.fromEntries(Object.entries(STORES).flatMap(([s,x])=>x.items.map(k=>[k,s])));
+const storeOf = k=>STORE_OF[k];            // undefined for tools
 const sizesOf = s=>STORES[s].sizes||STORE_SIZE;
 const storeMax = s=>sizesOf(s)[S.store[s]].max;
 const nextSize = s=>sizesOf(s)[S.store[s]+1];                // undefined when it can not grow any more
@@ -248,6 +257,7 @@ function gainXp(skill,n,ev){               // every bit of xp comes in here, so 
   S.xp[skill] = (S.xp[skill]||0)+Math.round(n);
   const after = level(skill);
   if(after>before){
+    forget();
     ev.levels[skill] = after;
     for(const p of PERKS[skill])if(before<p[0]&&after>=p[0])ev.perks.push([skill,p]);
   }
@@ -341,6 +351,7 @@ function look(here,amount,ev){             // amount = how much work it was: sec
     S.luck[f] = (S.luck[f]||0)+amount*(1+power('finds'));
     if(Math.random()>=amount*(1+power('finds'))/FINDS[f].after&&S.luck[f]<FINDS[f].after*FIND_SURE)continue;
     S.finds[f] = true;
+    forget();
     delete S.luck[f];
     ev.finds.push(f);
   }
@@ -431,6 +442,7 @@ function takeTreats(ev){                   // the next one, when the last one is
     if(S.treatLeft[t]>0||!S.items[k])continue;
     S.items[k]--;
     S.treatLeft[t] = TREAT_SEC;
+    forget();
     S.stats.treats++;
     ev.treats++;
   }
@@ -447,10 +459,11 @@ function sellOne(k,ev){
   ev.gold += p;
   ev.lastSold = k;
 }
+const FOR_GUESTS = Object.keys(ITEMS).filter(k=>ITEMS[k].price);
 const cleanGlasses = ()=>S.glasses-S.glassesInUse.length-S.dirty;
 function guest(ev){                        // picks something at random; a drink needs a clean glass
   const cleanGlass = cleanGlasses()>0;
-  const choices = Object.keys(ITEMS).filter(k=>ITEMS[k].price&&S.items[k]>treatStock(k)&&(!ITEMS[k].glass||cleanGlass));
+  const choices = FOR_GUESTS.filter(k=>S.items[k]>0&&S.items[k]>treatStock(k)&&(!ITEMS[k].glass||cleanGlass));
   if(!choices.length)return;
   const k = choices[Math.floor(Math.random()*choices.length)];
   if(ITEMS[k].glass)S.glassesInUse.push(DRINK_SEC);
@@ -472,7 +485,7 @@ function adventurerStays(drink,ev){         // whoever bought this drink may be 
 }
 const WEAPONS = Object.keys(ITEMS).filter(k=>ITEMS[k].adventurerPrice).sort((a,b)=>ITEMS[b].adventurerPrice-ITEMS[a].adventurerPrice);
 function adventurer(ev){                   // buys the best thing the smith has made
-  const k = WEAPONS.find(k=>S.items[k]>keptForYou(k));
+  const k = WEAPONS.find(k=>S.items[k]>0&&S.items[k]>keptForYou(k));
   if(k)sellOne(k,ev);
 }
 const buyerTime = ()=>buyerSec(characterLevel());
@@ -880,9 +893,12 @@ const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,
 // Jumps from one event to the next, so it works for 0.1 seconds and for 12 hours offline.
 // Returns everything that happened.
 function simulate(sec){
+  known = new Map();
+  try{return passTime(sec)}finally{known = null}
+}
+function passTime(sec){
   const ev = newEvents();
   growGarden(sec,ev);
-  S.wound = Math.max(0,S.wound-sec);
   waitForOrders(sec);
   while(sec>1e-9){
     takeTreats(ev);
@@ -891,10 +907,15 @@ function simulate(sec){
     sec -= step;
     S.guest -= step;
     S.adventurerIn -= step;
+    S.wound = Math.max(0,S.wound-step);
     if(S.active)S.rest -= step;
     if(S.run)S.run.rest -= step;
     if(pot)S.pot.rest = Math.max(0,S.pot.rest-step);
-    for(const t in S.treatLeft)S.treatLeft[t] = S.treatLeft[t]-step>1e-9?S.treatLeft[t]-step:0;
+    for(const t in S.treatLeft){
+      const left = S.treatLeft[t]-step;
+      if(S.treatLeft[t]>0&&left<=1e-9)forget();             // it stops working
+      S.treatLeft[t] = left>1e-9?left:0;
+    }
     if(S.glassesInUse.length)returnGlasses(step,ev);
     if(S.active&&S.rest<=1e-9)finishAction(ACT[S.active],ev);
     if(pot&&S.pot.rest<=1e-9&&potCooks())finishPot(ev);

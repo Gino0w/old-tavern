@@ -136,6 +136,7 @@ const LEGENDS = {
 const WEAR = {};                          // with the better ones in it: sword, swordFine, swordMaster, steelSword and so on. of = the plain one
 for(const k in PLAIN_WEAR){
   const w = WEAR[k] = PLAIN_WEAR[k];
+  if(w.cost)ITEMS[k].adventurerPrice = w.cost/10;      // a robe from the cave has to go somewhere too
   for(const q in QUALITY){
     const {name,rarity,power,health,gold,price} = QUALITY[q], it = ITEMS[k], legend = q==='Legend'&&LEGENDS[k];
     WEAR[k+q] = {...w,...(w.power&&{power:w.power+power}),...(w.health&&{health:Math.round(w.health*(1+health))}),...(w.gold&&{gold:+(w.gold+gold).toFixed(2)}),rarity,...(legend&&{gives:legend[1]}),...(w.cost&&{cost:0,found:true})};

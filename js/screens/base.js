@@ -133,7 +133,7 @@ function goalText(){
     :'Next goal: sell berry beer. Adventurers like it, and one of them will stay for your expedition.';
   if(open('combat')&&!fightsWon()&&S.active!=='caveRats')return 'You can fight monsters yourself now. Pick one under Combat.';
   if(open('magic')&&!spellsCast()&&S.active!=='spark')return 'You can read the old book now. Try your first spell under Magic.';
-  if(!S.barrel&&level('brewing')>=12)return `Next goal: an old barrel for ${barrel.price} gold, to make wine.`;
+  if(!S.barrel&&level('brewing')>=12)return `Next goal: buy an old barrel in the shop for ${barrel.price} gold, so you can make wine.`;
   const plan = plansOpen()&&plansOnSale()[0];
   if(plan&&S.gold>=plan.cost)return `You have enough gold for a big plan: ${lowerFirst(plan.name)}. Look in the shop, under Big plans.`;
   const hero = nextHero();
@@ -145,6 +145,7 @@ function goalText(){
 
 function goalTab(t){                       // the screen where you can work on the goal
   if(/Quests/.test(t))return 'quests';
+  if(/in the shop/.test(t)&&open('shop'))return 'shop';
   if(/under Brewing|fetch water|Fetch water/.test(t))return 'brewing';
   const skill = SKILLS.find(s=>new RegExp(`\\b(in|under) ${s.name}\\b`,'i').test(t));
   if(skill&&open(skill.id))return skill.id;
@@ -213,7 +214,7 @@ function handleEvents(ev){                 // tell what just happened
   for(const k of ev.gear){
     const r = rarityOf(k), t = `${RARITY[r].name} find: ${ITEMS[k].name}`;
     log(t+'.');
-    if(r==='legendary')news(ITEMS[k].name,`A legendary ${ITEMS[plainOf(k)].name.toLowerCase()}! ${ev.run&&!ev.run.lost?'You brought it home, and it is yours.':'It is in the bag now, but it is only yours when you get home.'} ${wearText(k)}.`,icon(k));
+    if(r==='legendary')news(ITEMS[k].name,`A legendary ${ITEMS[plainOf(k)].name.toLowerCase()}! ${!ev.run?'It is in the bag now, but it is only yours when you get home.':ev.run.lost?'But nobody made it home, so it is still down there.':'You brought it home, and it is yours.'} ${wearText(k)}.`,icon(k));
     else if(r!=='basic')toast(t);
   }
   if(ev.rubbish)log(ev.rubbish.text);
