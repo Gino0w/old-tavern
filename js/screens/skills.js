@@ -70,8 +70,9 @@ function actionText(a,locked){             // the most important things first. T
   if(a.gold)facts.push(`<span class="dbl">${a.gold} gold</span>`);
   else if(n>1)facts.unshift(n+'×');
   if(price)facts.push(`<span class="dbl">${price} gold</span>`);
-  if(chance)facts.push(`${chance}% double`);
-  const rows = [facts.join(' · ')];
+  const rows = [facts.join(' · ')], keep = !locked&&getsStars(a)&&saveChance(a);
+  const extras = [keep&&`${pct(keep)} keep ingredients`,chance&&`${chance}% double`].filter(Boolean);
+  if(extras.length)rows.push(`<span class="dbl">${extras.join(' · ')}</span>`);
   if(needs)rows.push(`<span class="needs">${needs}</span>`);
   if(openRows.has(a.id))rows.push(...moreText(a,locked));
   return rows.map(r=>`<span>${r}</span>`).join('');
@@ -83,7 +84,6 @@ function moreText(a,locked){
   if(!locked){
     if(a.skill.id==='fishing')rows.push(`${pct(rubbishChance())} chance of rubbish instead`);
     if(extra&&gathers(a)&&!a.out.water)rows.push(`${pct(extra)} more every time`);
-    if(saveChance(a)&&getsStars(a))rows.push(`${pct(saveChance(a))} chance to keep your ingredients`);
     if(WEAR[out])rows.push(`${chanceText(qualityChance(a,'Fine'))} chance of a fine one, ${chanceText(qualityChance(a,'Master'))} of a masterwork`);
     if(MONSTER_LOOT[a.id])rows.push(lootLine(a.id));
   }
@@ -149,7 +149,7 @@ function storeNote(s,used){                // the small line in the card of a st
 function showStores(){                     // on the screen of a skill, and in the stock
   all('[data-store]').forEach(card=>{
     const s = card.dataset.store, used = storeUsed(s), max = storeMax(s), next = nextSize(s), b = card.querySelector('button'), p = card.querySelector('p');
-    setText(card.querySelector('span'),`${fmt(used)} of ${fmt(max)}${next?'':' · biggest size'}`);
+    setText(card.querySelector('span'),`${fmt(used)} of ${fmt(max)}${next?'':' · fully upgraded'}`);
     card.querySelector('i').style.width = percent(used,max);
     card.classList.toggle('full',used>=max);
     setText(p,storeNote(s,used));
@@ -164,7 +164,7 @@ function showHearth(){                     // on the brewing screen and under Up
   if(!$('hearth'))return;
   const cost = HEARTH_COST[S.hearth-1];
   $('hearth').hidden = !open('brewing');
-  setText($('hearthText'),`${S.hearth} ${S.hearth>1?'drinks':'drink'} per brew${cost?'':' · biggest size'}`);
+  setText($('hearthText'),`${S.hearth} ${S.hearth>1?'drinks':'drink'} per brew${cost?'':' · fully upgraded'}`);
   $('hearthBtn').hidden = !cost;
   setHtml($('hearthBtn'),`${S.hearth+1} per brew<small>${fmt(cost||0)} gold</small>`);
   $('hearthBtn').disabled = !cost||S.gold<cost;
