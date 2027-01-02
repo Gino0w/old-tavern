@@ -5,15 +5,15 @@
 <!-- What this page may load: only its own files. Anything else is blocked by the browser, so code that sneaks in cannot run or send anything away -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>The old tavern</title>
+<title>Ember &amp; Ale Idle</title>
 <meta name="claude:search" content="An idle game in the style of Melvor Idle. You chop wood, forage, fish, mine, brew beer, cook, smith and craft, and guests buy it in an old village tavern. You level your own adventurer, go on expeditions of ten minutes to eight hours and find basic, rare, super rare and legendary gear. Places unlock step by step and progress continues offline. Shows painted items and scenes on wooden menus. The menu slides in from the left.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="css/fonts.css?v=2.3.2">
-<link rel="stylesheet" href="css/style.css?v=2.3.2">
+<link rel="stylesheet" href="css/fonts.css?v=2.3.3">
+<link rel="stylesheet" href="css/style.css?v=2.3.3">
 </head>
 <body class="calm">
 
-<header class="top"><button id="burger" aria-label="Open or close the menu" aria-controls="tabs" aria-expanded="false"><i></i></button><img class="sign" src="img/sign.webp" alt=""><div class="name"><h1>The old tavern</h1><button class="lvl" id="lvl"></button></div><div class="purse"><i class="ic coin"></i><span id="gold">0</span><b id="goldUp" aria-hidden="true"></b></div></header>
+<header class="top"><button id="burger" aria-label="Open or close the menu" aria-controls="tabs" aria-expanded="false"><i></i></button><img class="sign" src="img/sign.webp" alt=""><div class="name"><h1>Ember &amp; Ale</h1><button class="lvl" id="lvl"></button></div><div class="purse"><i class="ic coin"></i><span id="gold">0</span><b id="goldUp" aria-hidden="true"></b></div></header>
 
 <div class="app">
 <nav class="menu" id="tabs" aria-label="Menu"></nav>
@@ -52,7 +52,7 @@
 </div>
 <nav class="nav" id="nav" aria-label="Main menu"></nav>
 
-<dialog id="intro" aria-labelledby="introT"><div class="top" id="introP"></div><div class="txt"><h2 id="introT">Welcome to the old tavern</h2>
+<dialog id="intro" aria-labelledby="introT"><div class="top" id="introP"></div><div class="txt"><h2 id="introT">Welcome to Ember &amp; Ale</h2>
 <p>The door sticks, but finally gives way. Inside, it smells of dust and stale beer. Nobody has raised a glass here in years.</p>
 <p>The bar is still standing, but everything else is gone. No kettle, no barrel, not even a glass.</p>
 <p>The forest starts right behind the tavern. A pile of wood would at least get the hearth burning again.</p>
@@ -73,21 +73,21 @@
 <dialog id="back" aria-labelledby="backT"><h2 id="backT">Welcome back</h2><ul id="backL"></ul><button class="go" id="backOk">Keep playing</button></dialog>
 
 <!-- The order matters: each file uses things from the files above it. Raise ?v= with every update, also in wiki.html, so browsers never mix old and new files -->
-<script src="js/data/rules.js?v=2.3.2"></script>
-<script src="js/data/items.js?v=2.3.2"></script>
-<script src="js/data/skills.js?v=2.3.2"></script>
-<script src="js/data/cave.js?v=2.3.2"></script>
-<script src="js/data/village.js?v=2.3.2"></script>
-<script src="js/changes.js?v=2.3.2"></script>
-<script src="js/engine.js?v=2.3.2"></script>
-<script src="js/save.js?v=2.3.2"></script>
-<script src="js/art.js?v=2.3.2"></script>
-<script src="js/screens/base.js?v=2.3.2"></script>
-<script src="js/screens/character.js?v=2.3.2"></script>
-<script src="js/screens/skills.js?v=2.3.2"></script>
-<script src="js/screens/tavern.js?v=2.3.2"></script>
-<script src="js/screens/village.js?v=2.3.2"></script>
-<script src="js/screens/expedition.js?v=2.3.2"></script>
-<script src="js/main.js?v=2.3.2"></script>
+<script src="js/data/rules.js?v=2.3.3"></script>
+<script src="js/data/items.js?v=2.3.3"></script>
+<script src="js/data/skills.js?v=2.3.3"></script>
+<script src="js/data/cave.js?v=2.3.3"></script>
+<script src="js/data/village.js?v=2.3.3"></script>
+<script src="js/changes.js?v=2.3.3"></script>
+<script src="js/engine.js?v=2.3.3"></script>
+<script src="js/save.js?v=2.3.3"></script>
+<script src="js/art.js?v=2.3.3"></script>
+<script src="js/screens/base.js?v=2.3.3"></script>
+<script src="js/screens/character.js?v=2.3.3"></script>
+<script src="js/screens/skills.js?v=2.3.3"></script>
+<script src="js/screens/tavern.js?v=2.3.3"></script>
+<script src="js/screens/village.js?v=2.3.3"></script>
+<script src="js/screens/expedition.js?v=2.3.3"></script>
+<script src="js/main.js?v=2.3.3"></script>
 </body>
 </html>

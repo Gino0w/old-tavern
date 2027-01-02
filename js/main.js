@@ -328,7 +328,7 @@ setText($('testText'),TEST
   :'The test version has everything unlocked and its own save. Your game here stays as it is.');
 setText($('testBtn'),TEST?'Back to your own game':'Open the test version');
 $('testBtn').onclick = ()=>{location.search = TEST?'':'?test'};
-if(TEST)document.querySelector('h1').textContent = 'The old tavern (test)';
+if(TEST)document.querySelector('h1').textContent = 'Ember & Ale (test)';
 
 /* ---------- A NEWER VERSION ---------- */
 // An open game keeps running the old version. This looks now and then if there is a new one, and offers to load it.

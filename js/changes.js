@@ -1,6 +1,10 @@
 /* CHANGELOG: what players see under What's new. The text is an exact copy of CHANGELOG.md, because a page that you open from a folder cannot read that file. Change both. */
 const CHANGELOG = String.raw`# Changelog
 
+## 2.3.3 (2 January 2027)
+
+- **A new name:** The old tavern is now called Ember & Ale Idle. Your save and the address of the game stay the same.
+
 ## 2.3.2 (2 January 2027)
 
 - **Stars:** every recipe shows again how far you are to the next star.

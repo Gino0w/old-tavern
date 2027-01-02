@@ -1,4 +1,4 @@
-# The old tavern
+# Ember & Ale Idle
 
 Open `index.html` in a browser to play. Keep the folder together: the page needs the files in `css`, `fonts`, `img` and `js`.
 
