@@ -19,6 +19,7 @@ function skillUpgrade(g){
 const robeRow = k=>shopRow(`data-robes="${k}"`,icon(k),ITEMS[k].name,`<span class="lvBox"></span><span>${wearText(k)}</span>`,`<button class="go" data-robe="${k}"><span></span><small></small></button>`);
 const sellRow = k=>shopRow(`data-v="${k}"`,icon(k),ITEMS[k].name,'',`<button class="go" data-sell="${k}">Sell<small></small></button>`);
 const SERVED = Object.keys(ITEMS).filter(k=>ITEMS[k].price), LOOSE = Object.keys(ITEMS).filter(k=>ITEMS[k].sellPrice);
+const WEARABLE = Object.keys(ITEMS).filter(k=>ITEMS[k].gearPrice&&rarityOf(k)!=='legendary').sort((a,b)=>ITEMS[a].gearPrice-ITEMS[b].gearPrice);
 const qtyRow = ()=>`<div class="qty" role="group" aria-label="Amount to sell at once"><span>How many?</span>${SELL_AMOUNTS.map(n=>`<button data-sellqty="${n}">${n||'All'}</button>`).join('')}</div>`;
 function shopList(){
   if(!shopTab)shopTab = !currentTool('kettle')&&S.gold<SHOP.kettle.price||!totalServed()&&SERVED.some(k=>S.items[k])?'sell':'buy';       // no money for a kettle yet, or your first beer is ready? Then you come to sell
@@ -26,9 +27,8 @@ function shopList(){
     +Object.entries(SHOP_TABS).map(([id,name])=>`<button data-shoptab="${id}">${name}</button>`).join('')+'</div>'
     +'<div data-part="buy"><h2>Skill upgrades</h2><p class="hint">You buy every upgrade once and keep it forever.</p><div class="cards" id="skillUp"></div>'
       +'<h2 data-robes>Robes for a mage</h2><div class="cards">'+WEAR_ORDER.filter(k=>WEAR[k].cost).map(robeRow).join('')+'</div></div>'
-    +'<div data-part="sell">'+qtyRow()+'<h2 id="servedT">Drinks and dishes</h2><div class="cards">'+SERVED.map(sellRow).join('')+'</div><h2 id="looseT">What you gathered and made</h2><div class="cards">'
-      +`<div class="card act" id="spare">${picOf('sword')}<div><h3>Spare weapons, helmets, armour, robes, cloaks and jewels</h3><p></p></div><button class="go" data-spare>Sell all<small></small></button></div>`
-      +LOOSE.map(sellRow).join('')+'</div><p class="hint" id="noSell">You have nothing to sell.</p></div>';
+    +'<div data-part="sell">'+qtyRow()+'<h2 id="servedT">Drinks and dishes</h2><div class="cards">'+SERVED.map(sellRow).join('')+'</div><h2 id="wearT">Weapons and what you wear</h2><div class="cards">'+WEARABLE.map(sellRow).join('')+'</div>'
+      +'<h2 id="looseT">What you gathered and made</h2><div class="cards">'+LOOSE.map(sellRow).join('')+'</div><p class="hint" id="noSell">You have nothing to sell.</p></div>';
 }
 
 function showShop(){
@@ -48,21 +48,17 @@ function showShop(){
     b.disabled = hasRobe(k)||S.gold<WEAR[k].cost;
   });
   all('[data-v]').forEach(row=>{
-    const k = row.dataset.v, have = S.items[k]||0, n = sellQty||have, b = row.querySelector('button');
+    const k = row.dataset.v, have = S.items[k]||0, can = forSale(k), n = sellQty||can, b = row.querySelector('button');
     row.hidden = !have;
-    setText(row.querySelector('p'),`${fmt(have)} in stock · ${fmt(sellsFor(k))} gold each${Object.values(S.treat).includes(k)?' · on your table':''}${Object.values(S.pack).includes(k)?' · for your party':''}`);
+    setText(row.querySelector('p'),`${fmt(have)} in stock · ${fmt(sellsFor(k))} gold each${Object.values(S.treat).includes(k)?' · on your table':''}${Object.values(S.pack).includes(k)?' · for your party':''}${can<have?' · your best one stays':''}`);
     setText(b.lastChild,n?`${fmt(n)}× · ${fmt(n*sellsFor(k))} gold`:'none');
-    b.disabled = !have||have<n;
+    b.disabled = !can||can<n;
   });
-  const spare = spareToSell(), pieces = spare.reduce((n,[,m])=>n+m,0);
-  $('spare').hidden = !pieces;
-  setText($('spare').querySelector('p'),`The grocer takes them all at once, for ${pct(GROCER_PAYS)} of the price. Adventurers pay the full price, one every ${Math.round(buyerTime())} seconds. Your best ones stay.`);
-  setText($('spare').querySelector('small'),pieces?`${fmt(pieces)}× · ${fmt(spareGold(spare))} gold`:'none');
-  $('spare').querySelector('button').disabled = !pieces;
-  const served = SERVED.some(k=>S.items[k]), loose = pieces>0||LOOSE.some(k=>S.items[k]);
+  const [served,gear,loose] = [SERVED,WEARABLE,LOOSE].map(list=>list.some(k=>S.items[k]));
   $('servedT').hidden = !served;
+  $('wearT').hidden = !gear;
   $('looseT').hidden = !loose;
-  $('noSell').hidden = served||loose;
+  $('noSell').hidden = served||gear||loose;
   all('[data-sellqty]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.sellqty===sellQty));
 }
 

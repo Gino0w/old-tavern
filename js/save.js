@@ -11,7 +11,6 @@ function newGame(){
     active:null, rest:0,                                     // what you are doing, and seconds left
     last:{},                                                 // what you started last, for every skill
     wood:Object.fromEntries(WOOD_SKILLS.map(k=>[k,'firewood'])), heat:{},      // which logs you burn, and what is left of the fire
-    adventurerIn:ADVENTURER_SEC,          // seconds until the next one
     store:Object.fromEntries(Object.keys(STORES).map(k=>[k,0])), hearth:1,
     ...Object.fromEntries(Object.keys(GEAR).map(k=>[k,0])), ownTools:true,          // ownTools = from after every tree, ore and fish got its own tool
     gardenFound:false,
@@ -78,6 +77,7 @@ const SPARE_TOOLS = {pan:40,ironAxe:50,ironPickaxe:65,ironBucket:60,ironRod:65,i
 // Up to 2.3 guests bought by themselves, and needed glasses and a rack to keep them in. You get back what you paid for those
 const GLASS_COST = 10, RACK_COST = [40,150,600,3000];
 const beforeSelling = d=>d?.unlocked?.brewing===true&&d.glasses!==undefined;
+const beforeSellingGear = d=>d?.unlocked?.smithing===true&&d.adventurerIn!==undefined;       // up to 2.4 adventurers bought what you made to wear, all by themselves
 const glassRefund = d=>whole(d.glasses)*GLASS_COST+RACK_COST.slice(0,whole(d.store?.rack)).reduce((n,x)=>n+x,0);
 function restore(d){                       // turns any save into a valid one
   const s = newGame();
@@ -133,7 +133,6 @@ function restore(d){                       // turns any save into a valid one
   s.items.water = Math.min(s.items.water,STORE_SIZE[s.store.basin].max);
   if(s.items.water)s.seen.water = true;
   s.gardenFound = d.gardenFound===true;
-  s.adventurerIn = Math.min(num(d.adventurerIn,ADVENTURER_SEC),ADVENTURER_SEC);
 
   // unlocks and quests
   for(const k in UNLOCKS)s.unlocked[k] = d.unlocked?.[k]===true;
@@ -156,7 +155,7 @@ function restore(d){                       // turns any save into a valid one
   });
   if(Array.isArray(d.orders))s.orders = s.orders.map((o,i)=>{
     const x = d.orders[i], it = Object.hasOwn(ITEMS,x?.item)&&ITEMS[x.item], n = Math.min(whole(x?.n),50);
-    return it&&(it.price||it.adventurerPrice)&&makerOf(x.item)&&n?{item:x.item,n,have:Math.min(whole(x.have),n),who:whole(x.who)%VILLAGERS.length,wait:0}:{...o,wait:Math.min(num(x?.wait),ORDER_WAIT)};
+    return it&&(it.price||it.gearPrice)&&makerOf(x.item)&&n?{item:x.item,n,have:Math.min(whole(x.have),n),who:whole(x.who)%VILLAGERS.length,wait:0}:{...o,wait:Math.min(num(x?.wait),ORDER_WAIT)};
   });
 
   // stars, treasures, plans and your own table

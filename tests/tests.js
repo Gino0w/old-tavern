@@ -148,11 +148,6 @@ test('With a private cellar your own drink lasts twice as long',()=>{
 
 /* ---------- ADVENTURERS WHO COME BY ---------- */
 about('Adventurers who come by');
-test('An adventurer buys a sword every minute',()=>{
-  fresh(); S.items.sword = 2;
-  simulate(60);
-  same([S.items.sword,S.gold],[1,140],'Swords left and gold');
-});
 
 /* ---------- FISHING ---------- */
 about('Fishing');
@@ -599,7 +594,7 @@ test('A party from an older save is still there, at the table and in the cave',(
   same(S.run,{party:team('thief','healer','thief'),paid:290,place:'halls',floor:6,health:41,rest:4,retreat:.25,loot,pack:{},met:[]},'The party in the cave');
   const once = copy(S);
   same(fromCode(toCode(S)),once,'Saving and loading again');
-  S.adventurerIn = 1e9; S.active = null; const gold = S.gold; simulate(3600);
+  S.active = null; const gold = S.gold; simulate(3600);
   check(!S.run&&S.gold>=gold+120,'The loot did not come home');
 });
 test('A broken save code is refused',()=>{
@@ -661,7 +656,7 @@ test('You can buy every tool only once',()=>{
 });
 test('You can smith weapons and armour as often as you like, and you keep learning',()=>{
   for(const k of ['sword','ironHelmet','ironArmour','steelHelmet','steelSword','steelArmour','silversteelHelmet','moonstoneHelmet']){
-    everythingOpen(70); S.adventurerIn = 1e9; Object.assign(S.items,{ironBar:25,steelBar:25,silverBar:25,moonstone:25,firewood:20}); const xp = S.xp.smithing;
+    everythingOpen(70); Object.assign(S.items,{ironBar:25,steelBar:25,silverBar:25,moonstone:25,firewood:20}); const xp = S.xp.smithing;
     check(beginAction(k),`You can not start with ${k}`); simulate(duration(ACT[k])*4+.1); check(S.done[k]>=4&&S.xp.smithing>=xp+4*xpOf(ACT[k]),`${k} stops too early`); healthy(k);
   }
 });
@@ -701,7 +696,7 @@ test('A better tool keeps the extras of the ones before it, and the first ones h
   same([doubleChance(ACT.firewood),doubleChance(ACT.roach)],[chance[0]+10,chance[1]+10],'Double'); near(saveChance(ACT.ironBar),chance[2]+.05,.001,'Keeping ingredients'); near(rubbishChance(),chance[3]/2,.001,'Rubbish');
 });
 test('Extras never go over your store, and stop when it is full',()=>{
-  everythingOpen(99); giveTool('moonstoneAxe'); doing('birch'); S.adventurerIn = 1e9; const gold = S.gold; simulate(12*3600);
+  everythingOpen(99); giveTool('moonstoneAxe'); doing('birch'); const gold = S.gold; simulate(12*3600);
   check(storeUsed('wood')<=storeMax('wood')&&storeUsed('forge')<=storeMax('forge'),'More than fits'); healthy('After 12 hours');
   const now = S.gold; simulate(3600); same(S.gold,now,'Gold with a full store');
   everythingOpen(99); giveTool('steelAxe'); S.items.ironBar = 50; const ev = many('firewood',500); same(ev.made.coal,undefined,'Firewood needs no axe, so no extras');
@@ -728,7 +723,7 @@ function robot(hours){                     // plays by itself and writes down wh
     if(open('shop')){
       for(const t in SHOP)if((!SHOP[t].unlock||open(SHOP[t].unlock))&&!hasTool(t))buyItem(t);
       for(const t in ITEMS)if(ITEMS[t].sellPrice&&!t.endsWith('Bar')&&S.items[t]>=(S.gold<60?20:40)){const n = Math.floor(S.items[t]/2); S.items[t] -= n; earn(n*ITEMS[t].sellPrice)}
-      for(const t in ITEMS)if(ITEMS[t].price)sellItem(t,S.items[t]);
+      for(const t in ITEMS)if(ITEMS[t].price||ITEMS[t].gearPrice)sellItem(t,forSale(t));
       for(const s in STORES){if(!open({hides:'combat',essence:'magic',weapons:'smithing'}[s]))continue; const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
       const plan = plansOnSale()[0];
       if(plan&&S.gold>plan.cost+500&&pay(plan.cost))S.plans[plan.id] = true;
@@ -797,8 +792,8 @@ test('Something new goes on, and the old one goes back to your stock',()=>{
   same([S.wear.weapon,S.items.sword,S.items.steelSword],['steelSword',1,0],'After swapping');
   same(takeOff('weapon'),'steelSword','Taken off'); same([S.wear.weapon,S.items.steelSword],[null,1],'After taking it off');
 });
-const sellAll = ()=>{for(let i=0;i<30;i++)adventurer(newEvents())};
-test('Adventurers never buy what you wear, or your best one of every kind',()=>{
+const sellAll = ()=>{for(const k in WEAR)sellItem(k,forSale(k))};
+test('You never sell what you wear, or your best one of every kind',()=>{
   everythingOpen(99); Object.assign(S.items,{sword:2,steelSword:1,oakStaff:2,ironArmour:1}); sellAll();
   same(['sword','steelSword','oakStaff','ironArmour'].map(k=>S.items[k]),[0,1,1,1],'One of every kind is left');
   wearItem('steelSword'); S.items.sword = 1; sellAll(); same([S.items.sword,S.wear.weapon],[0,'steelSword'],'The old sword is for sale now');
@@ -899,8 +894,8 @@ test('The grocer sells every robe once',()=>{
   everythingOpen(99); for(const k of WEAR_ORDER.filter(k=>WEAR[k].cost)){costs(WEAR[k].cost,()=>buyRobe(k),ITEMS[k].name); S.gold = 1e6; refused(()=>buyRobe(k),'The same robe again'); wearItem(k); refused(()=>buyRobe(k),'While you wear it')}
   S.gold = 1e6; refused(()=>buyRobe('ironArmour'),'Armour from the grocer'); S.unlocked.magic = false; S.items = {}; S.wear.armour = null; refused(()=>buyRobe('linenRobe'),'Before you know magic');
 });
-test('With a sword on, adventurers leave only your best staff',()=>{
-  everythingOpen(99); S.items.steelSword = 1; wearItem('steelSword'); Object.assign(S.items,{oakStaff:2,silverStaff:2}); for(let i=0;i<9;i++)adventurer(newEvents());
+test('With a sword on, you keep only your best staff',()=>{
+  everythingOpen(99); S.items.steelSword = 1; wearItem('steelSword'); Object.assign(S.items,{oakStaff:2,silverStaff:2}); sellAll();
   same([S.items.oakStaff,S.items.silverStaff],[0,1],'Staffs left');
 });
 test('Better logs burn longer, and nothing is lost',()=>{
@@ -959,9 +954,7 @@ test('Everything you can serve can also go along, and helps',()=>{
 });
 test('A plain robe from the cave does not stay on the rack forever',()=>{
   everythingOpen(60); S.items = {linenRobe:5,silverRobe:1};
-  sellSpare(); same([S.items.linenRobe,S.items.silverRobe],[0,1],'Only your best one stays');
-  S.items = {linenRobe:3,silverRobe:1}; S.adventurerIn = 1; const gold = S.gold; simulate(2);
-  same([S.items.linenRobe,S.gold-gold],[2,130],'An adventurer buys one');
+  sellAll(); same([S.items.linenRobe,S.items.silverRobe],[0,1],'Only your best one stays');
 });
 test('You also recover while you are away',()=>{
   everythingOpen(1); S.items = {}; S.place = 'tunnels'; S.retreat = 0; S.party = [{kind:'me'}]; S.along = true; startRun(); S.run.health = 1;
@@ -998,12 +991,12 @@ test('A better one is stronger and worth more, but never beats the next metal',(
   for(const list of [['sword','steelSword','silversteelSword','moonstoneBlade'],['oakStaff','silverStaff','yewStaff','moonstoneStaff'],['ironArmour','steelArmour','silversteelArmour','moonstoneArmour'],['ironHelmet','steelHelmet','silversteelHelmet','moonstoneHelmet'],['silverRing','goldRing','amulet'],['patchworkCloak','silkCloak','hideCloak','trollCloak','shadowCloak','dragonCloak']])list.forEach((k,i)=>{
     const stat = ['power','health','gold','luck'].find(x=>WEAR[k][x]), v = x=>WEAR[x][stat], next = list[i+1];
     check(v(k)<v(k+'Fine')&&v(k+'Fine')<v(k+'Master')&&(!next||v(k+'Master')<=v(next)),`The ${stat} of ${k}`);
-    check(!next||ITEMS[next].adventurerPrice>ITEMS[k].adventurerPrice,`${next} is worth less than ${k}`);
+    check(!next||ITEMS[next].gearPrice>ITEMS[k].gearPrice,`${next} is worth less than ${k}`);
   });
-  for(const k in PLAIN_WEAR)for(const q in QUALITY){if(q==='Legend'&&PLAIN_WEAR[k].slot==='cloak')continue; const w = WEAR[k+q]; check(w&&ITEMS[k+q].adventurerPrice>0&&RARITY[w.rarity]&&wearText(k+q),`${k+q} is not complete`); check(!w.cost,`The grocer sells ${k+q}`)}
+  for(const k in PLAIN_WEAR)for(const q in QUALITY){if(q==='Legend'&&PLAIN_WEAR[k].slot==='cloak')continue; const w = WEAR[k+q]; check(w&&ITEMS[k+q].gearPrice>0&&RARITY[w.rarity]&&wearText(k+q),`${k+q} is not complete`); check(!w.cost,`The grocer sells ${k+q}`)}
 });
 test('What you smith goes to the weapon rack, the plain ones to an order first',()=>{
-  everythingOpen(99); S.adventurerIn = 1e9; S.xp.smithing = xpFor(12); Object.assign(S.orders[0],{item:'sword',n:3,have:0,who:0,wait:0}); Object.assign(S.items,{ironBar:4000,firewood:1000}); S.store.weapons = 8; S.store.forge = 8;
+  everythingOpen(99); S.xp.smithing = xpFor(12); Object.assign(S.orders[0],{item:'sword',n:3,have:0,who:0,wait:0}); Object.assign(S.items,{ironBar:4000,firewood:1000}); S.store.weapons = 8; S.store.forge = 8;
   doing('sword'); const ev = simulate(14*600), made = ['sword','swordFine','swordMaster'].map(k=>S.items[k]||0);
   same(S.orders[0].have,3,'For the order'); check(made[1]>0&&storeUsed('weapons')===made[0]+made[1]+made[2]&&ev.better.length===made[1]+made[2],`In the rack: ${made}`);
   same(['sword','swordFine','swordMaster'].reduce((n,k)=>n+(S.made[k]||0),0),made[0]+made[1]+made[2]+3,'Made');
@@ -1012,12 +1005,12 @@ test('You wear a masterwork, and it is saved',()=>{
   everythingOpen(5); S.items.swordMaster = 1; same(wearItem('swordMaster'),'swordMaster','On'); same([member(ME).power,wearText('swordMaster').startsWith('+4 power')],[Math.round(MY_POWER(5)+4),true],'Power');
   same(fromCode(toCode(S)).wear.weapon,'swordMaster','After saving'); same(sourceOf('swordMaster'),sourceOf('sword'),'The level label');
 });
-test('More reputation brings more buyers',()=>{
-  same([1,20,60,99].map(r=>Math.round(buyerSec(r))),[59,45,15,15],'Seconds'); everythingOpen(99); S.items.goldBar = 0; S.items.silverRing = 100; S.adventurerIn = 15; simulate(150); same(S.items.silverRing,90,'Rings left');
-});
-test('The grocer takes all your spare weapons at once',()=>{
-  everythingOpen(99); refused(sellSpare,'Selling nothing'); Object.assign(S.items,{sword:10,steelSword:1,linenRobe:1,ironBar:5});
-  same(sellSpare(),{n:10,gold:560},'The answer'); same([S.gold,S.items.sword,S.items.steelSword,S.items.linenRobe,S.items.ironBar],[560,0,1,1,5],'Gold and stock'); refused(sellSpare,'Selling only your best ones');
+test('What you wear stays until you sell it yourself, for the full price',()=>{
+  everythingOpen(99); refused(()=>sellItem('sword',1),'Selling nothing'); Object.assign(S.items,{sword:10,steelSword:1,linenRobe:3,silverRobe:1});
+  const gold = S.gold, before = copy(S.items); simulate(12*3600); same([S.gold,...['sword','steelSword','linenRobe','silverRobe'].map(k=>S.items[k])],[gold,10,1,3,1],'After 12 hours away');
+  same([sellItem('sword',1),sellItem('sword',9),sellItem('linenRobe',2)],[140,1260,260],'The answers'); same([S.gold-gold,S.items.sword,S.items.linenRobe,S.sold.sword],[1660,0,1,10],'Gold and stock');
+  refused(()=>sellItem('steelSword',1),'Selling your best sword'); refused(()=>sellItem('linenRobe',2),'More than you have');
+  same([beforeSellingGear({unlocked:{smithing:true},adventurerIn:5}),beforeSellingGear(copy(S)),beforeSellingGear(null)],[true,false,false],'Who hears about it');
 });
 test('Rare loot comes as often as the wiki says, once, and for certain after three times as long',()=>{
   let fights = 0, most = 0; everythingOpen(1);
@@ -1041,9 +1034,9 @@ test('Every place gives the rarities it promises, and luck makes the rare ones m
   S.hero.luck = 50; let rare = 0; for(let i=0;i<20000;i++)if(rollRarity(DUNGEONS.tunnels.odds)!=='basic')rare++; near(rare/20000,.01108/.03608,.05,'The chest with 50 luck'); near(1/dropChance(DUNGEONS.tunnels.odds,'rare'),100,.001,'One in so many with 50 luck');
   let found = 0; for(let i=0;i<4000;i++){everythingOpen(60); onFloor(2,[ME]); const ev = newEvents(); finishFloor(ev); found += ev.gear.length} near(found/4000,6*(1/40+1/200+1/2000+1/25000),.1,'On one floor');
 });
-test('The smith never makes a legend, and nobody buys one',()=>{
+test('The smith never makes a legend, and you never sell one',()=>{
   everythingOpen(99); check(!Object.keys(rollQuality(ACT.sword,'sword',50000)).some(k=>k.endsWith('Legend')),'The smith made one');
-  S.items.swordLegend = 2; for(let i=0;i<9;i++)adventurer(newEvents()); refused(sellSpare,'Selling a legend'); same(S.items.swordLegend,2,'Left');
+  S.items.swordLegend = 2; same(forSale('swordLegend'),0,'For sale'); refused(()=>sellItem('swordLegend',1),'Selling a legend'); same(S.items.swordLegend,2,'Left');
 });
 test('A legend gives something extra, only while you wear it',()=>{
   everythingOpen(99); S.items.amuletLegend = 1; const before = power('xp'); wearItem('amuletLegend'); near(power('xp')-before,LEGENDS.amulet[1].xp,.01,'Extra xp'); takeOff('jewel'); near(power('xp'),before,.001,'After taking it off');
@@ -1068,7 +1061,7 @@ test('A fine cloak gives 1% more luck, a masterwork 2%, and there are no legenda
   same(list.map(k=>[WEAR[k].luck,WEAR[k+'Fine'].luck,WEAR[k+'Master'].luck]),[[.02,.03,.04],[.04,.05,.06],[.06,.07,.08],[.08,.09,.1],[.1,.11,.12],[.12,.13,.14]],'Luck');
   same(list.filter(k=>WEAR[k+'Legend']||ITEMS[k+'Legend']),[],'Legends');
 });
-test('Nobody buys your best cloak, and it brings nothing when you stay home',()=>{
+test('You never sell your best cloak, and it brings nothing when you stay home',()=>{
   everythingOpen(99); Object.assign(S.items,{patchworkCloak:2,trollCloak:1}); sellAll();
   same([S.items.patchworkCloak,S.items.trollCloak],[0,1],'Left');
   wearItem('trollCloak'); onFloor(5,team('champion')); const ev = newEvents(); finishFloor(ev); same(ev.gear,[],'Gear without you');
@@ -1166,14 +1159,14 @@ test('The level on a treasure is really high enough to find it',()=>{
 /* ---------- CRAFTING ---------- */
 about('Crafting');
 test('Six small hides make a cloak, and it goes to the weapon rack',()=>{
-  everythingOpen(1); S.adventurerIn = 1e9; S.items.smallHide = 6; same(beginAction('patchworkCloak')?.id,'patchworkCloak','Start'); simulate(60);
+  everythingOpen(1); S.items.smallHide = 6; same(beginAction('patchworkCloak')?.id,'patchworkCloak','Start'); simulate(60);
   const made = ['','Fine','Master'].reduce((n,q)=>n+(S.items['patchworkCloak'+q]||0),0);
   same([made,S.items.smallHide,S.xp.crafting,storeUsed('weapons')],[1,0,63,1],'After one');
 });
-test('Making something always pays more than selling the hides, also at the grocer',()=>{
+test('Making something always pays more than selling the hides',()=>{
   for(const a of skillOf('crafting').actions){
     const loose = Object.entries(a.in).reduce((n,[k,x])=>n+x*ITEMS[k].sellPrice,0);
-    check(ITEMS[outOf(a)].adventurerPrice*GROCER_PAYS>loose,`${a.name} pays less than its hides`);
+    check(ITEMS[outOf(a)].gearPrice>loose,`${a.name} pays less than its hides`);
   }
 });
 test('Crafting to level 60 takes about 4.6 hours of making, and to 99 about 91',()=>{
@@ -1182,11 +1175,11 @@ test('Crafting to level 60 takes about 4.6 hours of making, and to 99 about 91',
 });
 test('A robe says which crafting level it needs, and you never earn gold by buying one to sell',()=>{
   same([sourceOf('warmRobe'),sourceOf('warmRobeFine')],[{skill:'crafting',lvl:48},{skill:'crafting',lvl:48}],'Level');
-  same(['linenRobe','silverRobe','warmRobe','moonstoneRobe'].map(k=>ITEMS[k].adventurerPrice),[130,460,600,2000],'Adventurers pay for robes');
-  for(const k in WEAR)if(WEAR[k].cost)check(WEAR[k].cost>ITEMS[k].adventurerPrice,`${k} sells for more than it costs`);
+  same(['linenRobe','silverRobe','warmRobe','moonstoneRobe'].map(k=>ITEMS[k].gearPrice),[130,460,600,2000],'What robes sell for');
+  for(const k in WEAR)if(WEAR[k].cost)check(WEAR[k].cost>ITEMS[k].gearPrice,`${k} sells for more than it costs`);
 });
 test('No order for a robe the grocer sells for less than the order pays, but a cloak you make goes to its order first',()=>{
-  everythingOpen(1); S.xp.crafting = xpFor(10); S.adventurerIn = 1e9;
+  everythingOpen(1); S.xp.crafting = xpFor(10);
   const o = S.orders[0], asked = new Set();
   for(let i=0;i<500;i++){o.item = null; newOrder(o); asked.add(o.item)}
   same([asked.has('linenRobe'),asked.has('patchworkCloak')],[false,true],'Linen robe and patchwork cloak');
@@ -1211,7 +1204,7 @@ test('The xp on the card is what you really get, also with a full store',()=>{
   const all = got(false,false); same([got(true,false),got(false,true),got(true,true)],[all,+(all*PRACTICE_XP).toFixed(1),+(all*FULL_XP).toFixed(1)],'On the card');
 });
 test('A full rack stops you, just like the smith',()=>{
-  const full = (id,stock,rack=50)=>{everythingOpen(20); S.adventurerIn = 1e9; Object.assign(S.items,{swordFine:rack,...stock}); const a = beginAction(id); simulate(ACT[id].sec*3); return [!!a,S.active===id,storeUsed('weapons')]};
+  const full = (id,stock,rack=50)=>{everythingOpen(20); Object.assign(S.items,{swordFine:rack,...stock}); const a = beginAction(id); simulate(ACT[id].sec*3); return [!!a,S.active===id,storeUsed('weapons')]};
   same(full('patchworkCloak',{smallHide:30}),full('sword',{ironBar:30,firewood:30}),'The same as a sword');
   same(full('patchworkCloak',{smallHide:30}),[false,false,50],'On a full rack');
   same([S.items.smallHide,S.xp.crafting],[30,xpFor(20)],'Your hides and xp stay');
@@ -1229,7 +1222,7 @@ test('A save from 2.2 keeps everything, and can start with Crafting',()=>{
   same([S.gold,S.items.thickHide,S.wear.weapon,S.wear.armour,S.wear.cloak,S.run.place,level('combat'),level('magic'),level('crafting')],[d.gold+790+80,40,'yewStaff','warmRobe',null,'crypt',30,45,1],'After loading');
   same(S.run,d.run,'The expedition after loading');
   same(openNextPlace(),'crafting','What opens'); healthy('After opening');
-  S.active = null; S.adventurerIn = 1e9;
+  S.active = null;
   const gold = S.gold, ore = S.items.goldOre;
   for(let i=0;S.run&&i<20;i++)simulate(placeSec('crypt'));     // floor by floor, until they are home
   const {place,paid,lost,loot,floors} = S.lastRun;

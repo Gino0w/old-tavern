@@ -38,9 +38,6 @@ const UNLOCKS = {
 };
 const UNLOCK_ORDER = Object.keys(UNLOCKS);
 const CHARACTER_FACTOR = 3;              // character levels cost this many times the xp of a skill level
-// REPUTATION = the level you get from all your xp together. More reputation: more and better adventurers.
-const ADVENTURER_SEC = 60;             // seconds between adventurers looking for a sword, at the start
-const buyerSec = rep=>Math.max(15,ADVENTURER_SEC-rep*.75);      // faster with more reputation: 15 from reputation 60
-const GROCER_PAYS = .4;                // part of the normal price, when you sell all your spare weapons at once
+// REPUTATION = the level you get from all your xp together. More reputation: other adventurers come to the bar, and they are stronger
 const MAX_OFFLINE = 4*3600;      // at most 4 hours of offline progress. Big plans with offline make it longer
 const OLD_OFFLINE = 12*3600;     // what it was up to 2.0. An old save still gets this once, for the time it was already away

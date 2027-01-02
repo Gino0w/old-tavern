@@ -184,7 +184,7 @@ const canWear = k=>!WEAR[k].skill||open(WEAR[k].skill)&&level(WEAR[k].skill)>=WE
 const myStyle = ()=>WEAR[S.wear.weapon]?.skill||WEAR[S.wear.armour]?.skill||(level('magic')>level('combat')?'magic':'combat');
 const weaponFor = skill=>WEAR[S.wear.weapon]?.skill===skill?WEAR[S.wear.weapon].power:0;
 const hasRobe = k=>S.items[k]>0||S.wear.armour===k;
-function keptForYou(k){                    // of every kind (a sword, a staff, armour) nobody buys the best one, or the best one you can already wear
+function keptForYou(k){                    // of every kind (a sword, a staff, armour) you never sell the best one, or the best one you can already wear
   if(!open('combat')||!WEAR[k])return 0;
   if(rarityOf(k)==='legendary')return S.items[k]||0;            // a legend is never for sale
   const {slot,skill} = WEAR[k], kind = WEAR_ORDER.filter(x=>WEAR[x].slot===slot&&WEAR[x].skill===skill), worn = kind.indexOf(S.wear[slot]);
@@ -232,8 +232,8 @@ const storeFull = s=>storeUsed(s)>=storeMax(s);
 const storeUpgrades = ()=>Object.keys(STORES).reduce((n,s)=>n+S.store[s],S.stats.rack);         // also what you once did for a rack of glasses
 const earn = n=>{S.gold += n; S.stats.earned += n};
 const priceOf = k=>Math.round(ITEMS[k].price*(1+power('price')));
-const paidFor = k=>ITEMS[k].price?priceOf(k):ITEMS[k].adventurerPrice;       // what you get for it, or what an adventurer pays
-const sellsFor = k=>ITEMS[k]?.price?priceOf(k):ITEMS[k]?.sellPrice||0;         // what you get when you sell it yourself in the shop
+const sellsFor = k=>ITEMS[k]?.price?priceOf(k):ITEMS[k]?.sellPrice||ITEMS[k]?.gearPrice||0;         // what you get when you sell it yourself in the shop
+const forSale = k=>sellsFor(k)?Math.max(0,(S.items[k]||0)-keptForYou(k)):0;            // how many of it you can sell
 
 /* ---------- ACTIONS ---------- */
 const toolSpeed = a=>a.requires?GEAR[currentTool(a.requires)]?.fast||0:0;
@@ -422,13 +422,13 @@ const ordersOpen = ()=>open('brewing')&&open('cooking');
 const orderDone = o=>!!o.item&&o.have>=o.n;
 const orderFor = k=>S.orders.find(o=>o.item===k&&o.have<o.n);
 const orderAction = o=>makerOf(o.item);
-const orderGold = o=>Math.round(o.n*paidFor(o.item)*ORDER_PAYS);
+const orderGold = o=>Math.round(o.n*sellsFor(o.item)*ORDER_PAYS);
 const orderXp = o=>{const a = orderAction(o); return Math.round(o.n/a.out[o.item]*xpOf(a)*ORDER_XP)};
 const pick = a=>a[Math.floor(Math.random()*a.length)];
 function newOrder(o){                      // something you can make now, mostly your better recipes
   const can = ACTIONS.filter(a=>{
     const k = outOf(a), it = ITEMS[k];
-    return !a.later&&(it?.price||it?.adventurerPrice)&&!(WEAR[k]?.cost<it.adventurerPrice*ORDER_PAYS)      // not what you could buy and deliver for profit
+    return !a.later&&(it?.price||it?.gearPrice)&&!(WEAR[k]?.cost<it.gearPrice*ORDER_PAYS)      // not what you could buy and deliver for profit
       &&open(a.skill.id)&&level(a.skill.id)>=a.lvl&&!missingTool(a)&&!S.orders.some(x=>x.item===k);
   }).sort((a,b)=>a.lvl-b.lvl).slice(-6);
   if(!can.length)return;
@@ -477,16 +477,7 @@ function takeTreats(ev){                   // the next one, when the last one is
   }
 }
 
-/* ---------- ADVENTURERS WHO COME BY ---------- */
-function sellOne(k,ev){
-  const p = paidFor(k);
-  S.items[k]--;
-  S.sold[k] = (S.sold[k]||0)+1;
-  earn(p);
-  ev.sold++;
-  ev.gold += p;
-  ev.lastSold = k;
-}
+/* ---------- ADVENTURERS WHO STAY AT THE BAR ---------- */
 const heroEvery = ()=>Math.max(1,HERO_EVERY/(1+power('heroes')));                // may be 2.7: what is left over counts for the next one
 const drinksToGo = k=>S.met[k]?Math.max(1,Math.ceil(heroEvery()-(S.toward[k]||0)-1e-9)):1;        // how many more you have to sell
 function adventurerStays(drink,ev){         // whoever drinks this may be an adventurer looking for work
@@ -499,14 +490,6 @@ function adventurerStays(drink,ev){         // whoever drinks this may be an adv
   S.waiting[k] = (S.waiting[k]||0)+1;
   ev.arrived[k] = (ev.arrived[k]||0)+1;
 }
-const WEAPONS = Object.keys(ITEMS).filter(k=>ITEMS[k].adventurerPrice).sort((a,b)=>ITEMS[b].adventurerPrice-ITEMS[a].adventurerPrice);
-function adventurer(ev){                   // buys the best thing you have made to wear
-  const k = WEAPONS.find(k=>S.items[k]>0&&S.items[k]>keptForYou(k));
-  if(k)sellOne(k,ev);
-}
-const buyerTime = ()=>buyerSec(characterLevel());
-const spareToSell = ()=>STORES.weapons.items.map(k=>[k,Math.max(0,(S.items[k]||0)-keptForYou(k))]).filter(([k,n])=>n&&ITEMS[k].adventurerPrice);
-const spareGold = list=>Math.floor(list.reduce((n,[k,m])=>n+m*ITEMS[k].adventurerPrice,0)*GROCER_PAYS);
 
 /* ---------- EXPEDITION ---------- */
 const waitingTotal = ()=>Object.values(S.waiting).reduce((n,x)=>n+x,0);
@@ -740,23 +723,16 @@ function buyItem(k){                      // gives what it cost. You need a tool
   return SHOP[k].price;
 }
 function sellItem(k,n,ev=newEvents()){     // gives how much gold you got. Drinks and dishes bring adventurers to the bar
-  if(!sellsFor(k)||!(n>0)||(S.items[k]||0)<n)return 0;
+  if(!sellsFor(k)||!(n>0)||forSale(k)<n)return 0;
   const gold = n*sellsFor(k);
   S.items[k] -= n;
   earn(gold);
+  if(!ITEMS[k].sellPrice)S.sold[k] = (S.sold[k]||0)+n;             // what you made, not what you gathered
   if(ITEMS[k].price){
-    S.sold[k] = (S.sold[k]||0)+n;
     for(let i=0;i<n;i++)adventurerStays(k,ev);
     look(w=>w.guest,n,ev);
   }
   return gold;
-}
-function sellSpare(){                      // everything from the weapon rack you do not need, to the grocer. Gives {n,gold}
-  const list = spareToSell(), gold = spareGold(list), n = list.reduce((sum,[,m])=>sum+m,0);
-  if(!n||!open('shop'))return null;
-  for(const [k,m] of list){S.items[k] -= m; S.sold[k] = (S.sold[k]||0)+m}
-  earn(gold);
-  return {n,gold};
 }
 function growStore(s){                     // gives the new size
   const next = STORES[s]&&nextSize(s);
@@ -891,7 +867,7 @@ function callBack(ev){                     // they come home now, with what they
 }
 
 /* ---------- TIME ---------- */
-const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},better:[],tricks:{},toolGold:0,perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null,fightGold:0,practised:0,gear:[],heroLevel:0});
+const newEvents = ()=>({made:{},arrived:{},levels:{},stopped:null,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},better:[],tricks:{},toolGold:0,perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null,fightGold:0,practised:0,gear:[],heroLevel:0});
 // Jumps from one event to the next, so it works for 0.1 seconds and for 12 hours offline.
 // Returns everything that happened.
 function simulate(sec){
@@ -905,9 +881,8 @@ function passTime(sec){
   while(sec>1e-9){
     takeTreats(ev);
     const pot = potCooks();
-    const step = Math.min(sec,pot?S.pot.rest:Infinity,...Object.keys(S.treat).map(t=>S.treatLeft[t]).filter(x=>x>0),S.adventurerIn,S.active?S.rest:Infinity,S.run?S.run.rest:Infinity);
+    const step = Math.min(sec,pot?S.pot.rest:Infinity,...Object.keys(S.treat).map(t=>S.treatLeft[t]).filter(x=>x>0),S.active?S.rest:Infinity,S.run?S.run.rest:Infinity);
     sec -= step;
-    S.adventurerIn -= step;
     S.wound = Math.max(0,S.wound-step);
     if(S.active)S.rest -= step;
     if(S.run)S.run.rest -= step;
@@ -920,7 +895,6 @@ function passTime(sec){
     if(S.active&&S.rest<=1e-9)finishAction(ACT[S.active],ev);
     if(pot&&S.pot.rest<=1e-9&&potCooks())finishPot(ev);
     if(S.run&&S.run.rest<=1e-9)finishFloor(ev);
-    if(S.adventurerIn<=1e-9){S.adventurerIn = buyerTime(); adventurer(ev)}
   }
   return ev;
 }

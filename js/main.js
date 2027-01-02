@@ -38,7 +38,7 @@ function tick(){                           // runs ten times per second
     away = null;
   }
   S.oldAway = false;
-  if(sec>60||ev.sold||ev.stopped||ev.floor||ev.treats||ev.finds.length||ev.gear.length||ev.heroLevel||ev.grown||ev.orders.length||Object.keys(ev.made).length){render(); save()}
+  if(sec>60||ev.stopped||ev.floor||ev.treats||ev.finds.length||ev.gear.length||ev.heroLevel||ev.grown||ev.orders.length||Object.keys(ev.made).length){render(); save()}
   const busy = S.active?Math.max(0,1-S.rest/duration(ACT[S.active]))*100+'%':'0', row = document.querySelector('#list .on[data-a] .bar i');
   $('nowB').style.width = busy;
   if(row)row.style.width = busy;
@@ -78,7 +78,7 @@ function buy(k){
   update();
 }
 function sell(k){
-  const n = sellQty||S.items[k]||0, ev = newEvents(), gold = sellItem(k,n,ev);
+  const n = sellQty||forSale(k), ev = newEvents(), gold = sellItem(k,n,ev);
   if(!gold)return;
   log(`${fmt(n)}× ${ITEMS[k].name.toLowerCase()} sold for ${fmt(gold)} gold.`);
   handleEvents(ev);
@@ -255,7 +255,6 @@ $('list').onclick = e=>{                   // each button says what it does in a
   else if('callback' in d)callHome();
   else if(d.pack){choosePack(d.pack); update()}
   else if('join' in d){joinParty(); update()}
-  else if('spare' in d){const got = sellSpare(); if(got){log(`${fmt(got.n)} spare weapons, helmets, armour, robes, cloaks and jewels sold to the grocer for ${fmt(got.gold)} gold.`); update()}}
   else if(d.robe){const cost = buyRobe(d.robe); if(cost){log(`A ${ITEMS[d.robe].name.toLowerCase()} bought for ${fmt(cost)} gold. Put it on under Character.`); update()}}
   else if(d.puton){if(S.wear[WEAR[d.puton].slot]===d.puton)takeOff(WEAR[d.puton].slot);else wearItem(d.puton); update()}
   else if('look' in d)openMe();
@@ -372,6 +371,7 @@ function start(d){
     const back = glassRefund(saved);
     news('You sell your own drinks now',`Guests no longer buy by themselves. Your drinks and dishes wait in your stock until you sell them in the shop, under Sell, for the full price. You do not need glasses any more${back?`, so you get back the ${fmt(back)} gold you paid for them`:''}. Trees, fish and ore now need their own tools, and you buy those in the shop. You already have the ones for everything you could do.`);
   }
+  if(!TEST&&beforeSellingGear(saved))news('You sell what you make yourself','Adventurers no longer buy your weapons, helmets, armour, robes, cloaks and jewels by themselves. You sell them in the shop, under Sell, for the full price. Your best ones are never for sale. A full weapon rack stops your work, so sell in time or make it bigger.');
   if(brokenSave)news('Your game could not be read','The saved game in this browser is damaged, so you start with a new one. A copy of the damaged game stays in this browser. Do you have a save code? Then load it on the Tavern screen, under Save your progress.','','Close');
   showNews();
   save();

@@ -211,11 +211,6 @@ function log(t){
 }
 function handleEvents(ev){                 // tell what just happened
   for(const id in ev.levels)log(`Level ${ev.levels[id]} in ${skillName(id)}!`);
-  if(ev.lastSold){
-    const k = ev.lastSold, name = ITEMS[k].name.toLowerCase();
-    log(`An adventurer buys ${aName(name)} for ${paidFor(k)} gold.`);
-    if(!document.hidden)flash('goldUp','+'+fmt(ev.gold||paidFor(k)));
-  }
   for(const k in ev.arrived)log(`A ${HEROES[k].name.toLowerCase()} stays at the bar and wants to join an expedition.`);
   for(const x of ev.perks){log(`Perk from ${skillName(x[0])}. ${perkText(x)}.`); toast(`New perk! ${perkText(x)}`)}
   for(const id in ev.stars){
@@ -255,7 +250,7 @@ function addAway(ev,sec){
   away.sec += sec;
   away.capped = away.capped||capped;
   for(const part of ['made','arrived','tricks'])for(const k in ev[part])t[part][k] = (t[part][k]||0)+ev[part][k];
-  for(const k of ['fightGold','toolGold','sold','gold','doubled','kept','treats','grown','pot','extra','extraGold','practised'])t[k] += ev[k];
+  for(const k of ['fightGold','toolGold','doubled','kept','treats','grown','pot','extra','extraGold','practised'])t[k] += ev[k];
   for(const k of ['perks','finds','orders','better','gear'])t[k].push(...ev[k]);
   Object.assign(t.levels,ev.levels);
   Object.assign(t.stars,ev.stars);
@@ -265,7 +260,6 @@ function welcomeBack({ev,sec,capped}){
   const r = [];
   for(const k in ev.made)if(ev.made[k])r.push(`${fmt(ev.made[k])}× ${(ITEMS[k]||GEAR[k]).name.toLowerCase()} gained`);
   for(const k of new Set(ev.better.filter(k=>ITEMS[k].quality==='Master')))r.push(`You made ${aName(ITEMS[k].name.toLowerCase())}!`);
-  if(ev.sold)r.push(`${fmt(ev.sold)} ${ev.sold===1?'piece':'pieces'} sold to adventurers: ${fmt(ev.gold)} gold earned`);
   if(ev.fightGold)r.push(`You won ${fmt(ev.fightGold)} gold in fights`);
   if(ev.toolGold)r.push(`Your tools turned up ${fmt(ev.toolGold)} gold`);
   if(ev.tricks.moonstoneRod)r.push(`${fmt(ev.tricks.moonstoneRod)}× five fish at once`);

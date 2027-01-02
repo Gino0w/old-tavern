@@ -22,8 +22,7 @@ function showReputation(){
   setText($('kL'),'Reputation '+l);
   setText($('kX'),`${fmt(x)} xp total`);
   $('kB').style.width = levelWidth(x,l,CHARACTER_FACTOR);
-  setText($('kG'),(open('smithing')?`An adventurer comes by every ${Math.round(buyerTime())} seconds.`:'')
-    +(hero?` At ${hero.reputation} a ${hero.name.toLowerCase()} visits you.`:''));
+  setText($('kG'),hero?`At ${hero.reputation} a ${hero.name.toLowerCase()} visits you.`:'');
   setText($('kN'),reputationText(x,l));
 }
 function showSkills(){                     // how far you are with every skill
@@ -84,7 +83,7 @@ function showItem(k){
   $('itemA').innerHTML = icon(k);
   setText($('itemT'),it.name);
   setText($('itemP'),`You have ${fmt(n)}.\n${aboutItem(k)}`);
-  $('itemSell').hidden = !sellsFor(k)||!n||!open('shop');
+  $('itemSell').hidden = !forSale(k)||!open('shop');
   if(!$('item').open)$('item').showModal();
 }
 
@@ -147,7 +146,7 @@ function aboutItem(k){                     // where something comes from and wha
   if(WEAR[k])r.push(`Gives you ${wearText(k)}.`);
   const fan = fanOf(k);
   if(fan&&heroKnown(Object.keys(HEROES).find(h=>HEROES[h]===fan)))r.push(`The favourite drink of the ${fan.name.toLowerCase()}.`);
-  r.push(rarityOf(k)==='legendary'&&WEAR[k]?'Nobody ever buys it.':it.price?`You sell it for ${paidFor(k)} gold.`:it.adventurerPrice?`Adventurers pay ${paidFor(k)} gold.`:it.sellPrice?`The shop pays ${it.sellPrice} gold.`:'');
+  r.push(rarityOf(k)==='legendary'&&WEAR[k]?'You never sell a legend.':sellsFor(k)?`You sell it for ${fmt(sellsFor(k))} gold.`:'');
   return r.filter(Boolean).join('\n');
 }
 function showCurrent(){

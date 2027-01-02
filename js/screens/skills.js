@@ -32,7 +32,7 @@ function showChips(locked){
 }
 
 // A full store on the screen of a skill: say so, and take you to where you can do something about it
-const canSell = s=>STORES[s].items.some(k=>S.items[k]>0&&(sellsFor(k)||ITEMS[k].adventurerPrice));
+const canSell = s=>STORES[s].items.some(k=>forSale(k));
 function showFull(shown){
   const full = shown?(TAB_STORES[tab]||[]).filter(s=>s!=='basin'&&storeFull(s)):[], sell = full.some(canSell);
   $('fullNote').hidden = !full.length||!open('shop');
@@ -70,7 +70,7 @@ const starGoal = a=>{                      // how far you are to the next star
 };
 function actionText(a,locked){             // the most important things first. The rest comes when you tap the card
   if(a.later)return a.later;
-  const out = outOf(a), n = amountOf(a,out), needs = ingredientsText(a), price = ITEMS[out]&&paidFor(out);
+  const out = outOf(a), n = amountOf(a,out), needs = ingredientsText(a), price = ITEMS[out]&&!ITEMS[out].sellPrice&&sellsFor(out);
   const facts = [`${fmt(+duration(a).toFixed(1))} sec`,noRoom(a)?`<b class="low">${xpNow(a)} xp, store full</b>`:`${xpOf(a)} xp`], chance = !locked&&doubleChance(a);
   if(a.gold)facts.push(`<span class="dbl">${a.gold} gold</span>`);
   else if(n>1)facts.unshift(n+'×');
@@ -147,7 +147,7 @@ function showPerks(){                      // what this skill gives to the other
 function storeNote(s,used){                // the small line in the card of a store
   if(s==='hides'&&tab==='crafting')return used<storeMax(s)?'':'Full. Make something, or sell hides in the shop.';
   if(s==='hides'||s==='essence')return used<storeMax(s)?'':`Full. You leave ${s} behind, but you still learn.`;
-  if(s==='weapons')return used<storeMax(s)?'':'Full. Adventurers buy from it, or sell the spare ones in the shop.';
+  if(s==='weapons')return used<storeMax(s)?'':'Full. Sell something in the shop, or make it bigger.';
   if(s==='cellar'||s==='kitchen')return used>=storeMax(s)?'Full. Sell something in the shop, or make it bigger.':'';
   if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?`Full. The grocer's boy buys what you gather extra, but you only get ${pct(FULL_XP)} of the xp. Use or sell something, or make it bigger.`:`Full. You only get ${pct(PRACTICE_XP)} of the xp. Use or sell something, or make it bigger.`;
   return '';

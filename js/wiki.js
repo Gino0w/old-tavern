@@ -46,13 +46,13 @@ const SKILL_TEXT = {
   cooking:()=>'You need a pan. Every time you cook you get more than one dish.',
   combat:()=>`You need nothing to start, and you always win. A monster has some gold on it and leaves something behind for your hide rack. When the rack is full you leave it there, but you still learn. A better weapon makes you fight faster, ${pct(WEAPON_SPEED)} for every point of power. You also earn combat xp when you go along on an <a href="#expeditions">expedition</a> with a sword.`,
   magic:()=>`Magic opens at reputation ${UNLOCKS.magic.max}. You need nothing to practise. Every spell leaves essence, which goes into your essence jars. You can sell it. When the jars are full you leave it behind, but you still learn. A better staff makes you cast faster, ${pct(WEAPON_SPEED)} for every point of power. You also earn magic xp when you go along on an <a href="#expeditions">expedition</a> with a staff.`,
-  crafting:()=>`Crafting opens at combat level ${UNLOCKS.crafting.max}. You need no tools. At the workbench you make cloaks and robes from what monsters leave behind, see <a href="#combat">Combat</a>. Some robes also need silver bars or moonstone. What you make sometimes turns out fine or masterwork, see <a href="#character">Your character</a>. It goes to your weapon rack, and adventurers buy what you can spare. You can wear a cloak with a sword and with a staff. It gives you more chance of something rare on expeditions you join. There are no legendary cloaks.`
+  crafting:()=>`Crafting opens at combat level ${UNLOCKS.crafting.max}. You need no tools. At the workbench you make cloaks and robes from what monsters leave behind, see <a href="#combat">Combat</a>. Some robes also need silver bars or moonstone. What you make sometimes turns out fine or masterwork, see <a href="#character">Your character</a>. It goes to your weapon rack, and what you can spare you sell in the shop. You can wear a cloak with a sword and with a staff. It gives you more chance of something rare on expeditions you join. There are no legendary cloaks.`
 };
 function skillPage(s){
   const acts = s.actions.filter(a=>!a.later), hasNeeds = acts.some(a=>Object.keys(a.in).length), hasTools = acts.some(a=>a.tool);
   const rows = acts.map(a=>{
     const out = outOf(a), n = a.out[out], it = ITEMS[out];
-    const worth = it?.price||it?.adventurerPrice||it?.sellPrice;
+    const worth = it?.price||it?.gearPrice||it?.sellPrice;
     const amount = out==='water'?`${bucket.water} to ${GEAR.ironBucket.water}`:n;
     const cells = [named(s.trains?actionIcon(a):icon(out),`<a href="#${GEAR[out]?'tool':'item'}-${out}">${a.name}</a>`),a.lvl,a.sec+'&nbsp;sec',a.xp,num(Math.round(a.xp/a.sec*60)),amount,worth?worth+'&nbsp;gold':''];
     if(hasNeeds)cells.splice(1,0,needs(a));
@@ -128,7 +128,7 @@ function itemsPage(){
     if(WEAR[k]?.cost)from.push(`the shop, for ${num(WEAR[k].cost)} gold`);
     if(CAVE_LOOT[k])from.push(`expeditions, from ${floorText(CAVE_LOOT[k])}`);
     if(RUBBISH.some(r=>r.out[k]))from.push('rubbish while fishing');
-    const price = it.price?`${it.price} gold, in the shop`:it.adventurerPrice?`${it.adventurerPrice} gold, from adventurers`:it.sellPrice?`${it.sellPrice} gold, in the shop`:'Cannot be sold';
+    const price = it.price?`${it.price} gold, in the shop`:it.gearPrice?`${it.gearPrice} gold, in the shop`:it.sellPrice?`${it.sellPrice} gold, in the shop`:'Cannot be sold';
     if(TREATS[k])use.push('your own table');
     if(PACK[k])use.push('taking along on an expedition');
     if(WEAR[k])use.push('wearing it yourself');
@@ -153,9 +153,9 @@ function storesPage(){
 function guestsPage(){
   const reps = [1,10,20,30,45,60];
   return `<p>Drinks and dishes stay in your stock until you sell them yourself. You do that in the shop, under <b>Sell</b>, for the full price: 1, 5, 10, 50 or 100 at once, or everything you have. They also wait for you while you are away, so make your cellar and kitchen shelf bigger when you leave for a long time. Keep some for your <a href="#table">own table</a> and for your party. What you sell also brings <a href="#expedition">adventurers</a> to the bar.</p>
-  <h3>Weapons and what you wear</h3><p>Adventurers do come by themselves. Every ${ADVENTURER_SEC} seconds one of them buys the best weapon, helmet, armour, robe, cloak or jewel you can spare. With more reputation they come more often, down to one every ${buyerSec(99)} seconds. Do you have too many? In the shop, under Sell, the grocer takes all the spare ones at once for ${pct(GROCER_PAYS)} of the price.</p>
-  <h3>Reputation</h3><p>All your xp from all skills together is your reputation. The higher it is, the more adventurers you get, and the better they are.</p>`
-  +table(['Reputation','Xp in total','An adventurer every'],reps.map(r=>({cells:[r,num(xpFor(r)*CHARACTER_FACTOR),round(buyerSec(r))+' seconds']})))
+  <h3>Weapons and what you wear</h3><p>You also sell these yourself in the shop, for the full price: weapons, helmets, armour, robes, cloaks and jewels. Of every kind your best one is never for sale, and neither is the best one you can already wear. You can not sell what you are wearing, and a legend stays with you forever. A full weapon rack stops the smith and your workbench, also while you are away.</p>
+  <h3>Reputation</h3><p>All your xp from all skills together is your reputation. The higher it is, the more kinds of <a href="#expedition">adventurers</a> come to your bar, and the stronger they are.</p>`
+  +table(['Reputation','Xp in total'],reps.map(r=>({cells:[r,num(xpFor(r)*CHARACTER_FACTOR)]})))
   +'<h3>Xp per level</h3><p>This is the same for every skill.</p>'
   +table(['Level','Xp in total'],[2,3,5,8,10,15,20,25,35,50,75,99].map(l=>({cells:[l,num(xpFor(l))]})));
 }
