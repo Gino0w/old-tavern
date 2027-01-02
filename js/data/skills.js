@@ -148,7 +148,7 @@ const PERKS = {
   cooking:[[20,'Packed lunch',{partyHealth:.15}],[40,'A full stomach',{yield:{chopping:.1,foraging:.1,mining:.1,fishing:.1}}],[60,'Hearty meals',{partyPower:.15}],[80,'A table for two',{price:.1}],[99,'Master chef',{double:{all:.1}}]],
   combat:[[20,'Thick skin',{partyHealth:.1}],[40,'Stories at the bar',{guests:.1}],[60,'Knows where to look',{caveGold:.2}],[80,'Living legend',{heroes:.25}],[99,'Master fighter',{speed:{all:.1}}]],
   magic:[[20,'Warm hands',{save:{brewing:.05,cooking:.05}}],[40,'Shielding words',{partyHealth:.1}],[60,'Enchanted hearth',{speed:{brewing:.1,cooking:.1}}],[80,'Words of power',{partyPower:.15}],[99,'Archmage',{xp:.1}]],
-  crafting:[]
+  crafting:[[20,'Sturdy gloves',{speed:{smithing:.05,mining:.05}}],[40,'Well dressed',{guests:.1}],[60,'Deep pockets',{yield:{chopping:.1,foraging:.1,mining:.1,fishing:.1}}],[80,'Made to measure',{price:.1}],[99,'Master tailor',{speed:{all:.1}}]]
 };
 // SLOW POT: a second dish that cooks by itself, whatever you are doing. It uses your stock, and waits when something runs out or the shelf is full
 const POT_LEVEL = 8;                      // cooking level at which you get it

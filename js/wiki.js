@@ -15,7 +15,7 @@ function table(heads,rows){
     +rows.map(r=>`<tr${r.id?` id="${r.id}"`:''}>${r.cells.map((c,i)=>`<td${heads[i][0]==='*'?' class="wide"':''} data-l="${clean[i]}">${c}</td>`).join('')}</tr>`).join('')+'</tbody></table>';
 }
 const needs = a=>Object.entries(a.in).map(([k,n])=>`${n} ${k==='wood'?'<a href="#stores">wood</a>':link(k)}`).join(', ');
-const PLACE_NAMES = {foraging:'Foraging',shop:'The shop',brewing:'Brewing',cooking:'Cooking',fishing:'Fishing',mining:'Mining',smithing:'Smithing',expedition:'Expeditions',combat:'Combat',magic:'Magic'};
+const PLACE_NAMES = {foraging:'Foraging',shop:'The shop',brewing:'Brewing',cooking:'Cooking',fishing:'Fishing',mining:'Mining',smithing:'Smithing',expedition:'Expeditions',combat:'Combat',magic:'Magic',crafting:'Crafting'};
 const allActions = ACTIONS.filter(a=>!a.later);
 const makers = k=>allActions.filter(a=>a.out[k]);
 const users = k=>allActions.filter(a=>a.in[k]);

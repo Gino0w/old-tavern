@@ -545,14 +545,15 @@ for(const v in OLD_SAVES)test(`A save from ${v} keeps everything`,()=>{
   S = restore(copy(old));
   check(S.gold>=old.gold,`Gold went from ${old.gold} to ${S.gold}`);
   for(const k in old.items)check(S.items[k]>=Math.floor(old.items[k]),`${k} went from ${old.items[k]} to ${S.items[k]}`);
-  for(const k in old.xp)same([level(k),S.xp[k]>=old.xp[k]],[levelFor(old.xp[k],l=>OLD_XP[l]),true],`Level in ${k}`);
-  same(characterLevel(),levelFor(Object.values(old.xp).reduce((n,x)=>n+Math.floor(x),0),l=>OLD_XP[l]*CHARACTER_FACTOR),'Reputation');
+  const was = PACES[old.pace]||OLD_XP;
+  for(const k in old.xp)same([level(k),S.xp[k]>=old.xp[k]],[levelFor(old.xp[k],l=>was[l]),true],`Level in ${k}`);
+  same(characterLevel(),levelFor(Object.values(old.xp).reduce((n,x)=>n+Math.floor(x),old.headstart||0),l=>was[l]*CHARACTER_FACTOR),'Reputation');
   for(const what of ['unlocked','claimed','furniture','finds','plans'])for(const k in old[what])if(old[what][k])check(S[what][k],`You lost ${k} (${what})`);
   for(const k in GEAR)if(old[ownedKey(k)])check(S[ownedKey(k)]>0,`You lost your ${GEAR[k].name}`);
   for(const k in old.done)if(getsStars(ACT[k]))check(S.done[k]>=old.done[k],`The stars of ${k} went back`);
   for(const s in old.store)same(S.store[s],old.store[s],`The size of ${s}`);
   if(old.garden)same(S.garden.map(p=>p.crop),old.garden.map(p=>p.crop),'What grows in the garden');
-  if(old.run)same([S.run?.party,S.run?.floor,S.run?.loot],[team(...old.run.party),old.run.floor,old.run.loot],'The party in the cave');
+  if(old.run)same([S.run?.party,S.run?.floor,S.run?.loot],[old.run.party.map(m=>typeof m==='string'?hired(m):m),old.run.floor,old.run.loot],'The party in the cave');
   healthy('After loading');
   simulate(3600);
   healthy('One hour later');
@@ -1084,9 +1085,10 @@ test('Crafting to level 60 takes about 4.6 hours of making, and to 99 about 91',
 });
 test('A robe says which crafting level it needs, and you never earn gold by buying one to sell',()=>{
   same([sourceOf('warmRobe'),sourceOf('warmRobeFine')],[{skill:'crafting',lvl:48},{skill:'crafting',lvl:48}],'Level');
+  same(['linenRobe','silverRobe','warmRobe','moonstoneRobe'].map(k=>ITEMS[k].adventurerPrice),[130,460,600,2000],'Adventurers pay for robes');
   for(const k in WEAR)if(WEAR[k].cost)check(WEAR[k].cost>ITEMS[k].adventurerPrice,`${k} sells for more than it costs`);
 });
-test('With a full rack you can stop or go on, just like the smith',()=>{
+test('A full rack stops you, just like the smith',()=>{
   const full = (id,stock,rack=50)=>{everythingOpen(20); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{swordFine:rack,...stock}); const a = beginAction(id); simulate(ACT[id].sec*3); return [!!a,S.active===id,storeUsed('weapons')]};
   same(full('patchworkCloak',{smallHide:30}),full('sword',{ironBar:30,firewood:30}),'The same as a sword');
   same(full('patchworkCloak',{smallHide:30}),[false,false,50],'On a full rack');
@@ -1094,6 +1096,28 @@ test('With a full rack you can stop or go on, just like the smith',()=>{
   same(full('sword',{ironBar:30,firewood:30},49),[true,false,50],'A sword with room for one');
   same(full('patchworkCloak',{smallHide:30},49),[true,false,50],'A cloak with room for one');
   same([S.items.smallHide,S.xp.crafting],[24,xpFor(20)+63],'Only the hides of that one are used');
+});
+test('Crafting opens at combat level 10, after everything else',()=>{
+  everythingOpen(1); S.unlocked.crafting = false; same(nextUnlock(),'crafting','What is next'); refused(openNextPlace,'At combat level 1');
+  S.xp.combat = xpFor(10); same(openNextPlace(),'crafting','At combat level 10');
+});
+test('A save from 2.2 keeps everything, and can start with Crafting',()=>{
+  const d = copy(OLD_SAVES['2.2']); S = restore(copy(d));
+  same([S.gold,S.items.thickHide,S.wear.weapon,S.wear.armour,S.wear.cloak,S.run.place,level('combat'),level('magic'),level('crafting')],[d.gold,40,'yewStaff','warmRobe',null,'crypt',30,45,1],'After loading');
+  same(S.run,d.run,'The expedition after loading');
+  same(openNextPlace(),'crafting','What opens'); healthy('After opening');
+  S.active = null; S.guest = S.adventurerIn = 1e9;
+  const gold = S.gold, ore = S.items.goldOre;
+  for(let i=0;S.run&&i<20;i++)simulate(placeSec('crypt'));     // floor by floor, until they are home
+  const {place,paid,lost,loot,floors} = S.lastRun;
+  same([S.run,place,paid,lost],[null,'crypt',d.run.paid,false],'The expedition at the end');
+  check(floors>d.run.floor-DUNGEONS.crypt.from&&loot.gold>=d.run.loot.gold,`Only ${floors} floors and ${loot.gold} gold`);
+  same([S.gold,S.items.goldOre],[gold+loot.gold,ore+loot.goldOre],'What they brought home');
+  healthy('After the expedition');
+});
+test('The perks of Crafting help, but never make a party stronger',()=>{
+  same(PERKS.crafting.map(p=>p[0]),[20,40,60,80,99],'Levels');
+  for(const [,name,p] of PERKS.crafting)check(powerText(p)&&!p.partyPower&&!p.partyHealth,name);
 });
 
 /* ---------- WHAT'S NEW ---------- */

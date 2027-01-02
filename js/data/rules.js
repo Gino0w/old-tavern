@@ -32,7 +32,9 @@ const UNLOCKS = {
   expedition:{max:12,progress:()=>level('smithing'),title:'Nobody dares to go deeper',text:'Reach level 12 in smithing, so nobody has to go unarmed.',unit:'level',
     open:'A brave guest speaks up',story:'"What is at the bottom of that cave of yours?" asks a guest with a full stomach. The tavern goes quiet. "Pay me a few coins and I will go and look. You can keep what I find." Word gets around. Sell the drinks adventurers like, and they stay at the bar until you need them.'},
   combat:{max:1,progress:()=>open('expedition')?1:0,title:'You are not a fighter yet',text:'Open the expeditions.',unit:'opened',
-    open:'Why stay behind the bar?',story:'If guests dare to go into the cave, so do you. You roll up your sleeves and pick up a stick. Fight monsters under Combat, and go along on expeditions for free. The smith can make you a sword and armour, and you put them on under Character.'}
+    open:'Why stay behind the bar?',story:'If guests dare to go into the cave, so do you. You roll up your sleeves and pick up a stick. Fight monsters under Combat, and go along on expeditions for free. The smith can make you a sword and armour, and you put them on under Character.'},
+  crafting:{max:10,progress:()=>level('combat'),title:'Nobody here can work with hides',text:'Reach level 10 in combat.',unit:'level',
+    open:'The tanner unrolls her knives',story:'"You are throwing these away?" A woman with a leather apron holds up one of your hides. She sits down by the fire, takes out a needle and shows you the first stitch. You can now make cloaks and robes under Crafting. Wear a cloak under Character, and you find rare things more often.'}
 };
 const UNLOCK_ORDER = Object.keys(UNLOCKS);
 const CHARACTER_FACTOR = 3;              // character levels cost this many times the xp of a skill level
