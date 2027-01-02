@@ -265,7 +265,7 @@ function welcomeBack({ev,sec,capped}){
   if(ev.practised)r.push(`Your store was full ${fmt(ev.practised)}×, so you ${planOf('extra')?"learned a little less":'only practised for a little xp'}`);
   if(ev.stopped)r.push(`Stopped: ${ev.stopped}`);
   if(!r.length)r.push('Nothing happened. Start an action before you leave.');
-  r.unshift(`You were away for ${timeText(Math.floor(sec/60))}${capped?` (${maxOffline()/3600} hours is the maximum)`:''}.`);
+  r.unshift(`You were away for ${timeText(Math.floor(sec/60))}${capped?` (${maxOffline()/3600} hours is the maximum)`:''}.${capped&&PLANS.some(p=>p.offline*3600>maxOffline())?' A big plan in the shop makes that longer.':''}`);
   $('backL').innerHTML = r.map(x=>`<li>${x}</li>`).join('');
   if(!$('back').open)$('back').showModal();
 }

@@ -1,5 +1,5 @@
 /* GAME DATA: add items, recipes, prices and quests here */
-const VERSION = '2.0';                  // the same number is in version.json, so an open game sees that there is a newer one
+const VERSION = '2.1';                  // the same number is in version.json, so an open game sees that there is a newer one
 // price = what a guest pays. sellPrice = what the grocer gives for it.
 const ITEMS = {
   firewood:    {name:'Firewood',            icon:['log','#b5714a'],sellPrice:1},
@@ -478,12 +478,14 @@ const TREATS = {
 };
 // BIG PLANS: what you save your gold for. In this order, the next three are on sale. Each one is permanent.
 const PLANS_OPEN = 3;
-const FULL_XP = .1;                       // part of the xp while your store is full and the grocer's boy takes everything
-const PRACTICE_XP = .03;                  // and without him: you keep practising, but there is nowhere to put what you gather
+const FULL_XP = .05;                      // part of the xp while your store is full and the grocer's boy takes everything
+const PRACTICE_XP = .015;                 // and without him: you keep practising, but there is nowhere to put what you gather
 const PLANS = [
+  {id:'lantern',name:'A lantern in the window',cost:600,text:'Guests see that you are open, also when you are asleep.',offline:8,power:{}},
   {id:'boy',    name:"The grocer's boy",cost:1200,text:'He comes by with an empty cart and always has time.',extra:.05,power:{}},
   {id:'saw',    name:'Two-man saw',      cost:4000,  text:'You and the smith\'s son fell trees together.',power:{yield:{chopping:.5}}},
   {id:'baskets',name:'Bigger baskets',   cost:6000,  text:'Woven by a guest who could not pay his bill.',power:{yield:{foraging:.5}}},
+  {id:'key',    name:'A key for the neighbour',cost:7500,text:'She looks after the fire when you are gone for the day.',offline:12,power:{}},
   {id:'cart',   name:'Mine cart',        cost:9000,  text:'No more sacks on your back.',power:{yield:{mining:.5}}},
   {id:'private',name:'Private cellar',   cost:15000, text:'A small door with a big lock.',keep:72,power:{}},
   {id:'longBar',name:'A longer bar',     cost:30000, text:'Room for six more elbows.',power:{guests:.2}},
@@ -616,4 +618,5 @@ const ADVENTURER_SEC = 60;             // seconds between adventurers looking fo
 const buyerSec = rep=>Math.max(15,ADVENTURER_SEC-rep*.75);      // faster with more reputation: 15 from reputation 60
 const GROCER_PAYS = .4;                // part of the normal price, when you sell all your spare weapons at once
 const DRINK_SEC = 20;            // how long a guest keeps a glass
-const MAX_OFFLINE = 12*3600;     // at most 12 hours of offline progress
+const MAX_OFFLINE = 4*3600;      // at most 4 hours of offline progress. Big plans with offline make it longer
+const OLD_OFFLINE = 12*3600;     // what it was up to 2.0. An old save still gets this once, for the time it was already away

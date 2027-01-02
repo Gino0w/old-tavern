@@ -515,6 +515,20 @@ test('12 hours away gives the same as staying',()=>{
   near(S.xp.chopping,away[0],.03,'Xp in small steps');
   near(S.gold,away[1],.1,'Gold in small steps');
 });
+test('How long you can be away: 4 hours, and big plans make it longer',()=>{
+  fresh(); same(maxOffline(),4*3600,'Without plans');
+  for(const [id,h] of [['lantern',8],['key',12],['bed',24]]){S.plans[id] = true; same(maxOffline(),h*3600,`With ${id}`)}
+  fresh(); S.plans.bed = true; check(!plansOnSale().some(p=>p.offline),'A plan that does nothing is for sale');
+});
+test('An old save still gets its 12 hours once',()=>{
+  S = restore({v:2,pace:2}); same(maxOffline(),12*3600,'From before 2.1');
+  S.oldAway = false; S = restore(JSON.parse(JSON.stringify(S))); same(maxOffline(),4*3600,'After that');
+  S = restore({v:2,pace:2,plans:{bed:true}}); same(maxOffline(),24*3600,'With the room under the roof');
+});
+test('You can choose food and drink for the next party while one is away',()=>{
+  everythingOpen(20); S.items.cider = 9; S.items.mead = 9; S.party = team('drifter'); choosePack('cider'); startRun();
+  choosePack('mead'); same([S.run.pack,S.pack],[{drink:'cider'},{drink:'mead'}],'This party and the next');
+});
 test('A finished expedition and a grown garden wait for you',()=>{
   everythingOpen(20); S.gold = 5; plant(S.garden[0],'berries'); walkIn(team('drifter'));
   const ev = simulate(12*3600);

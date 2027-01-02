@@ -24,7 +24,7 @@ const users = k=>allActions.filter(a=>a.in[k]);
 const firstStep = STORE_SIZE[1], bucket = SHOP.smallBucket, group = g=>[...TOOL_GROUPS[g]].reverse();
 
 function startPage(){
-  return `<p>You take over an empty tavern. You gather things in the forest, the pond and the cave, turn them into drinks and food, and guests buy them. You do one thing at a time, and it goes on while you are away, for at most ${MAX_OFFLINE/3600} hours.</p>
+  return `<p>You take over an empty tavern. You gather things in the forest, the pond and the cave, turn them into drinks and food, and guests buy them. You do one thing at a time, and it goes on while you are away, for at most ${MAX_OFFLINE/3600} hours. <a href="#plans">Big plans</a> make that up to ${Math.max(...PLANS.map(p=>p.offline||0))} hours.</p>
   <p>Every skill helps the others, so it pays to train them all.</p>
   <h3>Your first half hour</h3><ol class="steps">
   <li>Chop firewood until foraging opens, then pick berries until the shop opens.</li>
@@ -176,7 +176,7 @@ function expeditionPage(){
   +table(['Ore','From floor'],Object.entries(CAVE_LOOT).map(([k,f])=>({cells:[named(icon(k),link(k)),f]})))
   +`<h3>On the way</h3><p>After every ${MEET_EVERY} floors the party comes across something that asks for a skill. You need a level of 2 for every floor, up to ${meetLevel(99)}, and you have to go along yourself. You also earn some xp in that skill. A miner can always do the ore. Is there nobody who can do it? Then you walk past it, and nothing bad happens.</p>`
   +table(['On the way','Skill','*What it gives'],Object.entries(MEETINGS).map(([id,m])=>({cells:[m.name,`<a href="#${m.skill}">${skillOf(m.skill).name}</a>`,{ore:'A lot of the best ore of that floor',runes:'A chest with as much gold as the floor itself',tree:'Logs, better ones when you are deeper',camp:`The party gets ${pct(MEETINGS.camp.heal)} of its health back`}[id]]})))
-  +`<h3>Food and drink for the party</h3><p>You can give the party one kind of drink and one kind of dish. It takes one for everybody, and they work until they are home again. Your choice stays for the next party, and guests leave enough for one trip. To save up for more, <a href="#guests">keep it all</a>. Is there not enough for everybody? Then they go without.</p>`
+  +`<h3>Food and drink for the party</h3><p>You can give the party one kind of drink and one kind of dish. It takes one for everybody, and they work until they are home again. You can also choose while a party is in the cave. Then it is for the next one. Your choice stays for every party after that, and guests leave enough for one trip. To save up for more, <a href="#guests">keep it all</a>. Is there not enough for everybody? Then they go without.</p>`
   +table(['Drink or dish','*What it does'],Object.keys(PACK).map(k=>({cells:[named(icon(k),link(k)),packText(k)]})));
 }
 const helpPage = ()=>`<h3>Is my game saved?</h3><p>Yes, by itself, in the browser you play in. Your phone and your computer each have their own game. If you clear the data of your browser, your game is gone.</p>

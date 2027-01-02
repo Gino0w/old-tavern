@@ -32,6 +32,7 @@ function tick(){                           // runs ten times per second
     if(sec>60||away.sec>300)welcomeBack(away);               // no report for a quick look at another tab
     away = null;
   }
+  S.oldAway = false;
   if(sec>60||ev.sold||ev.stopped||ev.cleaned||ev.floor||ev.treats||ev.finds.length||ev.gear.length||ev.heroLevel||ev.grown||ev.orders.length||Object.keys(ev.made).length){render(); save()}
   $('nowB').style.width = S.active?Math.max(0,1-S.rest/duration(ACT[S.active]))*100+'%':'0';
   if(tab==='table')showTable();

@@ -26,16 +26,20 @@ function runHtml(r){                       // while a party is in the cave
     +`<p>Health ${fmt(r.health)} of ${max}</p><div class="bar"><i style="width:${r.health/max*100}%;background:#7fae62"></i></div>`
     +`<p>Home in about ${timeText(Math.max(1,Math.ceil(left/60)))}, if everybody stays on their feet</p>`+'<div class="bar"><i id="floorB"></i></div>'
     +`<p>You paid ${fmt(r.paid)} gold. Found so far: ${lootText(r.loot)}. ${packNames(r.pack)?`They had ${packNames(r.pack)} with them. `:''}<b>Nothing is yours until you are home.</b> Does everybody fall, then the bag is gone.</p>${retreatHtml(r.retreat)}`+gearHtml(r.loot)
-    +(withMe?`<p>Legend trail: ${trailPct(S.trail)}${trailFull()&&!hasLegend(r.loot)?'. <b>The chest at the end holds a legend.</b>':''}</p>`:'')+metHtml(r.met)+`<button class="plain" data-callback>${withMe?'Go home now':'Call them back'}</button>`;
+    +(withMe?`<p>Legend trail: ${trailPct(S.trail)}${trailFull()&&!hasLegend(r.loot)?'. <b>The chest at the end holds a legend.</b>':''}</p>`:'')+metHtml(r.met)+`<button class="plain" data-callback>${withMe?'Go home now':'Call them back'}</button>`+packHtml(S.party,true);
 }
-function packHtml(party){                  // what they eat and drink on the way
+function packHtml(party,next=false){       // what they eat and drink on the way. next = the party is in the cave, so this is for the one after
   const n = party.length, row = t=>{
     const list = Object.keys(PACK).filter(k=>TREATS[k].kind===t&&(S.items[k]||S.made[k]||S.pack[t]===k));
     return list.map(k=>`<button data-pack="${k}" aria-pressed="${S.pack[t]===k}">${icon(k)}<span>${ITEMS[k].name}<small>${packText(k)} · ${fmt(S.items[k]||0)}×</small></span></button>`).join('');
   };
-  const buttons = row('drink')+row('dish'), short = Object.values(S.pack).filter(k=>(S.items[k]||0)<Math.max(1,n));
-  return !buttons?'':`<div class="wood seeds pack" role="group" aria-label="Food and drink for the party"><b>Food and drink for the party</b>${buttons}</div>`
-    +`<p>${short.length?`Not enough ${andList(short.map(k=>ITEMS[k].name.toLowerCase()))} for everybody, so they go without.`:'One drink and one dish for everybody, every time you send a party. Guests leave enough for one trip. To save up for more, keep it all.'}</p>`
+  const none = t=>{                        // nothing to choose yet: say what they like and how you get it
+    const k = Object.keys(PACK).find(k=>TREATS[k].kind===t), from = sourceOf(k);
+    return `<p class="hint">You have no ${t} that helps a party yet. The first one is ${ITEMS[k].name.toLowerCase()}, from ${skillName(from.skill)} level ${from.lvl}.</p>`;
+  };
+  const drinks = row('drink'), dishes = row('dish'), buttons = drinks+dishes, title = `Food and drink for ${next?'your next party':'the party'}`, short = next?[]:Object.values(S.pack).filter(k=>(S.items[k]||0)<Math.max(1,n));
+  return (buttons?`<div class="wood seeds pack" role="group" aria-label="${title}"><b>${title}</b>${buttons}</div>`:`<h2>${title}</h2>`)+(drinks?'':none('drink'))+(dishes?'':none('dish'))
+    +(!buttons?'':`<p>${short.length?`Not enough ${andList(short.map(k=>ITEMS[k].name.toLowerCase()))} for everybody, so they go without.`:next?'The party in the cave keeps what it took along. What you choose here is for the next one.':'One drink and one dish for everybody, every time you send a party. Guests leave enough for one trip. To save up for more, keep it all.'}</p>`)
     +Object.values(S.pack).map(k=>`<button class="plain" data-keep="${k}" aria-pressed="${!!S.keep[k]}">${S.keep[k]?'✓ Keeping':'Keep'} all ${ITEMS[k].name.toLowerCase()}${S.keep[k]?'. Tap to sell it again':''}</button>`).join(' ');
 }
 function placesHtml(){                     // where you can go

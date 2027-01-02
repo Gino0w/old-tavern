@@ -74,7 +74,7 @@ function power(kind,skill){                // sum of your quests, perks, treasur
   return n;
 }
 const andList = a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]||'';
-const pct = x=>Math.round(x*100)+'%';
+const pct = x=>+(x*100).toFixed(x<.02?1:0)+'%';             // small ones with one decimal, like 1.5%
 const POWER_TEXT = {                       // how each kind of power reads
   speed:(x,who)=>`${who} ${pct(x)} faster`,
   yield:(x,who)=>`+${pct(x)} from ${who}`,
@@ -106,11 +106,11 @@ const planText = p=>[powerText(p.power),p.extra&&`When a store is full, he buys 
 const rewardText = q=>q.reward||powerText(q.power);
 const whereText = w=>w.floor?`In the cave, on floor ${w.floor} or deeper`:w.guest?'Something a guest may leave behind'   // where you can find a treasure
   :MONSTER_LOOT[w.action]?`From ${ACT[w.action].name.toLowerCase()}`:w.action?`While you ${ACT[w.action].name.toLowerCase()}`:`${skillOf(w.skill).name}${w.lvl>1?`, with anything from level ${w.lvl} up`:', with anything you do there'}`;
-const planOf = key=>PLANS.find(p=>p[key]&&S.plans[p.id])?.[key];
-const plansOnSale = ()=>PLANS.filter(p=>!S.plans[p.id]).slice(0,PLANS_OPEN);
+const planOf = key=>Math.max(0,...PLANS.filter(p=>p[key]&&S.plans[p.id]).map(p=>p[key]));      // the best one you have, or 0
+const plansOnSale = ()=>PLANS.filter(p=>!S.plans[p.id]&&!(p.offline<planOf('offline'))).slice(0,PLANS_OPEN);
 const festivalCost = ()=>Math.round(FESTIVAL.cost*FESTIVAL.grow**S.festivals/1000)*1000;
 const maxWaiting = ()=>planOf('waiting')||MAX_WAITING;
-const maxOffline = ()=>(planOf('offline')||0)*3600||MAX_OFFLINE;
+const maxOffline = ()=>Math.max(planOf('offline')*3600,S.oldAway?OLD_OFFLINE:MAX_OFFLINE);
 const treatKeep = ()=>planOf('keep')||TREAT_KEEP;
 
 /* ---------- FURNITURE ---------- */

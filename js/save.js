@@ -4,7 +4,7 @@ const SAVE_KEY = TEST?'old-tavern-test':'old-tavern-v2';
 
 function newGame(){
   return {
-    v:2, pace:2, savedAt:Date.now(), intro:false,            // pace = which xp table this save uses
+    v:2, pace:2, savedAt:Date.now(), oldAway:false, intro:false,      // pace = which xp table this save uses, oldAway = from before 2.1, when 12 hours away still counted
     me:{name:'',...FIRST_LOOK}, meFound:false,               // your character, and if you have seen the pop-up to make it
     headstart:0, hero:{xp:0,might:0,vigour:0,luck:0}, place:'tunnels', retreat:.25, wound:0, legends:{}, trail:0,           // your adventurer level and its points, and where the party goes
     gold:0, items:{}, xp:{}, sold:{}, made:{}, seen:{},
@@ -73,6 +73,7 @@ function restore(d){                       // turns any save into a valid one
   s.gold = whole(d.gold);
   s.savedAt = Math.min(num(d.savedAt,Date.now()),Date.now());
   s.intro = d.intro===true;
+  s.oldAway = d.oldAway!==false;
   s.me = {name:cleanName(d.me?.name),...checkLook(d.me)};       // saves from before 1.8 get the look the innkeeper always had
   s.meFound = d.meFound===true;
 

@@ -1,6 +1,12 @@
 /* CHANGELOG: what players see under What's new. The text is an exact copy of CHANGELOG.md, because a page that you open from a folder cannot read that file. Change both. */
 const CHANGELOG = String.raw`# Changelog
 
+## 2.1 (2 January 2027)
+
+- **Food and drink for the next party:** you can now choose what the next party takes along while another one is still in the cave. Do you have nothing that helps yet? Then you see what you can make first.
+- **Being away:** your tavern now keeps going for 4 hours while you are away, instead of 12. Two new big plans in the shop make that 8 and 12 hours, and with the room under the roof it is still 24. The first time you come back after this update, your old 12 hours still count.
+- **A full store:** you still learn when a store is full, but less than before: 1.5% of the xp, or 5% with the grocer's boy. So it pays to sell, use or upgrade in time.
+
 ## 2.0 (1 January 2027)
 
 - **You can lose now:** nothing from an expedition is yours until you are home. When everybody falls, the bag is gone and you have to recover. You always keep what you wear and the xp you earned. Before you leave you see how dangerous it is, and you choose when the party turns back.
