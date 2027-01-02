@@ -655,6 +655,18 @@ test('You can buy every tool only once',()=>{
   }
   for(const g in TOOL_GROUPS)for(const k of TOOL_GROUPS[g])same(buyItem(k,1),null,`${k} when you have them all`);
 });
+test('Weapons and armour teach you more than jewels and loose bars, and better metal teaches more',()=>{
+  everythingOpen(80); for(const g of ['axe','pickaxe'])giveTool(TOOL_GROUPS[g][0]); S.claimed = {}; forget();
+  const chain = k=>{                       // seconds and smithing xp for one of these, with everything you need for it
+    if(k==='wood')k = 'firewood';
+    const a = k==='ironOre'?ACT.ironVein:makerOf(k), n = a.out[k]*(1+doubleChance(a)/100), need = Object.entries(a.in).map(([x,q])=>chain(x).map(v=>v*q));
+    return [duration(a)+need.reduce((t,x)=>t+x[0],0),(a.skill.id==='smithing'?a.xp:0)+need.reduce((t,x)=>t+x[1],0)].map(v=>v/n);
+  };
+  const rate = k=>{const [sec,xp] = chain(k); return xp/sec}, metals = [['ironHelmet','sword','ironArmour'],['steelHelmet','steelSword','steelArmour'],['silversteelHelmet','silversteelSword','silversteelArmour'],['moonstoneHelmet','moonstoneBlade','moonstoneArmour']];
+  const least = metals.map(m=>Math.min(...m.map(rate))), most = metals.map(m=>Math.max(...m.map(rate)));
+  for(let i=1;i<4;i++)check(least[i]>most[i-1],`Metal ${i+1} teaches less than the one before it`);
+  for(const [i,jewel,bar] of [[1,'silverRing','silverBar'],[2,'goldRing','goldBar'],[3,'amulet','steelBar']])check(rate(jewel)<least[i]&&rate(bar)<least[i],`${jewel} or ${bar} teaches more than armour`);
+});
 test('You can smith weapons and armour as often as you like, and you keep learning',()=>{
   for(const k of ['sword','ironHelmet','ironArmour','steelHelmet','steelSword','steelArmour','silversteelHelmet','moonstoneHelmet']){
     everythingOpen(70); Object.assign(S.items,{ironBar:25,steelBar:25,silverBar:25,moonstone:25,firewood:20}); const xp = S.xp.smithing;
