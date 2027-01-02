@@ -545,10 +545,11 @@ function rollRarity(odds){                 // for the chest: always something, a
   for(const [r,w] of list)if((x -= w)<0)return r;
   return list[0][0];
 }
-// The legend trail, in parts of 1. It goes up by your chance of a legend, found or not, so it is the same in every place. Only bringing a legend home empties it
+// The legend trail, in parts of 1. It goes up by your chance of a legend, found or not, and a bit faster where a place has its own `trail`. Only bringing a legend home empties it
 const chestLegend = odds=>dropChance(odds,'legendary')/Object.keys(odds).reduce((n,r)=>n+dropChance(odds,r),0);
-const floorTrail = id=>DUNGEONS[id].kills*dropChance(DUNGEONS[id].odds,'legendary')/TRAIL_SURE;
-const tripTrail = id=>(DUNGEONS[id].to-DUNGEONS[id].from+1)*floorTrail(id)+chestLegend(DUNGEONS[id].odds)/TRAIL_SURE;      // for a whole trip
+const trailSpeed = id=>(DUNGEONS[id].trail||1)/TRAIL_SURE;
+const floorTrail = id=>DUNGEONS[id].kills*dropChance(DUNGEONS[id].odds,'legendary')*trailSpeed(id), chestTrail = id=>chestLegend(DUNGEONS[id].odds)*trailSpeed(id);
+const tripTrail = id=>(DUNGEONS[id].to-DUNGEONS[id].from+1)*floorTrail(id)+chestTrail(id);      // for a whole trip
 const follow = n=>{S.trail = Math.min(1,S.trail+n)};
 const trailFull = ()=>S.trail>=1-1e-9;
 const legendsIn = id=>[...new Set(GEAR_KINDS.flatMap(kind=>DUNGEONS[id].tiers.map(t=>kind[Math.min(t,kind.length-1)]+'Legend')))];
@@ -604,7 +605,7 @@ function finishFloor(ev){                  // one floor of the expedition is ove
   r.floor++;
   if(f>=p.to){                              // the last floor: the chest, and then home
     r.done = true;
-    if(me){gainHeroXp(p.xp*(p.to-p.from+1)*FINISH_XP,ev); follow(chestLegend(p.odds)/TRAIL_SURE); findGear(r.place,ev,trailFull()&&!hasLegend(r.loot)?'legendary':rollRarity(p.odds))}
+    if(me){gainHeroXp(p.xp*(p.to-p.from+1)*FINISH_XP,ev); follow(chestTrail(r.place)); findGear(r.place,ev,trailFull()&&!hasLegend(r.loot)?'legendary':rollRarity(p.odds))}
     endRun(ev);
     return;
   }

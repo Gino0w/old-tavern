@@ -1132,7 +1132,12 @@ test('The legend trail fills with every floor, also when you lose, and only a le
   const was = S.trail; S.run.health = 1; S.wear = {weapon:null,armour:null,jewel:null}; finishFloor(newEvents()); same([S.lastRun.lost,S.trail],[true,was],'After losing');
   S.wound = 0; onFloor(3,[hired('drifter')]); finishFloor(newEvents()); same(S.trail,was,'Without you');
   onFloor(3,[ME]); S.run.loot.swordLegend = 1; callBack(newEvents()); same(S.trail,0,'With a legend at home');
-  for(const id in DUNGEONS){const o = DUNGEONS[id].odds, n = DUNGEONS[id].to-DUNGEONS[id].from+1; near(tripTrail(id)*TRAIL_SURE,n*DUNGEONS[id].kills*dropChance(o,'legendary')+dropChance(o,'legendary')/Object.keys(o).reduce((x,r)=>x+dropChance(o,r),0),1e-9,'A whole trip in '+id)}
+  for(const id in DUNGEONS){const o = DUNGEONS[id].odds, n = DUNGEONS[id].to-DUNGEONS[id].from+1; near(tripTrail(id)*TRAIL_SURE/(DUNGEONS[id].trail||1),n*DUNGEONS[id].kills*dropChance(o,'legendary')+dropChance(o,'legendary')/Object.keys(o).reduce((x,r)=>x+dropChance(o,r),0),1e-9,'A whole trip in '+id)}
+});
+test('The deeper you go, the faster the legend trail fills for every hour',()=>{
+  const hours = Object.keys(DUNGEONS).map(id=>(DUNGEONS[id].to-DUNGEONS[id].from+1)*DUNGEONS[id].sec/3600/tripTrail(id));
+  for(let i=1;i<hours.length;i++)check(hours[i]<hours[i-1],`Place ${i+1} is slower than the one before: ${hours.map(Math.round)}`);
+  check(hours[0]<hours[1]*1.25,`The rat tunnels are far too slow: ${hours.map(Math.round)}`);
 });
 test('A full trail gives a legend in the next chest, a new one first, and never without a chest',()=>{
   for(let i=0;i<60;i++){
