@@ -1,4 +1,4 @@
-/* WIKI: builds every page from the data of the game. Change a price in data.js and it changes here too. */
+/* WIKI: builds every page from the data of the game. Change a price in js/data and it changes here too. */
 const byId = i=>document.getElementById(i);
 const num = n=>n.toLocaleString('en-GB');
 const round = n=>+n.toFixed(1);

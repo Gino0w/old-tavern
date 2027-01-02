@@ -1,0 +1,198 @@
+/* GAME DATA: items and prices, what you wear, the shop, tools, stores and water */
+// price = what a guest pays. sellPrice = what the grocer gives for it.
+const ITEMS = {
+  firewood:    {name:'Firewood',            icon:['log','#b5714a'],sellPrice:1},
+  birchLogs:        {name:'Birch logs',  icon:['log','#d9c3a5'],sellPrice:2},
+  pineLogs:         {name:'Pine logs',  icon:['log','#c98a4e'],sellPrice:4},
+  oakLogs:         {name:'Oak logs',   icon:['log','#8f5a3c'],sellPrice:7},
+  walnutLogs:     {name:'Walnut logs',icon:['log','#5f3a34'],sellPrice:13},
+  chestnutLogs:   {name:'Chestnut logs',icon:['log','#a8643f'],sellPrice:20},
+  yewLogs:        {name:'Yew logs',icon:['log','#c5584a'],sellPrice:32},
+  ancientLogs:    {name:'Ancient oak logs',icon:['log','#6f7a5a'],sellPrice:55},
+  berries:      {name:'Berries',          icon:['berry','#c5485e'],sellPrice:1},
+  mushrooms: {name:'Mushrooms',     icon:['mushroom','#e8c9a6'],sellPrice:2},
+  herbs:     {name:'Herbs',         icon:['herb','#7fae62'],sellPrice:4},
+  grapes:     {name:'Grapes',         icon:['berry','#8d5aa8'],sellPrice:7},
+  apples:      {name:'Apples',          icon:['apple','#c5485e'],sellPrice:13},
+  truffles:    {name:'Truffles',        icon:['truffle','#6b4a3f'],sellPrice:22},
+  honey:       {name:'Honey',           icon:['honey','#f0aa3e'],sellPrice:34},
+  saffron:     {name:'Saffron',         icon:['flower','#a77fd0'],sellPrice:60},
+  roach:       {name:'Roach',           icon:['fish','#a9b8c4'],sellPrice:2},
+  perch:       {name:'Perch',           icon:['fish','#9fae5a'],sellPrice:4},
+  trout:       {name:'Trout',           icon:['fish','#d99a7a'],sellPrice:8},
+  eel:         {name:'Eel',             icon:['eel','#6f7a5a'],sellPrice:14},
+  pike:        {name:'Pike',            icon:['fish','#6f9a6a'],sellPrice:22},
+  salmon:      {name:'Salmon',          icon:['fish','#f08a76'],sellPrice:36},
+  sturgeon:    {name:'Sturgeon',        icon:['fish','#7f8fa6'],sellPrice:62},
+  oldBoot:     {name:'Old boot',        icon:['boot','#8a5a44'],sellPrice:5},
+  scrapIron:   {name:'Scrap iron',      icon:['scrap','#a8735a'],sellPrice:3},
+  coal:       {name:'Coal',           icon:['coal','#3d343a'],sellPrice:3},
+  ironOre:   {name:'Iron ore',       icon:['ore','#c9764f'], sellPrice:4},
+  ironBar:  {name:'Iron bar',      icon:['bar','#b9b3c4'],sellPrice:14},
+  silverOre:  {name:'Silver ore',      icon:['ore','#e4e0ec'],sellPrice:12},
+  goldOre:    {name:'Gold ore',        icon:['ore','#ffd27a'],sellPrice:30},
+  moonstone:  {name:'Moonstone',       icon:['gem','#a9d3e6'],sellPrice:75},
+  steelBar:   {name:'Steel bar',       icon:['bar','#7f8fa6'],sellPrice:45},
+  silverBar:  {name:'Silver bar',      icon:['bar','#e4e0ec'],sellPrice:35},
+  goldBar:    {name:'Gold bar',        icon:['bar','#ffd27a'],sellPrice:90},
+  sword:      {name:'Sword',          icon:['sword','#d9d4e2'],adventurerPrice:140},
+  silverRing: {name:'Silver ring',     icon:['ring','#e4e0ec'],adventurerPrice:190},
+  steelSword: {name:'Steel sword',     icon:['sword','#8fa3bd'],adventurerPrice:580},
+  goldRing:   {name:'Gold ring',       icon:['ring','#ffd27a'],adventurerPrice:400},
+  amulet:     {name:'Moonstone amulet',icon:['amulet','#a9d3e6'],adventurerPrice:700},
+  ironArmour:      {name:'Iron armour',      icon:['armour','#b9b3c4'],adventurerPrice:160},
+  steelArmour:     {name:'Steel armour',     icon:['armour','#8fa3bd'],adventurerPrice:880},
+  silversteelSword:{name:'Silversteel sword',icon:['sword','#d5e6ef'],adventurerPrice:920},
+  silversteelArmour:{name:'Silversteel armour',icon:['armour','#d5e6ef'],adventurerPrice:1150},
+  moonstoneBlade:  {name:'Moonstone blade',  icon:['sword','#8fcbe6'],adventurerPrice:1200},
+  moonstoneArmour: {name:'Moonstone armour', icon:['armour','#8fcbe6'],adventurerPrice:1450},
+  oakStaff:       {name:'Oak staff',       icon:['staff',['#8f5a3c','#93c265']],adventurerPrice:100},
+  silverStaff:    {name:'Silver staff',    icon:['staff',['#e4e0ec','#d9a7e8']],adventurerPrice:340},
+  yewStaff:       {name:'Yew staff',       icon:['staff',['#c5584a','#ffd27a']],adventurerPrice:470},
+  moonstoneStaff: {name:'Moonstone staff', icon:['staff',['#6f7a5a','#8fcbe6']],adventurerPrice:640},
+  linenRobe:      {name:'Linen robe',      icon:['robe','#d9c3a5']},
+  silverRobe:     {name:'Silver robe',     icon:['robe','#b9b3c4']},
+  warmRobe:       {name:'Warm robe',       icon:['robe','#a14643']},
+  moonstoneRobe:  {name:'Moonstone robe',  icon:['robe','#6f9fd0']},
+  faintEssence:   {name:'Faint essence',   icon:['essence','#a9b8c4'],sellPrice:4},
+  brightEssence:  {name:'Bright essence',  icon:['essence','#ffd27a'],sellPrice:10},
+  deepEssence:    {name:'Deep essence',    icon:['essence','#8f8af0'],sellPrice:26},
+  starEssence:    {name:'Star essence',    icon:['essence','#e8a7e0'],sellPrice:65},
+  smallHide:  {name:'Small hide',     icon:['hide','#b08a6a'],sellPrice:2},
+  spiderSilk: {name:'Spider silk',    icon:['silk','#e4e0ec'],sellPrice:5},
+  thickHide:  {name:'Thick hide',     icon:['hide','#8a5f45'],sellPrice:10},
+  trollHide:  {name:'Troll hide',     icon:['hide','#6f8a6a'],sellPrice:20},
+  shadowCloth:{name:'Shadow cloth',   icon:['hide','#6a5a8a'],sellPrice:32},
+  dragonHide: {name:'Dragon hide',    icon:['hide','#c5485e'],sellPrice:50},
+  water:      {name:'Water',          icon:['drop','#6fb3d9']},
+  berryBeer:  {name:'Berry beer',      icon:['mug','#d9566a'], price:15,glass:1},
+  strongBeer:   {name:'Strong berry beer',icon:['mug','#93304a'], price:30,glass:1},
+  herbalBeer: {name:'Herbal beer',     icon:['mug','#c79a3c'], price:48,glass:1},
+  wine:        {name:'Wine',            icon:['wine','#7b2a52'],price:90,glass:1},
+  cider:       {name:'Apple cider',      icon:['mug','#e0a83c'], price:125,glass:1},
+  port:        {name:'Village port',       icon:['wine','#4d1530'],price:270,glass:1},
+  mead:        {name:'Mead',            icon:['mug','#f0c04a'], price:230,glass:1},
+  goldenAle:   {name:'Golden ale',      icon:['mug','#ffe08a'], price:330,glass:1},
+  roastedMushrooms:  {name:'Roasted mushrooms',icon:['mushroom','#b06b3f'],price:14},
+  mushroomSoup:        {name:'Mushroom soup',  icon:['bowl','#d8b48a'], price:28},
+  herbSoup: {name:'Herb soup',     icon:['bowl','#8fae5e'], price:46},
+  applePie:       {name:'Apple pie',      icon:['applePie','#d99a4e'],price:110},
+  truffleDish:     {name:'Truffle dish',  icon:['bowl','#7a5548'], price:155},
+  honeyCake:       {name:'Honey cake',    icon:['applePie','#f0aa3e'],price:230},
+  saffronStew:     {name:'Saffron stew',  icon:['bowl','#f0c04a'], price:300},
+  grilledPerch:    {name:'Grilled perch', icon:['fishDish','#c9a04e'],price:38},
+  fishSoup:        {name:'Fish soup',     icon:['bowl','#e8a878'], price:75},
+  smokedEel:       {name:'Smoked eel',    icon:['fishDish','#7a5a48'],price:132},
+  bakedPike:       {name:'Baked pike',    icon:['fishDish','#8fae5e'],price:190},
+  honeySalmon:     {name:'Honey salmon',  icon:['fishDish','#f08a76'],price:265},
+  sturgeonFeast:   {name:'Sturgeon feast',icon:['fishDish','#a9b8d4'],price:380}
+};
+// WEAR: what your character can wear, the weakest first. lvl = the level you need in that skill. gold:.05 = 5% more gold from an expedition
+// A sword and armour are for combat, a staff and a robe for magic. They do not go together. cost = what the grocer asks for it
+const SLOTS = {weapon:'Weapon',armour:'Armour or robe',jewel:'Jewel'};
+const PLAIN_WEAR = {
+  sword:           {slot:'weapon',skill:'combat',lvl:1, power:2},
+  steelSword:      {slot:'weapon',skill:'combat',lvl:20,power:5},
+  silversteelSword:{slot:'weapon',skill:'combat',lvl:40,power:7},
+  moonstoneBlade:  {slot:'weapon',skill:'combat',lvl:65,power:10},
+  oakStaff:        {slot:'weapon',skill:'magic',lvl:1, power:2},
+  silverStaff:     {slot:'weapon',skill:'magic',lvl:20,power:5},
+  yewStaff:        {slot:'weapon',skill:'magic',lvl:40,power:7},
+  moonstoneStaff:  {slot:'weapon',skill:'magic',lvl:65,power:10},
+  ironArmour:       {slot:'armour',skill:'combat',lvl:5, health:10},
+  steelArmour:      {slot:'armour',skill:'combat',lvl:20,health:25},
+  silversteelArmour:{slot:'armour',skill:'combat',lvl:40,health:35},
+  moonstoneArmour:  {slot:'armour',skill:'combat',lvl:65,health:50},
+  linenRobe:        {slot:'armour',skill:'magic',lvl:5, health:5, cost:150},
+  silverRobe:       {slot:'armour',skill:'magic',lvl:20,health:12,cost:1500},
+  warmRobe:         {slot:'armour',skill:'magic',lvl:40,health:17,cost:6000},
+  moonstoneRobe:    {slot:'armour',skill:'magic',lvl:65,health:25,cost:20000},
+  silverRing:{slot:'jewel',lvl:1,gold:.05},
+  goldRing:  {slot:'jewel',lvl:1,gold:.1},
+  amulet:    {slot:'jewel',lvl:1,gold:.15}
+};
+// QUALITY: what the smith makes for you to wear sometimes turns out better. chance = at the level of the recipe, perLevel = more for every level above it
+// power and gold come on top, health:.1 = 10% more, price = times the normal price. A masterwork is never better than the plain one of the next metal
+const QUALITY = {
+  Fine:  {name:'Fine',      rarity:'rare', chance:.05, perLevel:.002, power:1,health:.1, gold:.02,price:1.5},
+  Master:{name:'Masterwork',rarity:'super',chance:.002,perLevel:.0002,power:2,health:.25,gold:.05,price:3},
+  Legend:{name:'Legendary', rarity:'legendary',cave:true,power:4,health:.6,gold:.1,price:10}
+};
+// RARITY: how special a piece is, from the first to the last. The smith makes the first three. A legendary only lies in the cave
+const RARITY = {
+  basic:    {name:'Basic',     color:'#cdbba6'},
+  rare:     {name:'Rare',      color:'#6fb6ef'},
+  super:    {name:'Super rare',color:'#c79bff'},
+  legendary:{name:'Legendary', color:'#ffb640'}
+};
+// LEGENDS: every kind has one legend, with its own name and something extra that only works while you wear it
+const LEGENDS = {
+  sword:['Ratcleaver',{speed:{combat:.05}}], steelSword:['The Last Round',{caveGold:.1}], silversteelSword:['Wolfsbane',{partyPower:.05}], moonstoneBlade:['Moonrender',{partyPower:.1}],
+  oakStaff:['Old Root',{speed:{magic:.05}}], silverStaff:['Whisperwood',{finds:.15}], yewStaff:['Stormcaller',{partyPower:.05}], moonstoneStaff:['Star of the Deep',{partyPower:.1}],
+  ironArmour:['The Barrel Coat',{partyHealth:.05}], steelArmour:['Gatekeeper',{partyHealth:.05}], silversteelArmour:['Hide of the Pack',{partyHealth:.08}], moonstoneArmour:['Nightwall',{partyHealth:.12}],
+  linenRobe:["The Brewer's Robe",{speed:{brewing:.1}}], silverRobe:['Mistweave',{xp:.03}], warmRobe:['Emberwrap',{partyHealth:.08}], moonstoneRobe:['Robe of a Thousand Nights',{xp:.06}],
+  silverRing:['Lucky Penny',{price:.05}], goldRing:['Ring of the Full House',{guests:.1}], amulet:['Heart of the Mountain',{xp:.05}]
+};
+const WEAR = {};                          // with the better ones in it: sword, swordFine, swordMaster, steelSword and so on. of = the plain one
+for(const k in PLAIN_WEAR){
+  const w = WEAR[k] = PLAIN_WEAR[k];
+  for(const q in QUALITY){
+    const {name,rarity,power,health,gold,price} = QUALITY[q], it = ITEMS[k], legend = q==='Legend'&&LEGENDS[k];
+    WEAR[k+q] = {...w,...(w.power&&{power:w.power+power}),...(w.health&&{health:Math.round(w.health*(1+health))}),...(w.gold&&{gold:+(w.gold+gold).toFixed(2)}),rarity,...(legend&&{gives:legend[1]}),...(w.cost&&{cost:0,found:true})};
+    ITEMS[k+q] = {name:legend?legend[0]:name+' '+it.name.toLowerCase(),icon:it.icon,adventurerPrice:Math.round((it.adventurerPrice||w.cost/10)*price),of:k,quality:q};
+  }
+}
+const HEARTH_COST = [75,400];          // cost per upgrade; each one gives +1 drink per brew, for kettle and barrel
+// Nothing breaks. You need every tool only once, and the smith makes a better one. Glasses are the exception: more glasses serve more guests.
+const SHOP = {                 // what the grocer sells
+  kettle:{name:'Old kettle',price:40,text:'For brewing beer and cider.'},
+  glass: {name:'Old glass',  price:10,text:'Every guest with a drink needs a clean one.'},
+  smallBucket:{name:'Small bucket',price:10, water:2,text:'Carries 2 water from the well.'},
+  bigBucket:{name:'Big bucket',price:120,water:4,text:'Carries 4 water from the well.'},
+  oldPan:  {name:'Old pan',price:90,text:'For cooking.',unlock:'brewing'},
+  barrel:  {name:'Old barrel',   price:300,text:'For wine and port.',unlock:'brewing'},
+  axe:  {name:'Old axe',price:25,text:'For chopping trees. Firewood needs no axe.'},
+  pickaxe:  {name:'Old pickaxe',price:40,text:'For mining in the cave.',unlock:'mining'},
+  rod:  {name:'Old fishing rod',price:35,text:'For fishing in the pond.',unlock:'fishing'}
+};
+const GEAR = {...SHOP,         // everything you work with: from the shop and from the smith. fast:.25 = 25% faster
+  pan:       {name:'Iron pan',           fast:.25,text:'25% faster cooking'},
+  ironAxe:   {name:'Iron axe',           fast:.25,text:'25% faster chopping of trees'},
+  ironPickaxe:  {name:'Iron pickaxe',fast:.25,text:'25% faster mining'},
+  ironRod:   {name:'Iron fishing rod',   fast:.25,text:'25% faster fishing'},
+  ironKettle:{name:'Iron kettle',     fast:.25,text:'25% faster brewing of beer, cider and mead'},
+  ironBucket:{name:'Iron bucket',     water:8,text:'Carries 8 water from the well'},
+  steelPan:    {name:'Steel pan',    fast:.5,text:'50% faster cooking'},
+  steelAxe:    {name:'Steel axe',    fast:.5,text:'50% faster chopping of trees'},
+  steelPickaxe:{name:'Steel pickaxe',fast:.5,text:'50% faster mining'},
+  steelRod:    {name:'Steel fishing rod',fast:.5,text:'50% faster fishing'},
+  steelKettle: {name:'Steel kettle', fast:.5,text:'50% faster brewing of beer, cider and mead'}
+};
+const TOOL_GROUPS = {kettle:['steelKettle','ironKettle','kettle'],barrel:['barrel'],axe:['steelAxe','ironAxe','axe'],pickaxe:['steelPickaxe','ironPickaxe','pickaxe'],pan:['steelPan','pan','oldPan'],rod:['steelRod','ironRod','rod'],bucket:['ironBucket','bigBucket','smallBucket']};  // best one first
+// BURN: how much wood one log counts for in a recipe. What is left of the fire is for the next time
+const BURN = {firewood:1,birchLogs:1.25,pineLogs:1.5,oakLogs:1.75,walnutLogs:2,chestnutLogs:2.5,yewLogs:3,ancientLogs:4};
+// STORES: every kind of item has its own store, which holds a total for all its items together. Each one is upgraded on its own.
+const STORES = {
+  wood:   {name:'Wood shed',  items:['firewood','birchLogs','pineLogs','oakLogs','walnutLogs','chestnutLogs','yewLogs','ancientLogs']},
+  pantry: {name:'Pantry',     items:['berries','mushrooms','herbs','grapes','apples','truffles','honey','saffron']},
+  fish:   {name:'Fish crate', items:['roach','perch','trout','eel','pike','salmon','sturgeon','oldBoot']},
+  forge:  {name:'Forge store',items:['coal','ironOre','scrapIron','silverOre','goldOre','moonstone','ironBar','steelBar','silverBar','goldBar']},
+  weapons:{name:'Weapon rack',items:Object.keys(WEAR)},
+  hides:  {name:'Hide rack',  items:['smallHide','spiderSilk','thickHide','trollHide','shadowCloth','dragonHide']},
+  essence:{name:'Essence jars',items:['faintEssence','brightEssence','deepEssence','starEssence']},
+  basin:  {name:'Water basin',items:['water']},
+  cellar: {name:'Beer cellar',items:['berryBeer','strongBeer','herbalBeer','wine','cider','port','mead','goldenAle']},
+  kitchen:{name:'Kitchen shelf',items:['roastedMushrooms','mushroomSoup','herbSoup','applePie','truffleDish','honeyCake','saffronStew','grilledPerch','fishSoup','smokedEel','bakedPike','honeySalmon','sturgeonFeast']},
+  rack:   {name:'Glass rack', items:[],sizes:[{max:2},{max:4,cost:40},{max:6,cost:150},{max:8,cost:600},{max:12,cost:3000}]}   // for glasses
+};
+// Small steps first, bigger ones later. The same for every store without its own sizes.
+const STORE_SIZE = [{max:50},{max:75,cost:40},{max:125,cost:100},{max:200,cost:250},{max:350,cost:700},{max:600,cost:2000},{max:1000,cost:6000},{max:2000,cost:15000},{max:4000,cost:35000}];
+// What the tavern gets when you have done this many store upgrades in total
+const TAVERN_EXTRAS = [
+  {from:3, id:'lanterns',text:'Two lanterns now light the door of your tavern.'},
+  {from:8, id:'flowers', text:'There are flowers under the windows of your tavern.'},
+  {from:15,id:'flags',   text:'Colourful flags hang along the roof of your tavern.'},
+  {from:25,id:'vane',    text:'A golden rooster shines on the roof of your tavern.'}
+];
+// WATER: beer needs it, and every used glass is rinsed with it.
+const RINSE_WATER = 1;
