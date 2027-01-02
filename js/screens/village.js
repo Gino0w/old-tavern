@@ -6,7 +6,7 @@ let buyQty = 1, sellQty = 1;
 const SHOP_TABS = {buy:'Buy',sell:'Sell'};
 let shopTab = null;                        // the part of the shop you are looking at. Empty = pick one when you walk in
 const shopRow = (attr,art,name,text,button)=>`<div class="card act" ${attr}>${pic(art)}<div><h3>${name}</h3><p>${text}</p></div>${button}</div>`;
-const buyRow = ([k,w])=>shopRow(`data-w="${k}"`,icon(k),w.name,`<span>${w.text}</span><span class="st"></span>`,`<button class="go" data-buy="${k}"><span></span><small></small></button>`);
+const buyRow = ([k,w])=>shopRow(`data-w="${k}"`,icon(k),w.name,`<span class="lvBox"></span><span>${w.text}</span>${TOOL_EXTRAS[k]?`<span><b>${TOOL_EXTRAS[k].name}:</b> ${lowerFirst(TOOL_EXTRAS[k].text)}</span>`:''}<span class="st"></span>`,`<button class="go" data-buy="${k}"><span></span><small></small></button>`);
 const robeRow = k=>shopRow(`data-robes="${k}"`,icon(k),ITEMS[k].name,`<span class="lvBox"></span><span>${wearText(k)}</span>`,`<button class="go" data-robe="${k}"><span></span><small></small></button>`);
 const sellRow = k=>shopRow(`data-v="${k}"`,icon(k),ITEMS[k].name,'',`<button class="go" data-sell="${k}">Sell<small></small></button>`);
 const qtyRow = (what,list)=>`<div class="qty" role="group" aria-label="Amount to ${what} at once"><span>How many?</span>${list.map(n=>`<button data-${what}qty="${n}">${n||'All'}</button>`).join('')}</div>`;
@@ -15,10 +15,10 @@ function shopList(){
   return '<div class="seg" role="group" aria-label="Parts of the shop">'
     +Object.entries(SHOP_TABS).map(([id,name])=>`<button data-shoptab="${id}">${name}</button>`).join('')+'</div>'
     +'<div data-part="buy">'+storeCard('rack')+qtyRow('buy',BUY_AMOUNTS)+'<div class="cards">'+Object.entries(SHOP).map(buyRow).join('')+'</div>'
-      +'<p class="hint" id="allBought">You have every tool the grocer sells. The smith makes better ones.</p>'
+      +'<p class="hint" id="allBought">You have every tool the grocer sells.</p>'
       +'<h2 data-robes>Robes for a mage</h2><div class="cards">'+WEAR_ORDER.filter(k=>WEAR[k].cost).map(robeRow).join('')+'</div></div>'
     +'<div data-part="sell">'+qtyRow('sell',SELL_AMOUNTS)+'<div class="cards">'
-      +`<div class="card act" id="spare">${picOf('sword')}<div><h3>Spare weapons, armour, robes, cloaks, jewels and tools</h3><p></p></div><button class="go" data-spare>Sell all<small></small></button></div>`
+      +`<div class="card act" id="spare">${picOf('sword')}<div><h3>Spare weapons, armour, robes, cloaks and jewels</h3><p></p></div><button class="go" data-spare>Sell all<small></small></button></div>`
       +Object.keys(ITEMS).filter(k=>ITEMS[k].sellPrice).map(sellRow).join('')+'</div><p class="hint" id="noSell">You have nothing the grocer wants to buy.</p></div>';
 }
 
@@ -31,12 +31,13 @@ function showShop(){
   let tools = 0;
   all('[data-w]').forEach(row=>{
     const k = row.dataset.w, once = isTool(k), qty = buyAmount(k), price = SHOP[k].price*qty, b = row.querySelector('button');
-    row.hidden = !open(SHOP[k].unlock)||once&&hasTool(k);               // a tool you have is under Upgrades
+    row.hidden = !inReach(k)||once&&hasTool(k);               // a tool you have is under Upgrades
     if(once&&!row.hidden)tools++;
-    setText(row.querySelector('.st'),once?'You only need one.':`${fmt(owned(k))} owned`);
+    setHtml(row.querySelector('.lvBox'),SHOP[k].lvl?levelLabel(SHOP[k].skill,SHOP[k].lvl,`${skillOf(SHOP[k].skill).name} level ${SHOP[k].lvl}`):'');
+    setText(row.querySelector('.st'),once?SHOP[k].lvl?'':'You only need one.':`${fmt(owned(k))} owned`);
     setText(b.firstChild,once?owned(k)?'Owned':'Buy':roomForGlasses()?`Buy ${qty}`:'Rack full');
     setText(b.lastChild,fmt(price)+' gold');
-    b.disabled = S.gold<price||(once?hasTool(k):!roomForGlasses());
+    b.disabled = S.gold<price||!canBuy(k);
   });
   $('allBought').hidden = tools>0||!open('fishing')||!open('mining');
   all('.qty:has([data-buyqty])').forEach(q=>q.hidden = !open(SHOP.glass.unlock)||!roomForGlasses());

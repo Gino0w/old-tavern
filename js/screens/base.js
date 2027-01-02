@@ -120,11 +120,13 @@ function goalText(){
     :'You have enough gold! Buy the old pan in the shop and start cooking.';
   const full = Object.keys(STORES).find(s=>s!=='basin'&&s!=='rack'&&storeFull(s)&&nextSize(s)&&S.gold>=nextSize(s).cost);
   if(full&&open('brewing'))return `Your ${STORES[full].name.toLowerCase()} is full. You have enough gold for a bigger one.`;
-  if(open('smithing')&&!S.stats.tools&&(S.items.ironBar||0)<2)return currentTool('pickaxe')
-    ?'Next goal: mine coal and iron ore in the cave and smelt 2 iron bars for a better pan.'
+  if(open('smithing')&&!S.made.ironBar)return currentTool('pickaxe')
+    ?'Next goal: mine coal and iron ore in the cave and smelt your first iron bar.'
     :'Buy an old pickaxe in the shop so you can mine.';
   if(next==='mining'&&level('chopping')>=5&&!currentTool('axe'))return `Next goal: buy an old axe in the shop for ${axe.price} gold, so you can chop real trees.`;
   if(open('fishing')&&!currentTool('rod')&&S.gold>=SHOP.rod.price)return `You can fish in the pond. Buy an old fishing rod in the shop for ${SHOP.rod.price} gold.`;
+  const tool = Object.keys(SHOP).find(k=>SHOP[k].lvl&&canBuy(k)&&S.gold>=SHOP[k].price);
+  if(tool)return `You can buy ${aTool(tool)} in the shop for ${fmt(SHOP[tool].price)} gold. ${GEAR[tool].text}.`;
   const place = next?'Next goal: '+lowerFirst(UNLOCKS[next].text):'';
   if(next&&next!=='crafting')return place;        // Crafting can take a long time, so it waits behind the hints below
   if(open('expedition')&&!S.stats.parties&&!S.run&&heroKnown('drifter'))return waitingTotal()||S.party.length
@@ -138,7 +140,7 @@ function goalText(){
   if(next&&level('combat')>=5)return place;        // somebody who never fights still sees the goals below
   const hero = nextHero();
   if(hero)return `Next goal: reputation ${hero.reputation}, so a ${hero.name.toLowerCase()} comes by. All your xp counts.`;
-  const store = Object.keys(STORES).filter(s=>!['hides','essence','weapons','tools'].includes(s)&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];
+  const store = Object.keys(STORES).filter(s=>!['hides','essence','weapons'].includes(s)&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];
   if(plan)return `Next goal: save ${fmt(plan.cost)} gold for ${lowerFirst(plan.name)}, one of your big plans.`;
   return store?`Next goal: save ${fmt(nextSize(store).cost)} gold for a bigger ${STORES[store].name.toLowerCase()}.`:'';
 }
@@ -231,7 +233,6 @@ function handleEvents(ev){                 // tell what just happened
     if(r==='legendary')news(ITEMS[k].name,`A legendary ${ITEMS[plainOf(k)].name.toLowerCase()}! ${!ev.run?'It is in the bag now, but it is only yours when you get home.':ev.run.lost?'But nobody made it home, so it is still down there.':'You brought it home, and it is yours.'} ${wearText(k)}.`,icon(k));
     else if(r!=='basic')toast(t);
   }
-  for(const k of ev.tools){const t = `Your own ${GEAR[k].name.toLowerCase()}. ${GEAR[k].text}`; log(t+'.'); toast(t)}
   for(const k in ev.tricks){                // only what is rare. A lot at once is for the report when you come back
     const {tell} = TOOL_EXTRAS[k];
     if(tell&&ev.tricks[k]<3){log(tell); toast(tell)}
@@ -255,7 +256,7 @@ function addAway(ev,sec){
   away.capped = away.capped||capped;
   for(const part of ['made','arrived','tricks'])for(const k in ev[part])t[part][k] = (t[part][k]||0)+ev[part][k];
   for(const k of ['fightGold','toolGold','sold','gold','doubled','kept','treats','grown','pot','extra','extraGold','practised'])t[k] += ev[k];
-  for(const k of ['perks','finds','orders','better','tools','gear'])t[k].push(...ev[k]);
+  for(const k of ['perks','finds','orders','better','gear'])t[k].push(...ev[k]);
   Object.assign(t.levels,ev.levels);
   Object.assign(t.stars,ev.stars);
   for(const k of ['charLevel','heroLevel','run','stopped'])t[k] = ev[k]||t[k];

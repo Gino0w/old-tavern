@@ -84,7 +84,6 @@ test('Every recipe can be made, and nothing goes below zero',()=>{
   for(const a of ACTIONS){
     if(a.later)continue;
     everythingOpen(); S.guest = 1e9;
-    for(const g in TOOL_GROUPS)for(const k of TOOL_GROUPS[g])if(k===outOf(a))TOOL_GROUPS[g].forEach(x=>{if(TOOL_GROUPS[g].indexOf(x)<=TOOL_GROUPS[g].indexOf(k))S[ownedKey(x)] = 0});
     if(a.tool)S[a.tool] = 1;
     for(const k in a.in)S.items[k==='wood'?'firewood':k] = a.in[k];
     check(canMake(a),`${a.name} can not be made with exactly its ingredients`);
@@ -419,14 +418,14 @@ test('You only start what you can make',()=>{
 });
 test('Every skill remembers what you started last, but not something refused',()=>{
   everythingOpen(20); S.items.birchLogs = S.items.berries = S.items.water = S.items.firewood = S.items.ironBar = 9;
-  beginAction('firewood'); beginAction('birch'); beginAction('ironBar'); beginAction('ironAxe'); beginAction('berryBeer'); beginAction('yew');
-  same(S.last,{chopping:'birch',smithing:'ironAxe',brewing:'berryBeer'},'What you did last');
+  beginAction('firewood'); beginAction('birch'); beginAction('ironBar'); beginAction('sword'); beginAction('berryBeer'); beginAction('yew');
+  same(S.last,{chopping:'birch',smithing:'sword',brewing:'berryBeer'},'What you did last');
   endAction(); same(fromCode(toCode(S)).last,S.last,'After saving');
 });
 test('An older save starts with what you are doing, or the highest level you made',()=>{
   const d = {v:2,active:'birch',done:{birch:5,oak:90,berries:300,herbs:2}};
   same(restore(d).last,{chopping:'birch',foraging:'herbs'},'After loading');
-  same(restore({v:2,last:{chopping:'berries',foraging:'__proto__',mining:7,cooking:'beefStew',smithing:'pan',fishing:'eel'}}).last,{fishing:'eel',smithing:'pan'},'After nonsense');
+  same(restore({v:2,last:{chopping:'berries',foraging:'__proto__',mining:7,cooking:'beefStew',smithing:'sword',fishing:'eel'}}).last,{fishing:'eel',smithing:'sword'},'After nonsense');
 });
 test('The next place opens only when you are ready for it',()=>{
   fresh(); refused(openNextPlace,'A place in a new game');
@@ -551,7 +550,7 @@ for(const v in OLD_SAVES)test(`A save from ${v} keeps everything`,()=>{
   same(characterLevel(),levelFor(Object.values(old.xp).reduce((n,x)=>n+Math.floor(x),old.headstart||0),l=>was[l]*CHARACTER_FACTOR),'Reputation');
   for(const what of ['unlocked','claimed','furniture','finds','plans'])for(const k in old[what])if(old[what][k])check(S[what][k],`You lost ${k} (${what})`);
   for(const k in GEAR)if(old[ownedKey(k)])check(S[ownedKey(k)]>0,`You lost your ${GEAR[k].name}`);
-  for(const k in old.done)if(getsStars(ACT[k]))check(S.done[k]>=old.done[k],`The stars of ${k} went back`);
+  for(const k in old.done)if(ACT[k]&&getsStars(ACT[k]))check(S.done[k]>=old.done[k],`The stars of ${k} went back`);
   for(const s in old.store)same(S.store[s],old.store[s],`The size of ${s}`);
   if(old.garden)same(S.garden.map(p=>p.crop),old.garden.map(p=>p.crop),'What grows in the garden');
   if(old.run)same([S.run?.party,S.run?.floor,S.run?.loot],[old.run.party.map(m=>typeof m==='string'?hired(m):m),old.run.floor,old.run.loot],'The party in the cave');
@@ -624,9 +623,23 @@ test('Every tree, ore and fish needs its own tool, and a better one is fine too'
   }
   for(const s of ['chopping','fishing','mining']){const list = skillOf(s).actions.filter(a=>a.tool).map(a=>a.tool); same(new Set(list).size,list.length,`Different tools in ${s}`)}
 });
-test('A better tool is always faster, and you can smith it by the time you need it',()=>{
-  for(const g of ['axe','pickaxe','rod'])TOOL_GROUPS[g].forEach((k,i,all)=>i&&check((GEAR[k].fast||0)<GEAR[all[i-1]].fast,`${k} is as fast as ${all[i-1]}`));
-  for(const a of tooled)check(ACT[a.tool].lvl<=Math.max(a.lvl+2,1),`${a.tool} comes at ${ACT[a.tool].lvl}, and ${a.name} at ${a.lvl}`);
+test('A better tool is always faster and costs more, and you can buy it when you need it',()=>{
+  for(const g in TOOL_GROUPS)TOOL_GROUPS[g].forEach((k,i,all)=>{
+    if(!i)return;
+    const better = all[i-1];
+    check(SHOP[k].price<SHOP[better].price,`${better} is not more expensive than ${k}`); check((SHOP[k].lvl||0)<SHOP[better].lvl||g==='bucket',`${better} does not need a higher level than ${k}`);
+    if(g!=='bucket')check((SHOP[k].fast||0)<SHOP[better].fast,`${k} is as fast as ${better}`);
+  });
+  for(const a of tooled)same([SHOP[a.tool].skill,SHOP[a.tool].lvl],[a.skill.id,a.lvl],`The level for ${a.tool}`);
+  same(ACTIONS.filter(a=>SHOP[outOf(a)]).map(a=>a.id),[],'Tools you can still smith');
+});
+test('You buy tools one after the other, with enough gold and the right level',()=>{
+  everythingOpen(24); S.gold = 1e6;
+  same([!!buyItem('reinforcedAxe'),!!buyItem('steelAxe')],[false,false],'Without the one before it');
+  const gold = S.gold; same(buyItem('ironAxe'),{n:1,cost:SHOP.ironAxe.price},'The iron axe'); same([S.ironAxe,S.gold],[1,gold-SHOP.ironAxe.price],'You have it and paid for it');
+  same(buyItem('ironAxe'),null,'A second one'); check(buyItem('reinforcedAxe'),'No reinforced axe');
+  same(buyItem('steelAxe'),null,'A steel axe at level 24'); S.xp.chopping = xpFor(25); S.gold = SHOP.steelAxe.price-1; same(buyItem('steelAxe'),null,'One gold short');
+  S.gold++; check(buyItem('steelAxe')&&S.gold===0&&canMake(ACT.walnut),'No steel axe with exactly enough');
 });
 test('Nobody can get stuck: from the old tools you can reach everything',()=>{
   const have = new Set([...Object.keys(SHOP),'wood']), left = new Set(ACTIONS.filter(a=>!a.later&&!a.skill.trains&&a.skill.id!=='crafting'));
@@ -639,18 +652,14 @@ test('Nobody can get stuck: from the old tools you can reach everything',()=>{
   }
   same([...left].filter(a=>!Object.keys(a.in).includes('scrapIron')).map(a=>a.name),[],'Out of reach');
 });
-test('The first tool is for you, the next ones go to the rack and are sold, and you keep learning',()=>{
-  everythingOpen(20); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{ironBar:20,birchLogs:20});
-  check(beginAction('ironAxe'),'You can not start'); const ev = simulate(ACT.ironAxe.sec+.01);
-  same([S.ironAxe,S.items.ironAxe||0,S.made.ironAxe,ev.tools,S.active],[1,0,1,['ironAxe'],'ironAxe'],'The first one');
-  const xp = S.xp.smithing; simulate(duration(ACT.ironAxe)*3+.01);
-  check(S.ironAxe===1&&S.items.ironAxe>=3&&S.xp.smithing>xp,'You do not go on'); healthy('With spare axes');
-  const gold = S.gold, n = S.items.ironAxe; adventurer(newEvents()); same([S.items.ironAxe,S.gold],[n-1,gold+ITEMS.ironAxe.adventurerPrice],'After selling one');
-  sellSpare(); same([S.items.ironAxe,S.ironAxe],[0,1],'The grocer leaves your own axe');
+test('You can smith weapons and armour as often as you like, and you keep learning',()=>{
+  for(const k of ['sword','ironArmour','steelSword','steelArmour']){
+    everythingOpen(60); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{ironBar:25,steelBar:25,firewood:20}); const xp = S.xp.smithing;
+    check(beginAction(k),`You can not start with ${k}`); simulate(duration(ACT[k])*4+.1); check(S.done[k]>=4&&S.xp.smithing>=xp+4*xpOf(ACT[k]),`${k} stops too early`); healthy(k);
+  }
 });
-test('A full tool rack stops you, but never your first one',()=>{
-  everythingOpen(20); Object.assign(S.items,{ironBar:20,birchLogs:20,ironRod:50});
-  check(canMake(ACT.ironAxe),'Your first axe'); S.ironAxe = 1; check(!canMake(ACT.ironAxe),'A spare axe'); same(stopReason(ACT.ironAxe),'your tool rack is full','The reason');
+test('The smith has something to make from the first levels on',()=>{
+  const list = skillOf('smithing').actions.filter(a=>WEAR[outOf(a)]).map(a=>a.lvl).sort((a,b)=>a-b); check(list[0]<=5&&list[1]<=10,'The first weapon comes too late');
 });
 test('An old save gets the tool for everything it could do, only once',()=>{
   const old = {v:2,pace:PACE,axe:1,rod:1,steelRod:1,xp:{chopping:xpFor(60),fishing:xpFor(20),mining:xpFor(50)},active:'yew'};
@@ -689,9 +698,14 @@ test('Extras never go over your store, and stop when it is full',()=>{
   const now = S.gold; simulate(3600); same(S.gold,now,'Gold with a full store');
   everythingOpen(99); giveTool('steelAxe'); S.items.ironBar = 50; const ev = many('firewood',500); same(ev.made.coal,undefined,'Firewood needs no axe, so no extras');
 });
-test('The first tool gives its extra right away, also in the middle of a long time away',()=>{
-  everythingOpen(60); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{steelBar:10,goldBar:10,chestnutLogs:10});
-  const was = doubleChance(ACT.firewood); beginAction('gildedAxe'); simulate(300); same(doubleChance(ACT.firewood),was+10,'The chance of double');
+test('What you bought helps right away',()=>{
+  everythingOpen(60); giveTool('silversteelAxe'); S.gold = 1e5; const was = doubleChance(ACT.firewood), sec = duration(ACT.birch);
+  check(buyItem('gildedAxe'),'You can not buy it'); same(doubleChance(ACT.firewood),was+10,'The chance of double'); check(duration(ACT.birch)<sec,'It is not faster');
+});
+test('Spare tools and the rack from the short time you could smith them become gold, once',()=>{
+  S = restore({v:2,pace:PACE,ownTools:true,gold:100,steelAxe:1,items:{ironAxe:3,steelRod:1},store:{tools:2},active:'ironAxe',last:{smithing:'ironAxe'},done:{ironAxe:30},orders:[{item:'ironAxe',n:3,have:1,who:0}]});
+  same([S.gold,S.steelAxe,S.active,S.last.smithing],[100+3*50+430+40+100,1,null,undefined],'Gold, your own axe, and what you were doing'); healthy('After loading');
+  same(restore(copy(S)).gold,S.gold,'Gold after loading again');
 });
 
 /* ---------- ONE LONG GAME ---------- */
@@ -704,9 +718,9 @@ function robot(hours){                     // plays by itself and writes down wh
     while((k = nextUnlock())&&UNLOCKS[k].progress()>=UNLOCKS[k].max)S.unlocked[k] = true;
     for(const q of openQuests())if(questDone(q))S.claimed[q.id] = true;
     if(open('shop')){
-      for(const t in SHOP)if((!SHOP[t].unlock||open(SHOP[t].unlock))&&(t==='glass'?S.glasses<storeMax('rack'):!hasTool(t))&&pay(SHOP[t].price))S[ownedKey(t)]++;
+      for(const t in SHOP)if((!SHOP[t].unlock||open(SHOP[t].unlock))&&(t==='glass'?S.glasses<storeMax('rack'):!hasTool(t)))buyItem(t);
       for(const t in ITEMS)if(ITEMS[t].sellPrice&&!t.endsWith('Bar')&&S.items[t]>=(S.gold<60?20:40)){const n = Math.floor(S.items[t]/2); S.items[t] -= n; earn(n*ITEMS[t].sellPrice)}
-      for(const s in STORES){if(!open({hides:'combat',essence:'magic',weapons:'smithing',tools:'smithing'}[s]))continue; const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
+      for(const s in STORES){if(!open({hides:'combat',essence:'magic',weapons:'smithing'}[s]))continue; const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
       const plan = plansOnSale()[0];
       if(plan&&S.gold>plan.cost+500&&pay(plan.cost))S.plans[plan.id] = true;
     }
@@ -977,9 +991,9 @@ test('An expedition with nonsense in it is put right',()=>{
 about('Quality, selling and rare loot');
 test('The chance of something better is what the design says',()=>{
   const at = (id,l)=>{S.xp.smithing = xpFor(l)+1; return [qualityChance(ACT[id],'Fine'),1/qualityChance(ACT[id],'Master')].map(x=>+x.toFixed(x<1?3:0))};
-  fresh(); same([at('sword',12),at('sword',40),at('sword',99),at('steelSword',60)],[[.05,500],[.106,132],[.224,52],[.094,156]],'Fine, and one masterwork in so many');
+  fresh(); same([at('sword',5),at('sword',40),at('sword',99),at('steelSword',60)],[[.05,500],[.12,111],[.238,48],[.094,156]],'Fine, and one masterwork in so many');
   everythingOpen(40); let n = {sword:0,swordFine:0,swordMaster:0}; const got = rollQuality(ACT.sword,'sword',20000); n = {...n,...got};
-  same(n.sword+n.swordFine+n.swordMaster,20000,'Swords'); near(n.swordFine,2120,.1,'Fine ones'); near(n.swordMaster,152,.3,'Masterworks');
+  same(n.sword+n.swordFine+n.swordMaster,20000,'Swords'); near(n.swordFine,2400,.1,'Fine ones'); near(n.swordMaster,180,.3,'Masterworks');
 });
 test('A better one is stronger and worth more, but never beats the next metal',()=>{
   for(const list of [['sword','steelSword','silversteelSword','moonstoneBlade'],['oakStaff','silverStaff','yewStaff','moonstoneStaff'],['ironArmour','steelArmour','silversteelArmour','moonstoneArmour'],['silverRing','goldRing','amulet'],['patchworkCloak','silkCloak','hideCloak','trollCloak','shadowCloak','dragonCloak']])list.forEach((k,i)=>{

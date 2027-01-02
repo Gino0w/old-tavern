@@ -156,7 +156,7 @@ for(const k in PLAIN_WEAR){
   }
 }
 const HEARTH_COST = [75,400];          // cost per upgrade; each one gives +1 drink per brew, for kettle and barrel
-// Nothing breaks. You need every tool only once, and the smith makes better ones for harder work. Glasses are the exception: more glasses serve more guests.
+// Nothing breaks. You need every tool only once, and every better one costs more. Glasses are the exception: more glasses serve more guests.
 const SHOP = {                 // what the grocer sells
   kettle:{name:'Old kettle',price:40,text:'For brewing beer and cider.'},
   glass: {name:'Old glass',  price:10,text:'Every guest with a drink needs a clean one.'},
@@ -166,31 +166,31 @@ const SHOP = {                 // what the grocer sells
   barrel:  {name:'Old barrel',   price:300,text:'For wine and port.',unlock:'brewing'},
   axe:  {name:'Old axe',price:25,text:'For birch. Firewood needs no axe.'},
   pickaxe:  {name:'Old pickaxe',price:40,text:'For coal and iron ore.',unlock:'mining'},
-  rod:  {name:'Old fishing rod',price:35,text:'For roach.',unlock:'fishing'}
+  rod:  {name:'Old fishing rod',price:35,text:'For roach.',unlock:'fishing'},
+  // the better ones. skill and lvl = what you need to be able to use it. You buy them one after the other, see canBuy() in engine.js. fast:.25 = 25% faster
+  ironAxe:           {name:'Iron axe',               price:75,    skill:'chopping',lvl:10,fast:.25,text:'For pine. 25% faster chopping of trees'},
+  reinforcedAxe:     {name:'Reinforced axe',         price:250,   skill:'chopping',lvl:15,fast:.35,text:'For oak. 35% faster chopping of trees'},
+  steelAxe:          {name:'Steel axe',              price:1000,  skill:'chopping',lvl:25,fast:.5, text:'For walnut. 50% faster chopping of trees'},
+  silversteelAxe:    {name:'Silversteel axe',        price:5000,  skill:'chopping',lvl:40,fast:.55,text:'For chestnut. 55% faster chopping of trees'},
+  gildedAxe:         {name:'Gilded axe',             price:25000, skill:'chopping',lvl:55,fast:.6, text:'For yew. 60% faster chopping of trees'},
+  moonstoneAxe:      {name:'Moonstone axe',          price:100000,skill:'chopping',lvl:75,fast:.65,text:'For ancient oak. 65% faster chopping of trees'},
+  ironPickaxe:       {name:'Iron pickaxe',           price:120,   skill:'mining',  lvl:10,fast:.25,text:'For a rich iron vein. 25% faster mining',unlock:'mining'},
+  steelPickaxe:      {name:'Steel pickaxe',          price:1500,  skill:'mining',  lvl:25,fast:.5, text:'For silver ore. 50% faster mining',unlock:'mining'},
+  silversteelPickaxe:{name:'Silversteel pickaxe',    price:10000, skill:'mining',  lvl:45,fast:.55,text:'For gold ore. 55% faster mining',unlock:'mining'},
+  gildedPickaxe:     {name:'Gilded pickaxe',         price:60000, skill:'mining',  lvl:65,fast:.6, text:'For moonstone. 60% faster mining',unlock:'mining'},
+  ironRod:           {name:'Iron fishing rod',       price:60,    skill:'fishing', lvl:5, fast:.25,text:'For perch. 25% faster fishing',unlock:'fishing'},
+  reinforcedRod:     {name:'Reinforced fishing rod', price:300,   skill:'fishing', lvl:15,fast:.35,text:'For trout. 35% faster fishing',unlock:'fishing'},
+  steelRod:          {name:'Steel fishing rod',      price:1200,  skill:'fishing', lvl:25,fast:.5, text:'For eel. 50% faster fishing',unlock:'fishing'},
+  silversteelRod:    {name:'Silversteel fishing rod',price:6000,  skill:'fishing', lvl:40,fast:.55,text:'For pike. 55% faster fishing',unlock:'fishing'},
+  gildedRod:         {name:'Gilded fishing rod',     price:30000, skill:'fishing', lvl:55,fast:.6, text:'For salmon. 60% faster fishing',unlock:'fishing'},
+  moonstoneRod:      {name:'Moonstone fishing rod',  price:120000,skill:'fishing', lvl:75,fast:.65,text:'For sturgeon. 65% faster fishing',unlock:'fishing'},
+  pan:               {name:'Iron pan',               price:200,   skill:'cooking', lvl:10,fast:.25,text:'25% faster cooking',unlock:'cooking'},
+  steelPan:          {name:'Steel pan',              price:3000,  skill:'cooking', lvl:35,fast:.5, text:'50% faster cooking',unlock:'cooking'},
+  ironKettle:        {name:'Iron kettle',            price:200,   skill:'brewing', lvl:10,fast:.25,text:'25% faster brewing of beer, cider and mead',unlock:'brewing'},
+  steelKettle:       {name:'Steel kettle',           price:4000,  skill:'brewing', lvl:35,fast:.5, text:'50% faster brewing of beer, cider and mead',unlock:'brewing'},
+  ironBucket:        {name:'Iron bucket',            price:350,   skill:'brewing', lvl:15,water:8, text:'Carries 8 water from the well',unlock:'brewing'}
 };
-const GEAR = {...SHOP,         // everything you work with: from the shop and from the smith. fast:.25 = 25% faster
-  pan:       {name:'Iron pan',           fast:.25,text:'25% faster cooking'},
-  ironAxe:   {name:'Iron axe',           fast:.25,text:'For pine. 25% faster chopping of trees'},
-  ironPickaxe:  {name:'Iron pickaxe',fast:.25,text:'For a rich iron vein. 25% faster mining'},
-  ironRod:   {name:'Iron fishing rod',   fast:.25,text:'For perch. 25% faster fishing'},
-  ironKettle:{name:'Iron kettle',     fast:.25,text:'25% faster brewing of beer, cider and mead'},
-  ironBucket:{name:'Iron bucket',     water:8,text:'Carries 8 water from the well'},
-  steelPan:    {name:'Steel pan',    fast:.5,text:'50% faster cooking'},
-  steelAxe:    {name:'Steel axe',    fast:.5,text:'For walnut. 50% faster chopping of trees'},
-  steelPickaxe:{name:'Steel pickaxe',fast:.5,text:'For silver ore. 50% faster mining'},
-  steelRod:    {name:'Steel fishing rod',fast:.5,text:'For eel. 50% faster fishing'},
-  steelKettle: {name:'Steel kettle', fast:.5,text:'50% faster brewing of beer, cider and mead'},
-  reinforcedAxe:     {name:'Reinforced axe',         fast:.35,text:'For oak. 35% faster chopping of trees'},
-  silversteelAxe:    {name:'Silversteel axe',        fast:.55,text:'For chestnut. 55% faster chopping of trees'},
-  gildedAxe:         {name:'Gilded axe',             fast:.6, text:'For yew. 60% faster chopping of trees'},
-  moonstoneAxe:      {name:'Moonstone axe',          fast:.65,text:'For ancient oak. 65% faster chopping of trees'},
-  silversteelPickaxe:{name:'Silversteel pickaxe',    fast:.55,text:'For gold ore. 55% faster mining'},
-  gildedPickaxe:     {name:'Gilded pickaxe',         fast:.6, text:'For moonstone. 60% faster mining'},
-  reinforcedRod:     {name:'Reinforced fishing rod', fast:.35,text:'For trout. 35% faster fishing'},
-  silversteelRod:    {name:'Silversteel fishing rod',fast:.55,text:'For pike. 55% faster fishing'},
-  gildedRod:         {name:'Gilded fishing rod',     fast:.6, text:'For salmon. 60% faster fishing'},
-  moonstoneRod:      {name:'Moonstone fishing rod',  fast:.65,text:'For sturgeon. 65% faster fishing'}
-};
+const GEAR = SHOP;             // everything you work with comes from the shop
 // TOOL EXTRAS: what the better tools can do besides being faster. You keep the extra of every tool before it
 // power works like everywhere else. The others happen with a chance, every time you get something with that kind of tool: out = you also get this, gold, times = that many at once
 // tell = the message when it happens. Left out for what happens all the time
@@ -207,11 +207,6 @@ const TOOL_EXTRAS = {
   gildedRod:         {name:'Lost purse', text:'1 in 40 catches comes with a purse of 150 gold',chance:1/40,gold:150,tell:'You pulled up a purse with 150 gold!'},
   moonstoneRod:      {name:'Full net',   text:'1 in 40 catches is five fish at once',chance:1/40,times:5,tell:'Five fish at once!'}
 };
-// SPARE TOOLS: the first one you smith is yours. Every next one goes to the tool rack, and somebody buys it for this price
-const TOOL_PRICE = {pan:40,ironAxe:50,ironPickaxe:65,ironBucket:60,ironRod:65,ironKettle:95,reinforcedAxe:165,reinforcedRod:170,
-  steelPickaxe:425,steelAxe:380,steelRod:430,steelPan:450,steelKettle:580,
-  silversteelAxe:770,silversteelRod:775,silversteelPickaxe:780,gildedAxe:1180,gildedRod:1185,gildedPickaxe:1190,moonstoneAxe:1300,moonstoneRod:1310};
-for(const k in TOOL_PRICE)ITEMS[k] = {name:GEAR[k].name,adventurerPrice:TOOL_PRICE[k]};
 const TOOL_GROUPS = {kettle:['steelKettle','ironKettle','kettle'],barrel:['barrel'],axe:['moonstoneAxe','gildedAxe','silversteelAxe','steelAxe','reinforcedAxe','ironAxe','axe'],pickaxe:['gildedPickaxe','silversteelPickaxe','steelPickaxe','ironPickaxe','pickaxe'],pan:['steelPan','pan','oldPan'],rod:['moonstoneRod','gildedRod','silversteelRod','steelRod','reinforcedRod','ironRod','rod'],bucket:['ironBucket','bigBucket','smallBucket']};  // best one first
 // BURN: how much wood one log counts for in a recipe. What is left of the fire is for the next time
 const BURN = {firewood:1,birchLogs:1.25,pineLogs:1.5,oakLogs:1.75,walnutLogs:2,chestnutLogs:2.5,yewLogs:3,ancientLogs:4};
@@ -222,7 +217,6 @@ const STORES = {
   fish:   {name:'Fish crate', items:['roach','perch','trout','eel','pike','salmon','sturgeon','oldBoot']},
   forge:  {name:'Forge store',items:['coal','ironOre','scrapIron','silverOre','goldOre','moonstone','ironBar','steelBar','silverBar','goldBar']},
   weapons:{name:'Weapon rack',items:Object.keys(WEAR)},
-  tools:  {name:'Tool rack',  items:Object.keys(TOOL_PRICE)},
   hides:  {name:'Hide rack',  items:['smallHide','spiderSilk','thickHide','trollHide','shadowCloth','dragonHide']},
   essence:{name:'Essence jars',items:['faintEssence','brightEssence','deepEssence','starEssence']},
   basin:  {name:'Water basin',items:['water']},

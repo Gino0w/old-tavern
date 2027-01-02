@@ -68,6 +68,7 @@ function buy(k){
   const got = buyItem(k,buyAmount(k));
   if(!got)return;
   log(`${got.n}× ${SHOP[k].name.toLowerCase()} bought for ${fmt(got.cost)} gold.`);
+  if(SHOP[k].lvl)toast(`Your new ${SHOP[k].name.toLowerCase()}. ${SHOP[k].text}`);
   update();
 }
 function sell(k){
@@ -266,7 +267,7 @@ document.addEventListener('click',e=>{      // these buttons are on more than on
   if(!d)return;
   if(d.bigger)biggerStore(d.bigger);
   else if('hearth' in d)biggerHearth();
-  else if(d.open){if('sell' in d)shopTab = 'sell'; openTab(d.open); if('tools' in d){smithTab = 'tools'; render()}}
+  else if(d.open){if('sell' in d)shopTab = 'sell'; openTab(d.open); if('tools' in d){shopTab = 'buy'; render()}}
 });
 $('lvl').onclick = ()=>openTab('home');
 

@@ -42,7 +42,7 @@ const SKILL_TEXT = {
   fishing:()=>`Every fish needs its own rod, and a better rod also catches everything before it. The fish go into dishes. Now and then you pull up rubbish instead of a fish: driftwood that you can burn, scrap iron for the smith or an old boot to sell. You start with a ${pct(RUBBISH_CHANCE.start)} chance of rubbish, and it gets smaller with every level, down to ${pct(RUBBISH_CHANCE.min)}.`,
   mining:()=>'Coal and iron ore only need the old pickaxe from the shop. Everything else asks for a better one. The smith uses what you find.',
   brewing:()=>`You need a kettle for beer and cider, and a barrel for wine and port. A bigger hearth makes 1 more drink per brew. It costs ${HEARTH_COST.map(num).join(' gold, and then ')} gold. How much water you fetch depends on your bucket.`,
-  smithing:()=>'Smelt iron bars first. With those you make better tools, which open new trees, ore and fish, and swords. The handle of a tool comes from the wood you could cut before. The first tool of its kind is for you. What you make after that goes to your tool rack, and somebody buys it. Later you work with steel, silver and gold. Anything you can wear sometimes turns out better, see <a href="#character">Your character</a>. It goes to your weapon rack.',
+  smithing:()=>'Smelt iron bars first. With those you make swords and armour, as many as you like. Later you work with steel, silver and gold. Anything you can wear sometimes turns out better, see <a href="#character">Your character</a>. It goes to your weapon rack.',
   cooking:()=>'You need a pan. Every time you cook you get more than one dish.',
   combat:()=>`You need nothing to start, and you always win. A monster has some gold on it and leaves something behind for your hide rack. When the rack is full you leave it there, but you still learn. A better weapon makes you fight faster, ${pct(WEAPON_SPEED)} for every point of power. You also earn combat xp when you go along on an <a href="#expeditions">expedition</a> with a sword.`,
   magic:()=>`Magic opens at reputation ${UNLOCKS.magic.max}. You need nothing to practise. Every spell leaves essence, which goes into your essence jars. You can sell it. When the jars are full you leave it behind, but you still learn. A better staff makes you cast faster, ${pct(WEAPON_SPEED)} for every point of power. You also earn magic xp when you go along on an <a href="#expeditions">expedition</a> with a staff.`,
@@ -139,11 +139,10 @@ function itemsPage(){
 }
 function toolsPage(){
   const rows = ['kettle','bucket','pan','axe','pickaxe','rod','barrel'].flatMap(group).map(k=>{
-    const a = ACT[k];
-    return {id:'tool-'+k,cells:[named(icon(k),nameOf(k)),SHOP[k]?`Shop, ${SHOP[k].price} gold`:`Smithing level ${a.lvl}: ${needs(a)}`,GEAR[k].text+(TOOL_EXTRAS[k]?`. <b>${TOOL_EXTRAS[k].name}:</b> ${lower(TOOL_EXTRAS[k].text[0])+TOOL_EXTRAS[k].text.slice(1)}`:''),ITEMS[k]?ITEMS[k].adventurerPrice+' gold':'']};
+    return {id:'tool-'+k,cells:[named(icon(k),nameOf(k)),`${num(SHOP[k].price)} gold`,SHOP[k].lvl?`${skillOf(SHOP[k].skill).name} level ${SHOP[k].lvl}`:'',GEAR[k].text+(TOOL_EXTRAS[k]?`. <b>${TOOL_EXTRAS[k].name}:</b> ${lower(TOOL_EXTRAS[k].text[0])+TOOL_EXTRAS[k].text.slice(1)}`:'')]};
   });
-  rows.push({id:'tool-glass',cells:[named(icon('glass'),SHOP.glass.name),`Shop, ${SHOP.glass.price} gold each`,SHOP.glass.text,'']});
-  return '<p>Tools never break and you need only one of each. The smith makes better ones, and you always use the best one you have. You can keep making them: you learn from it, they earn stars, and adventurers buy the spare ones.</p><p>From steel on, an axe, pickaxe or fishing rod also does something extra. You keep that when you make a better one. It also works while you are away, but not when your store is full.</p>'+table(['Tool','*Where','*What it does','A spare one sells for'],rows);
+  rows.push({id:'tool-glass',cells:[named(icon('glass'),SHOP.glass.name),`${SHOP.glass.price} gold each`,'',SHOP.glass.text]});
+  return '<p>Tools never break and you need only one of each. You buy them in the shop, one after the other. For a better one you need enough gold and the right level. You always use the best one you have.</p><p>From steel on, an axe, pickaxe or fishing rod also does something extra. You keep that when you buy a better one. It also works while you are away, but not when your store is full.</p>'+table(['Tool','Price','You need','*What it does'],rows);
 }
 function storesPage(){
   const rack = STORES.rack;

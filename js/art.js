@@ -6,15 +6,15 @@ const svg = art=>`<svg class="ic" viewBox="0 0 52 50" aria-hidden="true">${art}<
 const SHEET = {wide:12,names:('firewood birchLogs pineLogs oakLogs walnutLogs chestnutLogs yewLogs ancientLogs berries mushrooms herbs grapes apples truffles honey saffron roach perch trout eel pike salmon sturgeon oldBoot scrapIron coal ironOre ironBar silverOre goldOre moonstone steelBar silverBar goldBar sword silverRing steelSword goldRing amulet ironArmour steelArmour silversteelSword silversteelArmour moonstoneBlade moonstoneArmour oakStaff silverStaff yewStaff moonstoneStaff linenRobe silverRobe warmRobe moonstoneRobe faintEssence brightEssence deepEssence starEssence smallHide spiderSilk thickHide trollHide shadowCloth dragonHide water berryBeer strongBeer herbalBeer wine cider port mead goldenAle roastedMushrooms mushroomSoup herbSoup applePie truffleDish honeyCake saffronStew grilledPerch fishSoup smokedEel bakedPike honeySalmon sturgeonFeast beefStew kettle glass smallBucket bigBucket oldPan barrel axe pickaxe rod pan ironAxe ironPickaxe ironRod ironKettle ironBucket steelPan steelAxe steelPickaxe steelRod steelKettle caveRats giantSpiders caveTrolls dragonWhelps bats goblins wolves wraiths spark candlelight frost healingLight lightning stoneSkin storm starfall might vigour luck ui-home ui-character ui-stock ui-expedition ui-shop ui-quests ui-garden ui-collection ui-coin ui-chopping ui-foraging ui-fishing ui-mining ui-brewing ui-cooking ui-smithing ui-combat ui-magic ui-upgrades hero-drifter hero-miner hero-healer hero-thief hero-knight hero-champion find-oldCoin find-owlFeather find-clover find-fossil find-message find-horseshoe find-notebook find-spoon find-lute find-mapLeft find-mapRight find-lantern find-cat find-recipe find-crystal find-goldenHook find-hammer find-goldenTap find-pepperMill find-trollTooth find-dragonScale find-deepCrown ui-plan ui-unknown').split(' ')};
 SHEET.high = Math.ceil(SHEET.names.length/SHEET.wide);
 const SHEET_AT = Object.fromEntries(SHEET.names.map((n,i)=>[n,`${+(i%SHEET.wide/(SHEET.wide-1)*100).toFixed(3)}% ${+(Math.floor(i/SHEET.wide)/(SHEET.high-1)*100).toFixed(3)}%`]));
-const CRAFTED = ['patchworkCloak','silkCloak','hideCloak','trollCloak','shadowCloak','dragonCloak','ui-crafting'];       // img/crafting.webp, 4 in a row
+// Two smaller sheets, for what came later: name of the file, how many in a row, and what is on it
+const CRAFTED = ['patchworkCloak','silkCloak','hideCloak','trollCloak','shadowCloak','dragonCloak','ui-crafting'];
+const TOOLS = ['reinforcedAxe','silversteelAxe','gildedAxe','moonstoneAxe','silversteelPickaxe','gildedPickaxe','reinforcedRod','silversteelRod','gildedRod','moonstoneRod'];
+const SMALL_SHEETS = [['crafted',4,CRAFTED],['tools',5,TOOLS]];            // css/style.css knows which picture belongs to it. Both have 2 rows
 const painted = (name,more='')=>{
-  const i = CRAFTED.indexOf(name);
-  return `<i class="ic sp${i<0?'':' crafted'}${more}" style="background-position:${i<0?SHEET_AT[name]:`${i%4*33.333}% ${i<4?0:100}%`}" aria-hidden="true"></i>`;
+  const [file,wide,names] = SMALL_SHEETS.find(s=>s[2].includes(name))||[], i = names?.indexOf(name);
+  return `<i class="ic sp${file?' '+file:''}${more}" style="background-position:${file?`${+(i%wide/(wide-1)*100).toFixed(3)}% ${i<wide?0:100}%`:SHEET_AT[name]}" aria-hidden="true"></i>`;
 };
-// The newer tools have no picture of their own yet: they borrow one, and css/style.css gives it another colour
-const BORROWED = /^(reinforced|silversteel|gilded|moonstone)(Axe|Pickaxe|Rod)$/;
-const borrowed = k=>{const [,metal,kind] = k.match(BORROWED); return painted((metal==='reinforced'?'iron':'steel')+kind,' t-'+metal)};
-const icon = k=>BORROWED.test(k)?borrowed(k):painted(plainOf(k),ITEMS[k]?.quality?' q-'+ITEMS[k].quality:'');       // an item or a tool. A star in the corner shows the quality
+const icon = k=>painted(plainOf(k),ITEMS[k]?.quality?' q-'+ITEMS[k].quality:'');       // an item or a tool. A star in the corner shows the quality
 const actionIcon = a=>SHEET_AT[a.id]&&(ACT[a.id].skill.trains||a.later)?painted(a.id):icon(outOf(a));
 
 /* ---------- TREASURES ---------- */

@@ -39,10 +39,6 @@ button:disabled{cursor:default}
 .ic.coin{background:url(../img/items.webp?v=174) 9.091% 78.571%/1200% 1500%}
 .sp[class*=" q-"]::after{content:"★";position:absolute;right:-5%;top:-12%;font-size:20px;line-height:1;color:#dfe9f2;-webkit-text-stroke:4px #20140d;paint-order:stroke}
 .sp.q-Master::after{color:#ffc23d}
-.sp.t-reinforced{filter:brightness(.8) contrast(1.35)}
-.sp.t-silversteel{filter:brightness(1.18) saturate(.45) drop-shadow(0 0 2px #e4f2ff)}
-.sp.t-gilded{filter:sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.02)}
-.sp.t-moonstone{filter:hue-rotate(-12deg) saturate(2.4) brightness(1.1) drop-shadow(0 0 4px #6fd0ff)}
 .sp.q-Legend{filter:drop-shadow(0 0 5px #ffb640)}
 .sp.q-Legend::after{color:#ff9d2e}
 .medal{display:grid;place-items:center;border-radius:50%;background:#20140d;border:3px solid #a8643f}
@@ -110,6 +106,7 @@ to{opacity:0}}
 .ready::before{content:"";position:absolute;right:6px;top:5px;width:11px;height:11px;border-radius:50%;background:#7fd066;border:2px solid #1b0f09;z-index:1}
 .locked .ic{filter:grayscale(1);opacity:.6}
 .sp.crafted{background-image:url(../img/crafting.webp);background-size:400% 200%}      /* the cloaks and the menu picture of Crafting, see CRAFTED in js/art.js */
+.sp.tools{background-image:url(../img/tools.webp);background-size:500% 200%}
 
 .worn-look{display:block;aspect-ratio:170/370;background:url(../img/wear.webp) 0 0/400% 200% no-repeat}
 .person{width:60px;height:102px;background:url(../img/people.webp) 0 0/600% 200% no-repeat}

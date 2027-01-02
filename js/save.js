@@ -38,9 +38,9 @@ function firstGame(){                      // a new game, or a filled tavern in 
   s.waiting = {drifter:2,miner:1,knight:1};
   for(const k in WEAR)s.items[k] = 1;                        // something to try on
   for(const k of STORES.hides.items)s.items[k] = 30;         // to try Crafting at once
-  s.items.silverBar = s.items.steelBar = 30; s.items.walnutLogs = 30;       // to smith the next axe, rod and pickaxe at once
+  s.items.silverBar = s.items.steelBar = 30;                 // to smith weapons and armour at once
   s.party = [{kind:'me'}]; s.along = true;
-  return {...s,intro:true,gold:10000,kettle:1,glasses:3,pan:1,steelAxe:1,steelRod:1,steelPickaxe:1};
+  return {...s,intro:true,gold:20000,kettle:1,glasses:3,pan:1,steelAxe:1,steelRod:1,steelPickaxe:1};
 }
 
 /* ---------- CHECKING ---------- */
@@ -71,6 +71,10 @@ const CELLAR_WAS = [0,2,4,5,7];             // the old cellar, turned into a lev
 const beforeTheGarden = d=>d?.unlocked?.shop===true&&!d.garden;                       // a save from before update 1.3
 const beforeTheStars = d=>d?.unlocked?.foraging===true&&!d.done;                      // a save from before update 1.2
 const beforeTheWell = d=>d?.unlocked?.brewing===true&&d.items?.water===undefined;    // a save from before there was water
+// For a short while you could smith spare tools and had a rack for them. You get the full price for what you still had
+const SPARE_TOOLS = {pan:40,ironAxe:50,ironPickaxe:65,ironBucket:60,ironRod:65,ironKettle:95,reinforcedAxe:165,reinforcedRod:170,
+  steelPickaxe:425,steelAxe:380,steelRod:430,steelPan:450,steelKettle:580,
+  silversteelAxe:770,silversteelRod:775,silversteelPickaxe:780,gildedAxe:1180,gildedRod:1185,gildedPickaxe:1190,moonstoneAxe:1300,moonstoneRod:1310};
 function restore(d){                       // turns any save into a valid one
   const s = newGame();
   if(!d||typeof d!=='object')return s;
@@ -96,7 +100,7 @@ function restore(d){                       // turns any save into a valid one
   for(const k in GEAR){
     s[ownedKey(k)] = whole(d[ownedKey(k)]);
     if(isTool(k)&&s[k]>1){                 // from when tools still broke: you keep one and get gold for the rest
-      s.gold += (s[k]-1)*(SHOP[k]?.price||(ACT[k].in.ironBar||0)*ITEMS.ironBar.sellPrice);
+      s.gold += (s[k]-1)*SHOP[k].price;
       s[k] = 1;
     }
   }
@@ -105,6 +109,8 @@ function restore(d){                       // turns any save into a valid one
     const best = ACTIONS.filter(a=>a.requires===g&&a.tool&&(levelFor(s.xp[a.skill.id],xpFor)>=a.lvl||d.done?.[a.id]>0)).map(a=>TOOL_GROUPS[g].indexOf(a.tool));
     if(best.length&&!TOOL_GROUPS[g].slice(0,Math.min(...best)+1).some(k=>s[k]))s[TOOL_GROUPS[g][Math.min(...best)]] = 1;
   }
+  for(const k in SPARE_TOOLS)s.gold += whole(d.items?.[k])*SPARE_TOOLS[k];
+  s.gold += STORE_SIZE.slice(1,1+whole(d.store?.tools)).reduce((n,x)=>n+x.cost,0);
   for(const k of WOOD_SKILLS){
     const w = d.wood?.[k];
     if(w==='any'||WOODS.includes(w))s.wood[k] = w;

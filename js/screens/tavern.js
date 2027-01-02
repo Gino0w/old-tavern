@@ -100,7 +100,7 @@ let upgradeTab = 'stores';
 const GEAR_ROWS = Object.keys(TOOL_GROUPS);
 const upgradeList = ()=>`<div class="seg" role="group" aria-label="Kinds of upgrades">${Object.entries(UPGRADE_TABS).map(([id,name])=>`<button data-upgradetab="${id}">${name}</button>`).join('')}</div>`
   +`<div data-part="stores"><p class="hint">When a store is full you only practise, and you gather nothing more. So start with the full ones.</p><div class="cards">${Object.keys(STORES).map(storeCard).join('')}${hearthCard}</div></div>`
-  +'<div data-part="tools"><p class="hint">The best tool you have is always used. Every better one also lets you work on something new. The smith makes them.</p><div class="cards" id="gear"></div></div>'
+  +'<div data-part="tools"><p class="hint">The best tool you have is always used. Every better one also lets you work on something new. The grocer sells them.</p><div class="cards" id="gear"></div></div>'
   +'<div data-part="plans"><div class="cards" id="plans"></div></div>';
 function showUpgrades(){
   if(upgradeTab==='plans'&&!plansOpen())upgradeTab = 'stores';
@@ -117,9 +117,8 @@ function showTools(){                      // the best one you have of each kind
   setHtml($('gear'),GEAR_ROWS.map(g=>{
     const kinds = [...TOOL_GROUPS[g]].reverse(), mine = currentTool(g), at = kinds.indexOf(mine), next = kinds[at+1], first = SHOP[kinds[0]];
     if(!mine&&first&&!open(first.unlock))return '';
-    const a = next&&makerOf(next), how = !next?'The best there is.':SHOP[next]?`Next: ${lowerFirst(GEAR[next].name)}, ${fmt(SHOP[next].price)} gold in the shop.`:a?`Next: ${lowerFirst(GEAR[next].name)}, smithing level ${a.lvl}.`:'';
-    const go = !next?'':SHOP[next]?'shop':a&&open('smithing')?'smithing':'';
-    return `<div class="card act${mine?'':' lock'}">${picOf(mine||next)}<div><h3>${GEAR[mine||next].name}</h3><p><span>${mine?GEAR[mine].text:'You have none yet.'}</span>${extrasOf(g).map(k=>`<span><b>${TOOL_EXTRAS[k].name}:</b> ${lowerFirst(TOOL_EXTRAS[k].text)}</span>`).join('')}<span>${how}</span></p></div>${go?`<button class="go off" data-open="${go}" data-tools>Get it</button>`:''}</div>`;
+    const how = next?`Next: ${lowerFirst(GEAR[next].name)}, ${fmt(SHOP[next].price)} gold in the shop${canUse(next)?'':`, from ${SHOP[next].skill} level ${SHOP[next].lvl}`}.`:'The best there is.';
+    return `<div class="card act${mine?'':' lock'}">${picOf(mine||next)}<div><h3>${GEAR[mine||next].name}</h3><p><span>${mine?GEAR[mine].text:'You have none yet.'}</span>${extrasOf(g).map(k=>`<span><b>${TOOL_EXTRAS[k].name}:</b> ${lowerFirst(TOOL_EXTRAS[k].text)}</span>`).join('')}<span>${how}</span></p></div>${next?`<button class="go off" data-open="shop" data-tools>Get it</button>`:''}</div>`;
   }).join('')+(S.glasses?`<div class="card act">${picOf('glass')}<div><h3>Glasses</h3><p>${fmt(cleanGlasses())} of ${fmt(S.glasses)} clean${S.dirty?`, ${fmt(S.dirty)} dirty`:''}</p></div>${roomForGlasses()?'<button class="go off" data-open="shop">Get more</button>':''}</div>`:''));
 }
 
