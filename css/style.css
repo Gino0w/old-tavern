@@ -39,6 +39,10 @@ button:disabled{cursor:default}
 .ic.coin{background:url(../img/items.webp?v=174) 9.091% 78.571%/1200% 1500%}
 .sp[class*=" q-"]::after{content:"★";position:absolute;right:-5%;top:-12%;font-size:20px;line-height:1;color:#dfe9f2;-webkit-text-stroke:4px #20140d;paint-order:stroke}
 .sp.q-Master::after{color:#ffc23d}
+.sp.t-reinforced{filter:brightness(.8) contrast(1.35)}
+.sp.t-silversteel{filter:brightness(1.18) saturate(.45) drop-shadow(0 0 2px #e4f2ff)}
+.sp.t-gilded{filter:sepia(1) saturate(2.6) hue-rotate(-8deg) brightness(1.02)}
+.sp.t-moonstone{filter:hue-rotate(-12deg) saturate(2.4) brightness(1.1) drop-shadow(0 0 4px #6fd0ff)}
 .sp.q-Legend{filter:drop-shadow(0 0 5px #ffb640)}
 .sp.q-Legend::after{color:#ff9d2e}
 .medal{display:grid;place-items:center;border-radius:50%;background:#20140d;border:3px solid #a8643f}

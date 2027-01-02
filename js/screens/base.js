@@ -138,7 +138,7 @@ function goalText(){
   if(next&&level('combat')>=5)return place;        // somebody who never fights still sees the goals below
   const hero = nextHero();
   if(hero)return `Next goal: reputation ${hero.reputation}, so a ${hero.name.toLowerCase()} comes by. All your xp counts.`;
-  const store = Object.keys(STORES).filter(s=>!['hides','essence','weapons'].includes(s)&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];
+  const store = Object.keys(STORES).filter(s=>!['hides','essence','weapons','tools'].includes(s)&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];
   if(plan)return `Next goal: save ${fmt(plan.cost)} gold for ${lowerFirst(plan.name)}, one of your big plans.`;
   return store?`Next goal: save ${fmt(nextSize(store).cost)} gold for a bigger ${STORES[store].name.toLowerCase()}.`:'';
 }
@@ -231,6 +231,7 @@ function handleEvents(ev){                 // tell what just happened
     if(r==='legendary')news(ITEMS[k].name,`A legendary ${ITEMS[plainOf(k)].name.toLowerCase()}! ${!ev.run?'It is in the bag now, but it is only yours when you get home.':ev.run.lost?'But nobody made it home, so it is still down there.':'You brought it home, and it is yours.'} ${wearText(k)}.`,icon(k));
     else if(r!=='basic')toast(t);
   }
+  for(const k of ev.tools){const t = `Your own ${GEAR[k].name.toLowerCase()}. ${GEAR[k].text}`; log(t+'.'); toast(t)}
   if(ev.rubbish)log(ev.rubbish.text);
   if(ev.better.length<4)for(const k of ev.better){
     const t = `You made ${aName(ITEMS[k].name.toLowerCase())}`;
@@ -250,7 +251,7 @@ function addAway(ev,sec){
   away.capped = away.capped||capped;
   for(const part of ['made','arrived'])for(const k in ev[part])t[part][k] = (t[part][k]||0)+ev[part][k];
   for(const k of ['fightGold','sold','gold','doubled','kept','treats','grown','pot','extra','extraGold','practised'])t[k] += ev[k];
-  for(const k of ['perks','finds','orders','better','gear'])t[k].push(...ev[k]);
+  for(const k of ['perks','finds','orders','better','tools','gear'])t[k].push(...ev[k]);
   Object.assign(t.levels,ev.levels);
   Object.assign(t.stars,ev.stars);
   for(const k of ['charLevel','heroLevel','run','stopped'])t[k] = ev[k]||t[k];
@@ -296,9 +297,10 @@ function showIntro(){
 function buildList(){                      // the rows of the screen you just opened; render fills in the numbers
   $('stores').innerHTML = (TAB_STORES[tab]||[]).map(storeCard).join('')+(tab==='brewing'?hearthCard:'');
   openFold = '';
+  if(tab==='smithing'&&S.active&&ACT[S.active].skill.id===tab)smithTab = smithPart(ACT[S.active]);
   const special = {home:()=>'',character:characterList,stock:stockList,upgrades:upgradeList,shop:shopList,expedition:expeditionList,table:tableList,room:roomList,collection:collectionList,garden:gardenList,quests:()=>'<div id="orders"></div><div id="quests"></div>'}[tab];
   $('list').className = special?'':'cards';
-  $('list').innerHTML = special?special():inOrder(skillOf(tab).actions.map(a=>ACT[a.id])).map(actionRow).join('');
+  $('list').innerHTML = special?special():(tab==='smithing'?smithSeg():'')+inOrder(skillOf(tab).actions.map(a=>ACT[a.id])).map(actionRow).join('');
   $('pageI').innerHTML = MENU_ICON[tab]();
   const painting = isSkill(tab)&&open(tab);
   $('head').style.cssText = painting?placePicture('skill-'+tab,'linear-gradient(90deg,#140b07 var(--dark-to,4%),#140b0700 var(--clear-from,60%))'):'';

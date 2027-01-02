@@ -216,6 +216,7 @@ $('list').onclick = e=>{                   // each button says what it does in a
   else if(d.slot){wearSlot = d.slot; wearAll = false; render()}
   else if('wearall' in d){wearAll = !wearAll; render()}
   else if(d.spot){roomSpot = d.spot; render()}
+  else if(d.smithtab){smithTab = d.smithtab; render()}
   else if(d.upgradetab){upgradeTab = d.upgradetab; render()}
   else if(d.collectiontab){collectionTab = d.collectiontab; render()}
   else if(d.find)tellFind(d.find);
@@ -246,7 +247,7 @@ $('list').onclick = e=>{                   // each button says what it does in a
   else if('callback' in d)callHome();
   else if(d.pack){choosePack(d.pack); update()}
   else if('join' in d){joinParty(); update()}
-  else if('spare' in d){const got = sellSpare(); if(got){log(`${fmt(got.n)} spare weapons, armour, robes, cloaks and jewels sold to the grocer for ${fmt(got.gold)} gold.`); update()}}
+  else if('spare' in d){const got = sellSpare(); if(got){log(`${fmt(got.n)} spare weapons, armour, robes, cloaks, jewels and tools sold to the grocer for ${fmt(got.gold)} gold.`); update()}}
   else if(d.robe){const cost = buyRobe(d.robe); if(cost){log(`A ${ITEMS[d.robe].name.toLowerCase()} bought for ${fmt(cost)} gold. Put it on under Character.`); update()}}
   else if(d.puton){if(S.wear[WEAR[d.puton].slot]===d.puton)takeOff(WEAR[d.puton].slot);else wearItem(d.puton); update()}
   else if('look' in d)openMe();
@@ -265,7 +266,7 @@ document.addEventListener('click',e=>{      // these buttons are on more than on
   if(!d)return;
   if(d.bigger)biggerStore(d.bigger);
   else if('hearth' in d)biggerHearth();
-  else if(d.open){if('sell' in d)shopTab = 'sell'; openTab(d.open)}
+  else if(d.open){if('sell' in d)shopTab = 'sell'; openTab(d.open); if('tools' in d){smithTab = 'tools'; render()}}
 });
 $('lvl').onclick = ()=>openTab('home');
 

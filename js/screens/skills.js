@@ -2,7 +2,7 @@
 
 /* ---------- THINGS THAT ARE DRAWN ONCE ---------- */
 const WOOD_NAMES = {firewood:'Firewood',birchLogs:'Birch',pineLogs:'Pine',oakLogs:'Oak',walnutLogs:'Walnut',chestnutLogs:'Chestnut',yewLogs:'Yew',ancientLogs:'Ancient oak',any:'Any'};
-const TAB_STORES = {chopping:['wood'],foraging:['pantry'],fishing:['fish'],mining:['forge'],smithing:['forge','weapons'],crafting:['hides','weapons'],brewing:['basin','cellar'],cooking:['kitchen'],combat:['hides'],magic:['essence']};
+const TAB_STORES = {chopping:['wood'],foraging:['pantry'],fishing:['fish'],mining:['forge'],smithing:['forge','tools','weapons'],crafting:['hides','weapons'],brewing:['basin','cellar'],cooking:['kitchen'],combat:['hides'],magic:['essence']};
 const storeCard = id=>`<div class="card store" data-store="${id}"><b>${STORES[id].name}</b><span></span><div class="bar"><i></i></div><p></p><button class="go" data-bigger="${id}"></button></div>`;
 const hearthCard = '<div class="card store" id="hearth"><b>Hearth</b><span id="hearthText"></span><p>A bigger hearth makes more drinks from every brew.</p><button class="go" id="hearthBtn" data-hearth></button></div>';
 // Small pictures to choose from, with the name of your choice above them
@@ -40,11 +40,16 @@ function showFull(shown){
 }
 
 /* ---------- SKILL SCREEN ---------- */
-// What you are doing comes first, then the best you can make right now. Tools you have and recipes for later come last. Only sorted when you open the screen, so nothing moves while you tap
+// What you are doing comes first, then the best you can make right now. Recipes for later come last. Only sorted when you open the screen, so nothing moves while you tap
 const inOrder = list=>{
-  const place = a=>S.active===a.id?0:a.later||level(a.skill.id)<a.lvl?4:alreadyHave(a)?3:canMake(a)?1:2;
+  const place = a=>S.active===a.id?0:a.later||level(a.skill.id)<a.lvl?4:canMake(a)?1:2;
   return [...list].sort((a,b)=>place(a)-place(b)||(place(a)===4?a.lvl-b.lvl:b.lvl-a.lvl));
 };
+// The smith makes so much that it is split into parts
+const SMITH_TABS = {bars:'Bars',tools:'Tools',gear:'Gear',jewels:'Jewels'};
+let smithTab = 'bars';
+const smithPart = a=>{const k = outOf(a); return GEAR[k]?'tools':!WEAR[k]?'bars':WEAR[k].slot==='jewel'?'jewels':'gear'};
+const smithSeg = ()=>`<div class="seg wide" role="group" aria-label="Parts of the smithy">${Object.entries(SMITH_TABS).map(([id,name])=>`<button data-smithtab="${id}">${name}</button>`).join('')}</div>`;
 const PERKS_FROM = 10, LOCKED_SHOWN = 2;      // perks from this level, and how many recipes you see ahead
 const openRows = new Set();                // the recipes you tapped to read more about
 const actionRow = a=>`<div class="card act rec" data-a="${a.id}"><button class="more" data-more="${a.id}" aria-label="More about ${a.name.toLowerCase()}"></button>${pic(actionIcon(a))}`
@@ -71,6 +76,7 @@ function actionText(a,locked){             // the most important things first. T
   else if(n>1)facts.unshift(n+'×');
   if(price)facts.push(`<span class="dbl">${price} gold</span>`);
   const rows = [facts.join(' · ')], keep = !locked&&getsStars(a)&&saveChance(a);
+  if(missingTool(a))rows.push(`<b class="low">Needs ${aTool(toolFor(a))}</b>`);
   const extras = [keep&&`${pct(keep)} keep ingredients`,chance&&`${chance}% double`].filter(Boolean);
   if(extras.length)rows.push(`<span class="dbl">${extras.join(' · ')}</span>`);
   if(needs)rows.push(`<span class="needs">${needs}</span>`);
@@ -81,7 +87,7 @@ function actionText(a,locked){             // the most important things first. T
 }
 function moreText(a,locked){
   const out = outOf(a), extra = power('yield',a.skill.id), rows = [`Level ${a.lvl}${getsStars(a)&&!locked&&!STARS[stars(a)]?' · all stars earned':''}`];
-  if(GEAR[out])rows.push(GEAR[out].text);
+  if(GEAR[out])rows.push(GEAR[out].text,forYourself(a)?'The first one is for you.':'You have this one or a better one, so the next one is for sale.');
   if(!locked){
     if(a.skill.id==='fishing')rows.push(`${pct(rubbishChance())} chance of rubbish instead`);
     if(extra&&gathers(a)&&!a.out.water)rows.push(`${pct(extra)} more every time`);
@@ -99,15 +105,16 @@ function actionButton(a){
   if(a.later)return 'Later';
   if(level(a.skill.id)<a.lvl)return 'Level '+a.lvl;
   if(missingTool(a))return 'Get '+a.requires;
-  if(alreadyHave(a))return 'Owned';
   if(isFull(a))return 'Full';
   return S.active===a.id?'Active':'Start';
 }
 function showActions(){
   let ahead = 0;
+  const parts = tab==='smithing';
+  if(parts)all('[data-smithtab]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.smithtab===smithTab));
   all('#list [data-a]').forEach(row=>{
     const a = ACT[row.dataset.a], b = row.querySelector('.go'), locked = !!a.later||level(a.skill.id)<a.lvl, on = S.active===a.id;
-    row.hidden = locked&&++ahead>LOCKED_SHOWN;
+    row.hidden = parts&&smithPart(a)!==smithTab||locked&&++ahead>LOCKED_SHOWN;
     row.classList.toggle('lock',locked);
     row.classList.toggle('on',on);
     row.querySelector('.more').setAttribute('aria-expanded',openRows.has(a.id));
@@ -115,8 +122,9 @@ function showActions(){
     setHtml(row.querySelector('p'),actionText(a,locked));
     setText(b,actionButton(a));
     b.classList.toggle('on',on);
-    const tool = !locked&&missingTool(a);                      // then the button takes you to the shop
-    if(tool)b.dataset.open = 'shop';else delete b.dataset.open;
+    const tool = !locked&&missingTool(a);                      // then the button takes you to the shop or the smith
+    if(tool)b.dataset.open = SHOP[toolFor(a)]?'shop':'smithing';else delete b.dataset.open;
+    b.toggleAttribute('data-tools',!!tool);
     b.classList.toggle('off',!!tool);
     b.disabled = !tool&&(locked||on||!canMake(a));
   });
@@ -140,7 +148,7 @@ function storeNote(s,used){                // the small line in the card of a st
   if(s==='rack')return '';
   if(s==='hides'&&tab==='crafting')return used<storeMax(s)?'':'Full. Make something, or sell hides in the shop.';
   if(s==='hides'||s==='essence')return used<storeMax(s)?'':`Full. You leave ${s} behind, but you still learn.`;
-  if(s==='weapons')return used<storeMax(s)?'':'Full. Adventurers buy from it, or sell the spare ones in the shop.';
+  if(s==='weapons'||s==='tools')return used<storeMax(s)?'':'Full. Adventurers buy from it, or sell the spare ones in the shop.';
   if(s==='cellar'||s==='kitchen')return used>=storeMax(s)?STORES[s].items.some(k=>S.keep[k]&&S.items[k])?'Full. Guests do not buy what you keep, so make it bigger or stop keeping something.':'Full. Use or sell something, or make it bigger.':'';
   if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?`Full. The grocer's boy buys what you gather extra, but you only get ${pct(FULL_XP)} of the xp. Use or sell something, or make it bigger.`:`Full. You only get ${pct(PRACTICE_XP)} of the xp. Use or sell something, or make it bigger.`;
   if(S.dirty&&!used)return `${S.dirty===1?'1 glass is':fmt(S.dirty)+' glasses are'} dirty. Fetch water, or nobody can drink.`;

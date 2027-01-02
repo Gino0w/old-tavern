@@ -85,6 +85,7 @@ test('Every recipe can be made, and nothing goes below zero',()=>{
     if(a.later)continue;
     everythingOpen(); S.guest = 1e9;
     for(const g in TOOL_GROUPS)for(const k of TOOL_GROUPS[g])if(k===outOf(a))TOOL_GROUPS[g].forEach(x=>{if(TOOL_GROUPS[g].indexOf(x)<=TOOL_GROUPS[g].indexOf(k))S[ownedKey(x)] = 0});
+    if(a.tool)S[a.tool] = 1;
     for(const k in a.in)S.items[k==='wood'?'firewood':k] = a.in[k];
     check(canMake(a),`${a.name} can not be made with exactly its ingredients`);
     const ev = newEvents();
@@ -150,7 +151,7 @@ about('Fishing');
 test('You need a rod',()=>{
   everythingOpen(1); S.rod = 0;
   check(!canMake(ACT.roach),'You can fish without a rod');
-  same(stopReason(ACT.roach),'you need a rod','The reason');
+  same(stopReason(ACT.roach),'you need an old fishing rod','The reason');
 });
 test('About one in four is rubbish at level 1',()=>{
   everythingOpen(1);
@@ -416,16 +417,16 @@ test('You only start what you can make',()=>{
   everythingOpen(1); refused(()=>beginAction('pine'),'Work above your level');
   refused(()=>beginAction('berryBeer'),'Brewing without ingredients');
 });
-test('Every skill remembers what you started last, but not a tool or something refused',()=>{
-  everythingOpen(20); S.items.berries = S.items.water = S.items.firewood = S.items.ironBar = 9;
-  beginAction('firewood'); beginAction('pine'); beginAction('berryBeer'); beginAction('ironBar'); beginAction('ironAxe'); beginAction('yew');
-  same(S.last,{chopping:'pine',brewing:'berryBeer'},'What you did last');
+test('Every skill remembers what you started last, but not something refused',()=>{
+  everythingOpen(20); S.items.birchLogs = S.items.berries = S.items.water = S.items.firewood = S.items.ironBar = 9;
+  beginAction('firewood'); beginAction('birch'); beginAction('ironBar'); beginAction('ironAxe'); beginAction('berryBeer'); beginAction('yew');
+  same(S.last,{chopping:'birch',smithing:'ironAxe',brewing:'berryBeer'},'What you did last');
   endAction(); same(fromCode(toCode(S)).last,S.last,'After saving');
 });
 test('An older save starts with what you are doing, or the highest level you made',()=>{
   const d = {v:2,active:'birch',done:{birch:5,oak:90,berries:300,herbs:2}};
   same(restore(d).last,{chopping:'birch',foraging:'herbs'},'After loading');
-  same(restore({v:2,last:{chopping:'berries',foraging:'__proto__',mining:7,cooking:'beefStew',smithing:'pan',fishing:'eel'}}).last,{fishing:'eel'},'After nonsense');
+  same(restore({v:2,last:{chopping:'berries',foraging:'__proto__',mining:7,cooking:'beefStew',smithing:'pan',fishing:'eel'}}).last,{fishing:'eel',smithing:'pan'},'After nonsense');
 });
 test('The next place opens only when you are ready for it',()=>{
   fresh(); refused(openNextPlace,'A place in a new game');
@@ -610,6 +611,56 @@ test('A save with nonsense in it still gives a working game',()=>{
   same([S.gold>=0,S.active,S.party,S.run],[true,null,[],null],'Gold, what you are doing, and the party');
 });
 
+/* ---------- A TOOL FOR EVERY KIND ---------- */
+about('A tool for every kind');
+const giveTool = k=>{const g = TOOL_GROUPS[Object.keys(TOOL_GROUPS).find(g=>TOOL_GROUPS[g].includes(k))]; for(const x of g)S[ownedKey(x)] = 0; S[ownedKey(k)] = 1};
+const tooled = ACTIONS.filter(a=>a.tool);
+test('Every tree, ore and fish needs its own tool, and a better one is fine too',()=>{
+  for(const a of tooled){
+    const g = TOOL_GROUPS[a.requires], i = g.indexOf(a.tool);
+    everythingOpen(); giveTool(g[i+1]); check(!canMake(a),`${a.name} with ${GEAR[g[i+1]].name}`); refused(()=>beginAction(a.id),a.name);
+    same(stopReason(a),`you need ${aTool(a.tool)}`,'The reason');
+    for(const k of g.slice(0,i+1)){giveTool(k); check(canMake(a),`${a.name} with ${GEAR[k].name}`)}
+  }
+  for(const s of ['chopping','fishing','mining']){const list = skillOf(s).actions.filter(a=>a.tool).map(a=>a.tool); same(new Set(list).size,list.length,`Different tools in ${s}`)}
+});
+test('A better tool is always faster, and you can smith it by the time you need it',()=>{
+  for(const g of ['axe','pickaxe','rod'])TOOL_GROUPS[g].forEach((k,i,all)=>i&&check((GEAR[k].fast||0)<GEAR[all[i-1]].fast,`${k} is as fast as ${all[i-1]}`));
+  for(const a of tooled)check(ACT[a.tool].lvl<=Math.max(a.lvl+2,1),`${a.tool} comes at ${ACT[a.tool].lvl}, and ${a.name} at ${a.lvl}`);
+});
+test('Nobody can get stuck: from the old tools you can reach everything',()=>{
+  const have = new Set([...Object.keys(SHOP),'wood']), left = new Set(ACTIONS.filter(a=>!a.later&&!a.skill.trains&&a.skill.id!=='crafting'));
+  for(let more=true;more;){
+    more = false;
+    for(const a of left){
+      const g = a.requires&&TOOL_GROUPS[a.requires];
+      if(Object.keys(a.in).every(k=>have.has(k))&&(!g||g.slice(0,g.indexOf(toolFor(a))+1).some(k=>have.has(k)))){left.delete(a); for(const k in a.out)have.add(k); more = true}
+    }
+  }
+  same([...left].filter(a=>!Object.keys(a.in).includes('scrapIron')).map(a=>a.name),[],'Out of reach');
+});
+test('The first tool is for you, the next ones go to the rack and are sold, and you keep learning',()=>{
+  everythingOpen(20); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{ironBar:20,birchLogs:20});
+  check(beginAction('ironAxe'),'You can not start'); const ev = simulate(ACT.ironAxe.sec+.01);
+  same([S.ironAxe,S.items.ironAxe||0,S.made.ironAxe,ev.tools,S.active],[1,0,1,['ironAxe'],'ironAxe'],'The first one');
+  const xp = S.xp.smithing; simulate(duration(ACT.ironAxe)*3+.01);
+  check(S.ironAxe===1&&S.items.ironAxe>=3&&S.xp.smithing>xp,'You do not go on'); healthy('With spare axes');
+  const gold = S.gold, n = S.items.ironAxe; adventurer(newEvents()); same([S.items.ironAxe,S.gold],[n-1,gold+ITEMS.ironAxe.adventurerPrice],'After selling one');
+  sellSpare(); same([S.items.ironAxe,S.ironAxe],[0,1],'The grocer leaves your own axe');
+});
+test('A full tool rack stops you, but never your first one',()=>{
+  everythingOpen(20); Object.assign(S.items,{ironBar:20,birchLogs:20,ironRod:50});
+  check(canMake(ACT.ironAxe),'Your first axe'); S.ironAxe = 1; check(!canMake(ACT.ironAxe),'A spare axe'); same(stopReason(ACT.ironAxe),'your tool rack is full','The reason');
+});
+test('An old save gets the tool for everything it could do, only once',()=>{
+  const old = {v:2,pace:PACE,axe:1,rod:1,steelRod:1,xp:{chopping:xpFor(60),fishing:xpFor(20),mining:xpFor(50)},active:'yew'};
+  S = restore(copy(old));
+  same([currentTool('axe'),currentTool('rod'),currentTool('pickaxe')],['gildedAxe','steelRod',undefined],'An axe for yew, the rod you had, and nothing where you had nothing');
+  check(canMake(ACT.yew)&&S.active==='yew','You can not go on with yew');
+  const again = copy(S); again.xp.chopping = xpFor(80); S = restore(again); same(currentTool('axe'),'gildedAxe','Not a second time');
+  for(const v in OLD_SAVES){S = restore(copy(OLD_SAVES[v])); for(const a of tooled)if(OLD_SAVES[v][a.requires]>0&&level(a.skill.id)>=a.lvl)check(!missingTool(a),`${a.name} in ${v}`)}
+});
+
 /* ---------- ONE LONG GAME ---------- */
 about('One long game');
 function robot(hours){                     // plays by itself and writes down where it is every hour. Uses the rules, not the buttons
@@ -622,7 +673,7 @@ function robot(hours){                     // plays by itself and writes down wh
     if(open('shop')){
       for(const t in SHOP)if((!SHOP[t].unlock||open(SHOP[t].unlock))&&(t==='glass'?S.glasses<storeMax('rack'):!hasTool(t))&&pay(SHOP[t].price))S[ownedKey(t)]++;
       for(const t in ITEMS)if(ITEMS[t].sellPrice&&!t.endsWith('Bar')&&S.items[t]>=(S.gold<60?20:40)){const n = Math.floor(S.items[t]/2); S.items[t] -= n; earn(n*ITEMS[t].sellPrice)}
-      for(const s in STORES){if(!open({hides:'combat',essence:'magic',weapons:'smithing'}[s]))continue; const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
+      for(const s in STORES){if(!open({hides:'combat',essence:'magic',weapons:'smithing',tools:'smithing'}[s]))continue; const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
       const plan = plansOnSale()[0];
       if(plan&&S.gold>plan.cost+500&&pay(plan.cost))S.plans[plan.id] = true;
     }

@@ -97,7 +97,7 @@ const QUESTS = [
   {id:'deepPockets', name:'Deep pockets',    text:'Mine 100 iron ore.',              max:100,  progress:()=>S.made.ironOre||0,  reward:'+25% from mining',              power:{yield:{mining:.25}}},
   {id:'fullBellies', name:'Full bellies',    text:'Serve 50 dishes.',                max:50,   progress:dishesServed,           reward:'Cooking is 10% faster',         power:{speed:{cooking:.1}}},
   {id:'ownGlass',    name:'One for the innkeeper',text:'Take 3 drinks or dishes yourself, under Your table.',max:3,progress:()=>S.stats.treats,reward:'Guests pay 5% more',power:{price:.05}},
-  {id:'builtToLast', name:'Built to last',   text:'Smith 5 iron or steel tools.', max:5,    progress:()=>S.stats.tools,      reward:'Chopping and mining are 10% faster',power:{speed:{chopping:.1,mining:.1}}},
+  {id:'builtToLast', name:'Built to last',   text:'Smith 5 different tools.', max:5,    progress:()=>toolKinds(),      reward:'Chopping and mining are 10% faster',power:{speed:{chopping:.1,mining:.1}}},
   {id:'freshCatch',  name:'Fresh catch',     text:'Catch 100 fish.',                 max:100,  progress:fishCaught,             power:{yield:{fishing:.25}}},
   {id:'tallTales',   name:'Tall tales',      text:'Send 5 parties into the cave.',   max:5,    progress:()=>S.stats.parties,    reward:'+10% gold from the cave',       power:{caveGold:.1}},
   {id:'monsterHunter',name:'Monster hunter', text:'Win 100 fights yourself, under Combat.',max:100,progress:()=>fightsWon(),power:{partyPower:.05}},

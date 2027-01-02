@@ -13,8 +13,7 @@ function newGame(){
     wood:Object.fromEntries(WOOD_SKILLS.map(k=>[k,'firewood'])), heat:{},      // which logs you burn, and what is left of the fire
     guest:guestSec(1), adventurerIn:ADVENTURER_SEC,          // seconds until the next one
     store:Object.fromEntries(Object.keys(STORES).map(k=>[k,0])), hearth:1,
-    kettle:0, ironKettle:0, barrel:0, glasses:0, oldPan:0, pan:0, axe:0, ironAxe:0, pickaxe:0, ironPickaxe:0,
-    smallBucket:0, bigBucket:0, ironBucket:0, steelAxe:0, steelPickaxe:0, steelPan:0, steelKettle:0, rod:0, ironRod:0, steelRod:0,
+    ...Object.fromEntries(Object.keys(GEAR).map(k=>[ownedKey(k),0])), ownTools:true,          // ownTools = from after every tree, ore and fish got its own tool
     glassesInUse:[], dirty:0, gardenFound:false,
     unlocked:{}, claimed:{},
     stats:{tools:0,parties:0,earned:0,treats:0,crumbs:0,orders:0,harvests:0},
@@ -32,16 +31,16 @@ function firstGame(){                      // a new game, or a filled tavern in 
   if(!TEST)return s;
   for(const k in UNLOCKS)s.unlocked[k] = true;
   for(const k in HEROES)s.items[HEROES[k].drink] = 30;
-  for(const k of SKILLS)s.xp[k.id] = xpFor(35);
+  for(const k of SKILLS)s.xp[k.id] = xpFor(40);
   s.hero.xp = heroNeed(22);
   s.made.firewood = 100; s.sold.berryBeer = 45;              // one quest ready to collect, one almost done
   for(const k in STORES)s.store[k] = 4;
   s.waiting = {drifter:2,miner:1,knight:1};
   for(const k in WEAR)s.items[k] = 1;                        // something to try on
   for(const k of STORES.hides.items)s.items[k] = 30;         // to try Crafting at once
-  s.items.silverBar = 10;
+  s.items.silverBar = s.items.steelBar = 30; s.items.walnutLogs = 30;       // to smith the next axe, rod and pickaxe at once
   s.party = [{kind:'me'}]; s.along = true;
-  return {...s,intro:true,gold:10000,kettle:1,glasses:3,pan:1};
+  return {...s,intro:true,gold:10000,kettle:1,glasses:3,pan:1,steelAxe:1,steelRod:1,steelPickaxe:1};
 }
 
 /* ---------- CHECKING ---------- */
@@ -100,6 +99,11 @@ function restore(d){                       // turns any save into a valid one
       s.gold += (s[k]-1)*(SHOP[k]?.price||(ACT[k].in.ironBar||0)*ITEMS.ironBar.sellPrice);
       s[k] = 1;
     }
+  }
+  if(d.ownTools!==true)for(const g in TOOL_GROUPS){         // from before: you get the tool for the best thing you could already do, so nothing closes again
+    if(!TOOL_GROUPS[g].some(k=>s[k]))continue;
+    const best = ACTIONS.filter(a=>a.requires===g&&a.tool&&(levelFor(s.xp[a.skill.id],xpFor)>=a.lvl||d.done?.[a.id]>0)).map(a=>TOOL_GROUPS[g].indexOf(a.tool));
+    if(best.length&&!TOOL_GROUPS[g].slice(0,Math.min(...best)+1).some(k=>s[k]))s[TOOL_GROUPS[g][Math.min(...best)]] = 1;
   }
   for(const k of WOOD_SKILLS){
     const w = d.wood?.[k];

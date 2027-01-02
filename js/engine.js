@@ -135,7 +135,7 @@ const treatKeep = ()=>planOf('keep')||TREAT_KEEP;
 const roomOpen = ()=>open('smithing');         // by then you have enough guests to look for a seat
 
 /* ---------- STARS ---------- */
-const getsStars = a=>!a.later&&!Object.keys(a.out).some(k=>GEAR[k]);          // a tool you make only once
+const getsStars = a=>!a.later;
 const stars = a=>getsStars(a)?STARS.filter(n=>(S.done[a.id]||0)>=n).length:0;
 const totalStars = ()=>ACTIONS.reduce((n,a)=>n+stars(a),0);
 const gathers = a=>!Object.keys(a.in).length;               // needs no ingredients
@@ -144,12 +144,15 @@ const gathers = a=>!Object.keys(a.in).length;               // needs no ingredie
 const ownedKey = k=>k==='glass'?'glasses':k;                // under which name the save counts it
 const owned = k=>S[ownedKey(k)];
 const currentTool = g=>TOOL_GROUPS[g].find(k=>owned(k)>0);  // which one you are using now
-const missingTool = a=>a.requires&&!currentTool(a.requires);
-const isTool = k=>k!=='glass';                              // you need a tool only once
+const isTool = k=>k!=='glass';                              // you use only one of each tool
 const hasTool = k=>{                       // you have this one, or a better one
   const group = Object.values(TOOL_GROUPS).find(g=>g.includes(k)), best = group?group.findIndex(x=>owned(x)>0):-1;
   return best>=0&&best<=group.indexOf(k);
 };
+const toolFor = a=>a.tool||a.requires&&TOOL_GROUPS[a.requires].at(-1);             // the simplest tool that will do
+const missingTool = a=>!!a.requires&&!hasTool(toolFor(a));
+const aTool = k=>{const t = GEAR[k].name.toLowerCase(); return (/^[aeiou]/.test(t)?'an ':'a ')+t};
+const toolKinds = ()=>ACTIONS.filter(a=>GEAR[outOf(a)]&&(owned(outOf(a))>0||S.made[outOf(a)]>0)).length;      // how many different ones you smithed
 const bucketSize = ()=>GEAR[currentTool('bucket')]?.water||GEAR.smallBucket.water;
 
 /* ---------- WHAT YOU WEAR ---------- */
@@ -201,7 +204,7 @@ function take(k,n,skill){
   else S.items[k] = Math.max(0,(S.items[k]||0)-n);
 }
 const STORE_OF = Object.fromEntries(Object.entries(STORES).flatMap(([s,x])=>x.items.map(k=>[k,s])));
-const storeOf = k=>STORE_OF[k];            // undefined for tools
+const storeOf = k=>STORE_OF[k];            // undefined for what the grocer sells, like a kettle
 const sizesOf = s=>STORES[s].sizes||STORE_SIZE;
 const storeMax = s=>sizesOf(s)[S.store[s]].max;
 const nextSize = s=>sizesOf(s)[S.store[s]+1];                // undefined when it can not grow any more
@@ -244,18 +247,17 @@ const xpNow = a=>+(xpOf(a)*(noRoom(a)?practiceXp():1)).toFixed(1);
 const isFull = a=>{                       // what a recipe uses up from the same store makes room first
   if(practises(a)||a.skill.trains||orderFor(outOf(a)))return false;         // you can always fight or cast a spell, and leave behind what does not fit
   const s = storeOf(outOf(a));
-  if(!s)return false;
+  if(!s||forYourself(a))return false;
   const freed = Object.entries(ingredients(a)).reduce((n,[k,q])=>n+(STORES[s].items.includes(k)?q:0),0);
   return storeUsed(s)-freed>=storeMax(s);
 };
-const alreadyHave = a=>Object.keys(a.out).some(k=>GEAR[k]&&hasTool(k));             // one is enough
+const forYourself = a=>!!GEAR[outOf(a)]&&!hasTool(outOf(a));           // the first tool of its kind is for you, so it needs no room
 const hasIngredients = a=>Object.entries(ingredients(a)).every(([k,n])=>stockOf(k,a.skill.id)>=n);
-const canMake = a=>!missingTool(a)&&!alreadyHave(a)&&!isFull(a)&&hasIngredients(a);
+const canMake = a=>!missingTool(a)&&!isFull(a)&&hasIngredients(a);
 function stopReason(a){
   const out = outOf(a), name = (ITEMS[out]?.name||a.name).toLowerCase();
-  if(alreadyHave(a))return `you have ${/^[aeiou]/.test(name)?'an':'a'} ${name}`;
   if(isFull(a))return `your ${STORES[storeOf(out)].name.toLowerCase()} is full`;
-  if(missingTool(a))return `you need a ${a.requires}`;
+  if(missingTool(a))return `you need ${aTool(toolFor(a))}`;
   if(a.in.water&&(S.items.water||0)<a.in.water)return `out of water for ${name}`;
   return `out of ingredients for ${name}`;
 }
@@ -299,10 +301,14 @@ function makeOnce(a,ev,learned=1){         // uses the ingredients and gives wha
       n -= extra;
     }
     if(GEAR[k]){
-      S[ownedKey(k)] += n;
       S.stats.tools += n;
-      ev.made[k] = (ev.made[k]||0)+n;
-    }else for(const [x,m] of Object.entries(WEAR[k]?rollQuality(a,k,n):{[k]:n})){
+      if(!hasTool(k)){                     // the first one is for you. The rest goes to the tool rack
+        S[ownedKey(k)] = 1; n--;
+        for(const m of [S.made,ev.made])m[k] = (m[k]||0)+1;
+        ev.tools.push(k);
+      }
+    }
+    for(const [x,m] of Object.entries(WEAR[k]?rollQuality(a,k,n):{[k]:n})){
       S.items[x] = (S.items[x]||0)+m-giveToOrder(x,m,ev);
       S.made[x] = (S.made[x]||0)+m;
       ev.made[x] = (ev.made[x]||0)+m;
@@ -501,7 +507,7 @@ function adventurer(ev){                   // buys the best thing you have made 
   if(k)sellOne(k,ev);
 }
 const buyerTime = ()=>buyerSec(characterLevel());
-const spareToSell = ()=>STORES.weapons.items.map(k=>[k,Math.max(0,(S.items[k]||0)-keptForYou(k))]).filter(([k,n])=>n&&ITEMS[k].adventurerPrice);
+const spareToSell = ()=>[...STORES.weapons.items,...STORES.tools.items].map(k=>[k,Math.max(0,(S.items[k]||0)-keptForYou(k))]).filter(([k,n])=>n&&ITEMS[k].adventurerPrice);
 const spareGold = list=>Math.floor(list.reduce((n,[k,m])=>n+m*ITEMS[k].adventurerPrice,0)*GROCER_PAYS);
 function returnGlasses(step,ev){
   const before = S.glassesInUse.length;
@@ -715,7 +721,7 @@ function beginAction(id){
   const a = ACT[id];
   if(!a||a.later||!open(a.skill.id)||level(a.skill.id)<a.lvl||!canMake(a))return null;
   S.active = id;
-  if(getsStars(a))S.last[a.skill.id] = id;                   // for the button on the Tavern screen. Not for tools, you make those only once
+  S.last[a.skill.id] = id;                                   // for the button on the Tavern screen
   S.rest = duration(a);
   return a;
 }
@@ -761,7 +767,7 @@ function sellItem(k,n){                    // gives how much gold you got
   earn(gold);
   return gold;
 }
-function sellSpare(){                      // everything from the weapon rack you do not need, to the grocer. Gives {n,gold}
+function sellSpare(){                      // everything from the weapon rack and the tool rack you do not need, to the grocer. Gives {n,gold}
   const list = spareToSell(), gold = spareGold(list), n = list.reduce((sum,[,m])=>sum+m,0);
   if(!n||!open('shop'))return null;
   for(const [k,m] of list){S.items[k] -= m; S.sold[k] = (S.sold[k]||0)+m}
@@ -901,7 +907,7 @@ function callBack(ev){                     // they come home now, with what they
 }
 
 /* ---------- TIME ---------- */
-const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},better:[],perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null,fightGold:0,practised:0,gear:[],heroLevel:0});
+const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},better:[],tools:[],perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null,fightGold:0,practised:0,gear:[],heroLevel:0});
 // Jumps from one event to the next, so it works for 0.1 seconds and for 12 hours offline.
 // Returns everything that happened.
 function simulate(sec){

@@ -156,7 +156,7 @@ for(const k in PLAIN_WEAR){
   }
 }
 const HEARTH_COST = [75,400];          // cost per upgrade; each one gives +1 drink per brew, for kettle and barrel
-// Nothing breaks. You need every tool only once, and the smith makes a better one. Glasses are the exception: more glasses serve more guests.
+// Nothing breaks. You need every tool only once, and the smith makes better ones for harder work. Glasses are the exception: more glasses serve more guests.
 const SHOP = {                 // what the grocer sells
   kettle:{name:'Old kettle',price:40,text:'For brewing beer and cider.'},
   glass: {name:'Old glass',  price:10,text:'Every guest with a drink needs a clean one.'},
@@ -164,24 +164,39 @@ const SHOP = {                 // what the grocer sells
   bigBucket:{name:'Big bucket',price:120,water:4,text:'Carries 4 water from the well.'},
   oldPan:  {name:'Old pan',price:90,text:'For cooking.',unlock:'brewing'},
   barrel:  {name:'Old barrel',   price:300,text:'For wine and port.',unlock:'brewing'},
-  axe:  {name:'Old axe',price:25,text:'For chopping trees. Firewood needs no axe.'},
-  pickaxe:  {name:'Old pickaxe',price:40,text:'For mining in the cave.',unlock:'mining'},
-  rod:  {name:'Old fishing rod',price:35,text:'For fishing in the pond.',unlock:'fishing'}
+  axe:  {name:'Old axe',price:25,text:'For birch. Firewood needs no axe.'},
+  pickaxe:  {name:'Old pickaxe',price:40,text:'For coal and iron ore.',unlock:'mining'},
+  rod:  {name:'Old fishing rod',price:35,text:'For roach.',unlock:'fishing'}
 };
 const GEAR = {...SHOP,         // everything you work with: from the shop and from the smith. fast:.25 = 25% faster
   pan:       {name:'Iron pan',           fast:.25,text:'25% faster cooking'},
-  ironAxe:   {name:'Iron axe',           fast:.25,text:'25% faster chopping of trees'},
-  ironPickaxe:  {name:'Iron pickaxe',fast:.25,text:'25% faster mining'},
-  ironRod:   {name:'Iron fishing rod',   fast:.25,text:'25% faster fishing'},
+  ironAxe:   {name:'Iron axe',           fast:.25,text:'For pine. 25% faster chopping of trees'},
+  ironPickaxe:  {name:'Iron pickaxe',fast:.25,text:'For a rich iron vein. 25% faster mining'},
+  ironRod:   {name:'Iron fishing rod',   fast:.25,text:'For perch. 25% faster fishing'},
   ironKettle:{name:'Iron kettle',     fast:.25,text:'25% faster brewing of beer, cider and mead'},
   ironBucket:{name:'Iron bucket',     water:8,text:'Carries 8 water from the well'},
   steelPan:    {name:'Steel pan',    fast:.5,text:'50% faster cooking'},
-  steelAxe:    {name:'Steel axe',    fast:.5,text:'50% faster chopping of trees'},
-  steelPickaxe:{name:'Steel pickaxe',fast:.5,text:'50% faster mining'},
-  steelRod:    {name:'Steel fishing rod',fast:.5,text:'50% faster fishing'},
-  steelKettle: {name:'Steel kettle', fast:.5,text:'50% faster brewing of beer, cider and mead'}
+  steelAxe:    {name:'Steel axe',    fast:.5,text:'For walnut. 50% faster chopping of trees'},
+  steelPickaxe:{name:'Steel pickaxe',fast:.5,text:'For silver ore. 50% faster mining'},
+  steelRod:    {name:'Steel fishing rod',fast:.5,text:'For eel. 50% faster fishing'},
+  steelKettle: {name:'Steel kettle', fast:.5,text:'50% faster brewing of beer, cider and mead'},
+  reinforcedAxe:     {name:'Reinforced axe',         fast:.35,text:'For oak. 35% faster chopping of trees'},
+  silversteelAxe:    {name:'Silversteel axe',        fast:.55,text:'For chestnut. 55% faster chopping of trees'},
+  gildedAxe:         {name:'Gilded axe',             fast:.6, text:'For yew. 60% faster chopping of trees'},
+  moonstoneAxe:      {name:'Moonstone axe',          fast:.65,text:'For ancient oak. 65% faster chopping of trees'},
+  silversteelPickaxe:{name:'Silversteel pickaxe',    fast:.55,text:'For gold ore. 55% faster mining'},
+  gildedPickaxe:     {name:'Gilded pickaxe',         fast:.6, text:'For moonstone. 60% faster mining'},
+  reinforcedRod:     {name:'Reinforced fishing rod', fast:.35,text:'For trout. 35% faster fishing'},
+  silversteelRod:    {name:'Silversteel fishing rod',fast:.55,text:'For pike. 55% faster fishing'},
+  gildedRod:         {name:'Gilded fishing rod',     fast:.6, text:'For salmon. 60% faster fishing'},
+  moonstoneRod:      {name:'Moonstone fishing rod',  fast:.65,text:'For sturgeon. 65% faster fishing'}
 };
-const TOOL_GROUPS = {kettle:['steelKettle','ironKettle','kettle'],barrel:['barrel'],axe:['steelAxe','ironAxe','axe'],pickaxe:['steelPickaxe','ironPickaxe','pickaxe'],pan:['steelPan','pan','oldPan'],rod:['steelRod','ironRod','rod'],bucket:['ironBucket','bigBucket','smallBucket']};  // best one first
+// SPARE TOOLS: the first one you smith is yours. Every next one goes to the tool rack, and somebody buys it for this price
+const TOOL_PRICE = {pan:40,ironAxe:50,ironPickaxe:65,ironBucket:60,ironRod:65,ironKettle:95,reinforcedAxe:165,reinforcedRod:170,
+  steelPickaxe:425,steelAxe:380,steelRod:430,steelPan:450,steelKettle:580,
+  silversteelAxe:770,silversteelRod:775,silversteelPickaxe:780,gildedAxe:1180,gildedRod:1185,gildedPickaxe:1190,moonstoneAxe:1300,moonstoneRod:1310};
+for(const k in TOOL_PRICE)ITEMS[k] = {name:GEAR[k].name,adventurerPrice:TOOL_PRICE[k]};
+const TOOL_GROUPS = {kettle:['steelKettle','ironKettle','kettle'],barrel:['barrel'],axe:['moonstoneAxe','gildedAxe','silversteelAxe','steelAxe','reinforcedAxe','ironAxe','axe'],pickaxe:['gildedPickaxe','silversteelPickaxe','steelPickaxe','ironPickaxe','pickaxe'],pan:['steelPan','pan','oldPan'],rod:['moonstoneRod','gildedRod','silversteelRod','steelRod','reinforcedRod','ironRod','rod'],bucket:['ironBucket','bigBucket','smallBucket']};  // best one first
 // BURN: how much wood one log counts for in a recipe. What is left of the fire is for the next time
 const BURN = {firewood:1,birchLogs:1.25,pineLogs:1.5,oakLogs:1.75,walnutLogs:2,chestnutLogs:2.5,yewLogs:3,ancientLogs:4};
 // STORES: every kind of item has its own store, which holds a total for all its items together. Each one is upgraded on its own.
@@ -191,6 +206,7 @@ const STORES = {
   fish:   {name:'Fish crate', items:['roach','perch','trout','eel','pike','salmon','sturgeon','oldBoot']},
   forge:  {name:'Forge store',items:['coal','ironOre','scrapIron','silverOre','goldOre','moonstone','ironBar','steelBar','silverBar','goldBar']},
   weapons:{name:'Weapon rack',items:Object.keys(WEAR)},
+  tools:  {name:'Tool rack',  items:Object.keys(TOOL_PRICE)},
   hides:  {name:'Hide rack',  items:['smallHide','spiderSilk','thickHide','trollHide','shadowCloth','dragonHide']},
   essence:{name:'Essence jars',items:['faintEssence','brightEssence','deepEssence','starEssence']},
   basin:  {name:'Water basin',items:['water']},

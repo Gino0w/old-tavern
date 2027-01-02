@@ -11,7 +11,10 @@ const painted = (name,more='')=>{
   const i = CRAFTED.indexOf(name);
   return `<i class="ic sp${i<0?'':' crafted'}${more}" style="background-position:${i<0?SHEET_AT[name]:`${i%4*33.333}% ${i<4?0:100}%`}" aria-hidden="true"></i>`;
 };
-const icon = k=>painted(plainOf(k),ITEMS[k]?.quality?' q-'+ITEMS[k].quality:'');       // an item or a tool. A star in the corner shows the quality
+// The newer tools have no picture of their own yet: they borrow one, and css/style.css gives it another colour
+const BORROWED = /^(reinforced|silversteel|gilded|moonstone)(Axe|Pickaxe|Rod)$/;
+const borrowed = k=>{const [,metal,kind] = k.match(BORROWED); return painted((metal==='reinforced'?'iron':'steel')+kind,' t-'+metal)};
+const icon = k=>BORROWED.test(k)?borrowed(k):painted(plainOf(k),ITEMS[k]?.quality?' q-'+ITEMS[k].quality:'');       // an item or a tool. A star in the corner shows the quality
 const actionIcon = a=>SHEET_AT[a.id]&&(ACT[a.id].skill.trains||a.later)?painted(a.id):icon(outOf(a));
 
 /* ---------- TREASURES ---------- */

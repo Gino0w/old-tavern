@@ -6,7 +6,7 @@ const lower = t=>t.toLowerCase();
 
 /* ---------- SMALL PARTS ---------- */
 const nameOf = k=>(ITEMS[k]||GEAR[k]).name;
-const link = k=>`<a href="#${ITEMS[k]?'item':'tool'}-${k}">${nameOf(k)}</a>`;
+const link = k=>`<a href="#${GEAR[k]?'tool':'item'}-${k}">${nameOf(k)}</a>`;
 const named = (art,text)=>`<span class="name">${art}<span>${text}</span></span>`;
 // table(['Head'],[{id,cells:[..]}]): a column whose head starts with * gets the full width on a phone
 function table(heads,rows){
@@ -37,31 +37,33 @@ function startPage(){
   +table(['Place','*What you need'],UNLOCK_ORDER.map(k=>({cells:[PLACE_NAMES[k],UNLOCKS[k].text]})));
 }
 const SKILL_TEXT = {
-  chopping:()=>'Firewood needs no tool. For real trees you need an axe. Better logs sell for more, and also burn longer: one log of ancient oak lasts as long as '+BURN.ancientLogs+' pieces of firewood.',
+  chopping:()=>'Firewood needs no tool. Every real tree needs its own axe. A better axe also cuts everything before it. Better logs sell for more, and also burn longer: one log of ancient oak lasts as long as '+BURN.ancientLogs+' pieces of firewood.',
   foraging:()=>'You need no tools. What you find goes into drinks and food.',
-  fishing:()=>`You need a fishing rod. The fish go into dishes. Now and then you pull up rubbish instead of a fish: driftwood that you can burn, scrap iron for the smith or an old boot to sell. You start with a ${pct(RUBBISH_CHANCE.start)} chance of rubbish, and it gets smaller with every level, down to ${pct(RUBBISH_CHANCE.min)}.`,
-  mining:()=>'You need a pickaxe. Coal and iron ore are for the smith.',
+  fishing:()=>`Every fish needs its own rod, and a better rod also catches everything before it. The fish go into dishes. Now and then you pull up rubbish instead of a fish: driftwood that you can burn, scrap iron for the smith or an old boot to sell. You start with a ${pct(RUBBISH_CHANCE.start)} chance of rubbish, and it gets smaller with every level, down to ${pct(RUBBISH_CHANCE.min)}.`,
+  mining:()=>'Coal and iron ore only need the old pickaxe from the shop. Everything else asks for a better one. The smith uses what you find.',
   brewing:()=>`You need a kettle for beer and cider, and a barrel for wine and port. A bigger hearth makes 1 more drink per brew. It costs ${HEARTH_COST.map(num).join(' gold, and then ')} gold. How much water you fetch depends on your bucket.`,
-  smithing:()=>'Smelt iron bars first. With those you make better tools and swords. Later you work with steel, silver and gold. Anything you can wear sometimes turns out better, see <a href="#character">Your character</a>. It goes to your weapon rack.',
+  smithing:()=>'Smelt iron bars first. With those you make better tools, which open new trees, ore and fish, and swords. The handle of a tool comes from the wood you could cut before. The first tool of its kind is for you. What you make after that goes to your tool rack, and somebody buys it. Later you work with steel, silver and gold. Anything you can wear sometimes turns out better, see <a href="#character">Your character</a>. It goes to your weapon rack.',
   cooking:()=>'You need a pan. Every time you cook you get more than one dish.',
   combat:()=>`You need nothing to start, and you always win. A monster has some gold on it and leaves something behind for your hide rack. When the rack is full you leave it there, but you still learn. A better weapon makes you fight faster, ${pct(WEAPON_SPEED)} for every point of power. You also earn combat xp when you go along on an <a href="#expeditions">expedition</a> with a sword.`,
   magic:()=>`Magic opens at reputation ${UNLOCKS.magic.max}. You need nothing to practise. Every spell leaves essence, which goes into your essence jars. You can sell it. When the jars are full you leave it behind, but you still learn. A better staff makes you cast faster, ${pct(WEAPON_SPEED)} for every point of power. You also earn magic xp when you go along on an <a href="#expeditions">expedition</a> with a staff.`,
   crafting:()=>`Crafting opens at combat level ${UNLOCKS.crafting.max}. You need no tools. At the workbench you make cloaks and robes from what monsters leave behind, see <a href="#combat">Combat</a>. Some robes also need silver bars or moonstone. What you make sometimes turns out fine or masterwork, see <a href="#character">Your character</a>. It goes to your weapon rack, and adventurers buy what you can spare. You can wear a cloak with a sword and with a staff. It gives you more chance of something rare on expeditions you join. There are no legendary cloaks.`
 };
 function skillPage(s){
-  const acts = s.actions.filter(a=>!a.later), hasNeeds = acts.some(a=>Object.keys(a.in).length);
+  const acts = s.actions.filter(a=>!a.later), hasNeeds = acts.some(a=>Object.keys(a.in).length), hasTools = acts.some(a=>a.tool);
   const rows = acts.map(a=>{
     const out = outOf(a), n = a.out[out], it = ITEMS[out];
     const worth = it?.price||it?.adventurerPrice||it?.sellPrice;
     const amount = out==='water'?`${bucket.water} to ${GEAR.ironBucket.water}`:n;
-    const cells = [named(s.trains?actionIcon(a):icon(out),`<a href="#${it?'item':'tool'}-${out}">${a.name}</a>`),a.lvl,a.sec+'&nbsp;sec',a.xp,num(Math.round(a.xp/a.sec*60)),amount,worth?worth+'&nbsp;gold':''];
+    const cells = [named(s.trains?actionIcon(a):icon(out),`<a href="#${GEAR[out]?'tool':'item'}-${out}">${a.name}</a>`),a.lvl,a.sec+'&nbsp;sec',a.xp,num(Math.round(a.xp/a.sec*60)),amount,worth?worth+'&nbsp;gold':''];
     if(hasNeeds)cells.splice(1,0,needs(a));
+    if(hasTools)cells.splice(1,0,ACT[a.id].requires?link(toolFor(ACT[a.id])):'None');
     return {cells};
   });
   if(s.trains)rows.forEach((r,i)=>r.cells.splice(5,2,...(acts[i].gold?[acts[i].gold+'&nbsp;gold']:[]),(acts[i].out[outOf(acts[i])]>1?acts[i].out[outOf(acts[i])]+'× ':'')+link(outOf(acts[i]))));
   const heads = ['Action','Level','Time','Xp','Xp per minute','Makes','Worth each'];
   if(s.trains){heads[0] = acts[0].gold?'Monster':'Spell'; heads.splice(5,2,...(acts[0].gold?['Gold']:[]),'*Leaves behind')}
   if(hasNeeds)heads.splice(1,0,'*Needs');
+  if(hasTools)heads.splice(1,0,'Tool');
   const loot = s.id!=='combat'?'':`<h3>Rare loot</h3><p>Every monster has three things it rarely leaves behind. You find each one once, it helps you forever, and you see them on the Collection screen. After ${FIND_SURE} times as many fights you are certain to have it. Everything that makes treasures turn up faster helps here too.</p>`
     +table(['What','Monster','Chance','*What it does'],Object.keys(FINDS).filter(f=>FINDS[f].monster).map(f=>({cells:[named(findIcon(f),FINDS[f].name),ACT[FINDS[f].monster].name,'1 in '+num(LOOT_CHANCE[FINDS[f].rare]),powerText(FINDS[f].power)]})));
   const later = s.actions.filter(a=>a.later).map(a=>`${a.name}: ${lower(a.later)}.`).join(' ');
@@ -73,7 +75,7 @@ function skillPage(s){
 const perkTable = id=>'<h3>Perks</h3><p>What this skill gives you, also for your other skills. You get it by itself at the level.</p>'
   +table(['Level','Perk','*What it does'],PERKS[id].map(([l,name,p])=>({cells:[l,name,powerText(p)]})));
 function starsPage(){
-  return `<p>Every recipe and everything you gather earns stars when you make it often. A star only counts for that one recipe, so it pays to keep making your favourites. Tools have no stars.</p>`
+  return `<p>Every recipe and everything you gather earns stars when you make it often. A star only counts for that one recipe, so it pays to keep making your favourites.</p>`
   +table(['Stars','Made','*What you get'],STARS.map((n,i)=>({cells:['★'.repeat(i+1),num(n)+' times',[`${pct((i+1)*STAR_SPEED)} faster`,
     i+1>=STAR_SAVE.from&&`${pct(STAR_SAVE.chance)} chance to keep your ingredients, or of double when you gather`,i+1>=STAR_DOUBLE.from&&`${pct(STAR_DOUBLE.chance)} ${i+1>=STAR_SAVE.from?'extra ':''}chance of double`].filter(Boolean).join(', ')]})))
   +'<h3>How bonuses add up</h3><p>Speed from your tool, stars, perks, treasures, quests, plans, furniture and your own drink is added together first. With 25% from your tool and 10% from a drink you are 35% faster, so something of 10 seconds takes 7.4 seconds.</p>';
@@ -115,11 +117,11 @@ function gardenPage(){
   +table(['Crop','Foraging level','Grows for','One plot gives','Seeds cost'],Object.entries(CROPS).map(([k,c])=>({cells:[named(icon(k),link(k)),cropLevel(k),c.sec<3600?c.sec/60+' minutes':round(c.sec/3600)+' hours',c.n,num(c.cost)+' gold']})));
 }
 function ordersPage(){
-  return `<p>When you can brew and cook, villagers place orders on the Quests screen, up to ${ORDERS} at a time. They ask for drinks, dishes, weapons, armour, robes, cloaks or jewels that you can make.</p>
+  return `<p>When you can brew and cook, villagers place orders on the Quests screen, up to ${ORDERS} at a time. They ask for drinks, dishes, weapons, armour, robes, cloaks, jewels or tools that you can make.</p>
   <ul class="steps"><li>What you make goes to an order first, before guests can buy it. You can also add what you have in stock.</li><li>An order pays ${ORDER_PAYS} times the normal price and gives extra xp.</li><li>After you hand it over, the next one comes in ${ORDER_WAIT/3600} hours. If you send somebody away, it takes ${ORDER_SKIP/60} minutes, and you get back what you set aside.</li></ul>`;
 }
 function itemsPage(){
-  const rows = Object.keys(ITEMS).filter(k=>!ITEMS[k].of).map(k=>{
+  const rows = Object.keys(ITEMS).filter(k=>!ITEMS[k].of&&!GEAR[k]).map(k=>{
     const it = ITEMS[k], from = makers(k).map(a=>`${a.skill.name} level ${a.lvl}`), use = users(k).map(a=>a.name);
     if(WOODS.includes(k))use.push('every recipe that needs wood (burns '+BURN[k]+'×)');
     if(k==='water')use.push('rinsing glasses');
@@ -138,10 +140,10 @@ function itemsPage(){
 function toolsPage(){
   const rows = ['kettle','bucket','pan','axe','pickaxe','rod','barrel'].flatMap(group).map(k=>{
     const a = ACT[k];
-    return {id:'tool-'+k,cells:[named(icon(k),nameOf(k)),SHOP[k]?`Shop, ${SHOP[k].price} gold`:`Smithing level ${a.lvl}: ${needs(a)}`,GEAR[k].text]};
+    return {id:'tool-'+k,cells:[named(icon(k),nameOf(k)),SHOP[k]?`Shop, ${SHOP[k].price} gold`:`Smithing level ${a.lvl}: ${needs(a)}`,GEAR[k].text,ITEMS[k]?ITEMS[k].adventurerPrice+' gold':'']};
   });
-  rows.push({id:'tool-glass',cells:[named(icon('glass'),SHOP.glass.name),`Shop, ${SHOP.glass.price} gold each`,SHOP.glass.text]});
-  return '<p>Tools never break and you need only one of each. The smith makes better ones, and you always use the best one you have.</p>'+table(['Tool','*Where','*What it does'],rows);
+  rows.push({id:'tool-glass',cells:[named(icon('glass'),SHOP.glass.name),`Shop, ${SHOP.glass.price} gold each`,SHOP.glass.text,'']});
+  return '<p>Tools never break and you need only one of each. The smith makes better ones, and you always use the best one you have. You can keep making them: you learn from it, they earn stars, and adventurers buy the spare ones.</p>'+table(['Tool','*Where','*What it does','A spare one sells for'],rows);
 }
 function storesPage(){
   const rack = STORES.rack;
@@ -156,7 +158,7 @@ function storesPage(){
 }
 function guestsPage(){
   const reps = [1,10,20,30,45], best = guestSec(99);
-  return `<p>Guests come by themselves and pick something from your stock at random. Every ${ADVENTURER_SEC} seconds an adventurer comes by and buys the best weapon, armour, robe, cloak or jewel you can spare. With more reputation they come more often, down to one every ${buyerSec(99)} seconds. Do you have too many? In the shop, under Sell, the grocer takes all the spare ones at once for ${pct(GROCER_PAYS)} of the price.</p>
+  return `<p>Guests come by themselves and pick something from your stock at random. Every ${ADVENTURER_SEC} seconds an adventurer comes by and buys the best weapon, armour, robe, cloak, jewel or tool you can spare. With more reputation they come more often, down to one every ${buyerSec(99)} seconds. Do you have too many? In the shop, under Sell, the grocer takes all the spare ones at once for ${pct(GROCER_PAYS)} of the price.</p>
   <h3>Keeping drinks and dishes</h3><p>Tap <b>Keep</b> next to a drink or dish on the Stock screen, and guests no longer buy it. You can still use it at your own table and give it to your party, and what you make still goes to an order first. Tap it again to sell it. You find the same button on the Expedition screen, for what you chose for your party. Adventurers only stay when they can buy their favourite drink, so nobody new comes for a drink that you keep. When a store is full of things you keep, you cannot make more.</p>
   <h3>Water and glasses</h3><p>A guest keeps a glass for ${DRINK_SEC} seconds. After that it is dirty. Rinsing costs ${RINSE_WATER} water per glass and happens by itself. Without water your glasses stay dirty, and nobody can drink.</p>
   <h3>Reputation</h3><p>All your xp from all skills together is your reputation. The higher it is, the more guests you get, down to one every ${best} seconds. It also brings better adventurers.</p>`
