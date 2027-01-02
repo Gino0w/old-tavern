@@ -480,6 +480,7 @@ body{padding-bottom:calc(var(--nav) + 12px)}
 .calm .go.off,.calm .store .go:not(:disabled){background:#3d2c21;box-shadow:none;color:#ffeccd}
 .calm .store.full .go:not(:disabled){background:#e88a4b!important;color:#1d0d04!important}
 .calm .plain{background:#32241b;border:0}
+.calm .plain[aria-pressed=true]{background:#4a3119;color:var(--ink);box-shadow:inset 0 0 0 2px #e0a04a}
 /* the Tavern screen */
 .calm .goal{padding:12px 14px}
 .calm .todo{gap:0 28px}

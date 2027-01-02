@@ -50,7 +50,7 @@ function showHero(){                       // your adventurer level, and the poi
     +`<div class="bar"><i style="width:${l>=MAX_LEVEL?'100%':percent(S.hero.xp-heroNeed(l),heroNeed(l+1)-heroNeed(l))}"></i></div>`
     +`<p>${l>=MAX_LEVEL?'This is the highest level.':`${fmt(heroNeed(l+1)-S.hero.xp)} xp to level ${l+1}. You earn it on expeditions you join yourself.`}${next?` At level ${next.hero} you can enter ${lowerFirst(next.name)}.`:''}</p>`
     +`<div class="traits">${Object.entries(TRAITS).map(([t,x])=>`<div>${painted(t)}<span><b>${x.name} ${S.hero[t]}</b><small>${S.hero[t]?x.text(S.hero[t]):x.text(1)+' a point'}</small></span><button class="go" data-trait="${t}" aria-label="One more point in ${x.name}" ${n?'':'disabled'}>+1</button></div>`).join('')}</div>`
-    +(spent?`<button class="plain" data-resetpoints ${S.run||S.gold<resetCost()?'disabled':''}>Spend them again for ${fmt(resetCost())} gold</button>`:''));
+    +(spent?`<button class="plain" data-resetpoints ${S.run||S.gold<resetCost()?'disabled':''}>Spend them again for ${fmt(resetCost())} gold</button>${S.run?'<p class="hint">Your party is in the cave. You can do this when they are back.</p>':S.gold<resetCost()?`<p class="hint">You need ${fmt(resetCost()-S.gold)} more gold for this.</p>`:''}`:''));
 }
 function showMe(){
   const x = totalXp(), l = characterLevel(), me = member({kind:'me'});
