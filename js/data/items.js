@@ -191,6 +191,22 @@ const GEAR = {...SHOP,         // everything you work with: from the shop and fr
   gildedRod:         {name:'Gilded fishing rod',     fast:.6, text:'For salmon. 60% faster fishing'},
   moonstoneRod:      {name:'Moonstone fishing rod',  fast:.65,text:'For sturgeon. 65% faster fishing'}
 };
+// TOOL EXTRAS: what the better tools can do besides being faster. You keep the extra of every tool before it
+// power works like everywhere else. The others happen with a chance, every time you get something with that kind of tool: out = you also get this, gold, times = that many at once
+// tell = the message when it happens. Left out for what happens all the time
+const TOOL_EXTRAS = {
+  steelAxe:          {name:'Kindling',   text:'1 in 4 trees also gives 2 firewood',chance:1/4,out:{firewood:2}},
+  silversteelAxe:    {name:'Charcoal',   text:'1 in 4 trees also gives 2 coal',chance:1/4,out:{coal:2}},
+  gildedAxe:         {name:'Clean split',text:'10% more chance of double wood',power:{double:{chopping:.1}}},
+  moonstoneAxe:      {name:'Hollow tree',text:'1 in 50 trees hides 250 gold',chance:1/50,gold:250,tell:'You found 250 gold in a hollow tree!'},
+  steelPickaxe:      {name:'Pure ore',   text:'5% more chance to keep your ingredients with smithing',power:{save:{smithing:.05}}},
+  silversteelPickaxe:{name:'Gold dust',  text:'3 gold every time you mine something',chance:1,gold:3},
+  gildedPickaxe:     {name:'Hidden gem', text:'1 in 40 times you also find a moonstone',chance:1/40,out:{moonstone:1},tell:'You found a moonstone between the rocks!'},
+  steelRod:          {name:'Heavy line', text:'Half as much rubbish',rubbish:.5},
+  silversteelRod:    {name:'Two hooks',  text:'10% more chance of a double catch',power:{double:{fishing:.1}}},
+  gildedRod:         {name:'Lost purse', text:'1 in 40 catches comes with a purse of 150 gold',chance:1/40,gold:150,tell:'You pulled up a purse with 150 gold!'},
+  moonstoneRod:      {name:'Full net',   text:'1 in 40 catches is five fish at once',chance:1/40,times:5,tell:'Five fish at once!'}
+};
 // SPARE TOOLS: the first one you smith is yours. Every next one goes to the tool rack, and somebody buys it for this price
 const TOOL_PRICE = {pan:40,ironAxe:50,ironPickaxe:65,ironBucket:60,ironRod:65,ironKettle:95,reinforcedAxe:165,reinforcedRod:170,
   steelPickaxe:425,steelAxe:380,steelRod:430,steelPan:450,steelKettle:580,

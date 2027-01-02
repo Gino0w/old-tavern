@@ -86,6 +86,7 @@ function sumPower(kind,skill){             // sum of your quests, perks, treasur
   for(const p of PLANS)if(S.plans[p.id])add(p.power);
   for(const s in S.room)add(FURNITURE[S.room[s]].power);
   for(const s in S.wear)if(WEAR[S.wear[s]]?.gives)add(WEAR[S.wear[s]].gives);
+  for(const k in TOOL_EXTRAS)if(TOOL_EXTRAS[k].power&&hasTool(k))add(TOOL_EXTRAS[k].power);
   if(S.festivals&&!skill)n += (FESTIVAL.power[kind]||0)*S.festivals;
   return n;
 }
@@ -153,6 +154,21 @@ const toolFor = a=>a.tool||a.requires&&TOOL_GROUPS[a.requires].at(-1);          
 const missingTool = a=>!!a.requires&&!hasTool(toolFor(a));
 const aTool = k=>{const t = GEAR[k].name.toLowerCase(); return (/^[aeiou]/.test(t)?'an ':'a ')+t};
 const toolKinds = ()=>ACTIONS.filter(a=>GEAR[outOf(a)]&&(owned(outOf(a))>0||S.made[outOf(a)]>0)).length;      // how many different ones you smithed
+const extrasOf = g=>[...TOOL_GROUPS[g]].reverse().filter(k=>TOOL_EXTRAS[k]&&hasTool(k));           // the extras you have from this kind of tool
+function rollExtras(a){                    // which of them happen this time
+  return a.requires?extrasOf(a.requires).filter(k=>TOOL_EXTRAS[k].chance&&Math.random()<TOOL_EXTRAS[k].chance):[];
+}
+function giveExtra(k,ev){                  // the extra of one tool. What does not fit in your store stays behind
+  const {out={},gold=0} = TOOL_EXTRAS[k];
+  for(const x in out){
+    const s = storeOf(x), n = Math.min(out[x],Math.max(0,storeMax(s)-storeUsed(s)));
+    if(!n)return;
+    S.items[x] = (S.items[x]||0)+n;
+    for(const m of [S.made,ev.made])m[x] = (m[x]||0)+n;
+  }
+  if(gold){earn(gold); ev.toolGold += gold}
+  ev.tricks[k] = (ev.tricks[k]||0)+1;
+}
 const bucketSize = ()=>GEAR[currentTool('bucket')]?.water||GEAR.smallBucket.water;
 
 /* ---------- WHAT YOU WEAR ---------- */
@@ -237,7 +253,7 @@ const doubleChance = a=>{                  // each level above the action's requ
   const extra = power('double',a.skill.id)+(s>=STAR_DOUBLE.from?STAR_DOUBLE.chance:0)+(gathers(a)&&s>=STAR_SAVE.from?STAR_SAVE.chance:0);
   return Math.round(base+extra*100);
 };
-const rubbishChance = ()=>Math.max(RUBBISH_CHANCE.min,RUBBISH_CHANCE.start-(level('fishing')-1)*RUBBISH_CHANCE.perLevel);
+const rubbishChance = ()=>Math.max(RUBBISH_CHANCE.min,RUBBISH_CHANCE.start-(level('fishing')-1)*RUBBISH_CHANCE.perLevel)*extrasOf('rod').reduce((n,k)=>n*(TOOL_EXTRAS[k].rubbish||1),1);
 const pullUpRubbish = a=>a.skill.id==='fishing'&&Math.random()<rubbishChance()?pick(RUBBISH):null;        // null = a real fish
 const soldAsExtra = a=>practises(a)&&planOf('extra')&&ITEMS[outOf(a)]?.sellPrice;       // the grocer's boy takes what does not fit
 const practises = a=>gathers(a)&&!a.skill.trains&&!!storeOf(outOf(a))&&!a.out.water;      // here you can always go on. A full store only gives a little xp
@@ -281,13 +297,14 @@ function makeOnce(a,ev,learned=1){         // uses the ingredients and gives wha
   const rubbish = pullUpRubbish(a), out = rubbish?rubbish.out:a.out;
   const full = noRoom(a);
   if(full){learned *= practiceXp(); ev.practised++}
+  const extras = rubbish||full?[]:rollExtras(a), many = Math.max(1,...extras.map(k=>TOOL_EXTRAS[k].times||1));
   const times = !rubbish&&Math.random()*100<doubleChance(a)?2:1;
   const cost = ingredients(a), kept = Math.random()<saveChance(a);
   if(kept)ev.kept++;
   else for(const k in cost)take(k,cost[k],skill);
   if(rubbish)ev.rubbish = rubbish;
   for(const k in out){
-    let n = rubbish?out[k]:withChance(amountOf(a,k)*times*(1+power('yield',skill)));
+    let n = rubbish?out[k]:withChance(amountOf(a,k)*times*many*(1+power('yield',skill)));
     const s = storeOf(k);
     if(s&&gathers(a)){                     // you leave behind what does not fit, or sell it
       const room = Math.max(0,storeMax(s)-storeUsed(s)), extra = Math.max(0,n-room);
@@ -306,6 +323,7 @@ function makeOnce(a,ev,learned=1){         // uses the ingredients and gives wha
         S[ownedKey(k)] = 1; n--;
         for(const m of [S.made,ev.made])m[k] = (m[k]||0)+1;
         ev.tools.push(k);
+        forget();
       }
     }
     for(const [x,m] of Object.entries(WEAR[k]?rollQuality(a,k,n):{[k]:n})){
@@ -315,6 +333,7 @@ function makeOnce(a,ev,learned=1){         // uses the ingredients and gives wha
       if(x!==k)for(let i=0;i<m;i++)ev.better.push(x);
     }
   }
+  for(const k of extras)giveExtra(k,ev);
   if(a.gold){earn(a.gold); ev.fightGold += a.gold}
   const had = stars(a);
   if(!full)S.done[a.id] = (S.done[a.id]||0)+1;                 // no stars for what you throw away
@@ -907,7 +926,7 @@ function callBack(ev){                     // they come home now, with what they
 }
 
 /* ---------- TIME ---------- */
-const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},better:[],tools:[],perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null,fightGold:0,practised:0,gear:[],heroLevel:0});
+const newEvents = ()=>({made:{},arrived:{},levels:{},sold:0,gold:0,stopped:null,lastSold:null,cleaned:0,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},better:[],tools:[],tricks:{},toolGold:0,perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null,fightGold:0,practised:0,gear:[],heroLevel:0});
 // Jumps from one event to the next, so it works for 0.1 seconds and for 12 hours offline.
 // Returns everything that happened.
 function simulate(sec){

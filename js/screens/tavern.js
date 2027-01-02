@@ -119,7 +119,7 @@ function showTools(){                      // the best one you have of each kind
     if(!mine&&first&&!open(first.unlock))return '';
     const a = next&&makerOf(next), how = !next?'The best there is.':SHOP[next]?`Next: ${lowerFirst(GEAR[next].name)}, ${fmt(SHOP[next].price)} gold in the shop.`:a?`Next: ${lowerFirst(GEAR[next].name)}, smithing level ${a.lvl}.`:'';
     const go = !next?'':SHOP[next]?'shop':a&&open('smithing')?'smithing':'';
-    return `<div class="card act${mine?'':' lock'}">${picOf(mine||next)}<div><h3>${GEAR[mine||next].name}</h3><p><span>${mine?GEAR[mine].text:'You have none yet.'}</span><span>${how}</span></p></div>${go?`<button class="go off" data-open="${go}" data-tools>Get it</button>`:''}</div>`;
+    return `<div class="card act${mine?'':' lock'}">${picOf(mine||next)}<div><h3>${GEAR[mine||next].name}</h3><p><span>${mine?GEAR[mine].text:'You have none yet.'}</span>${extrasOf(g).map(k=>`<span><b>${TOOL_EXTRAS[k].name}:</b> ${lowerFirst(TOOL_EXTRAS[k].text)}</span>`).join('')}<span>${how}</span></p></div>${go?`<button class="go off" data-open="${go}" data-tools>Get it</button>`:''}</div>`;
   }).join('')+(S.glasses?`<div class="card act">${picOf('glass')}<div><h3>Glasses</h3><p>${fmt(cleanGlasses())} of ${fmt(S.glasses)} clean${S.dirty?`, ${fmt(S.dirty)} dirty`:''}</p></div>${roomForGlasses()?'<button class="go off" data-open="shop">Get more</button>':''}</div>`:''));
 }
 

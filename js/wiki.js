@@ -140,10 +140,10 @@ function itemsPage(){
 function toolsPage(){
   const rows = ['kettle','bucket','pan','axe','pickaxe','rod','barrel'].flatMap(group).map(k=>{
     const a = ACT[k];
-    return {id:'tool-'+k,cells:[named(icon(k),nameOf(k)),SHOP[k]?`Shop, ${SHOP[k].price} gold`:`Smithing level ${a.lvl}: ${needs(a)}`,GEAR[k].text,ITEMS[k]?ITEMS[k].adventurerPrice+' gold':'']};
+    return {id:'tool-'+k,cells:[named(icon(k),nameOf(k)),SHOP[k]?`Shop, ${SHOP[k].price} gold`:`Smithing level ${a.lvl}: ${needs(a)}`,GEAR[k].text+(TOOL_EXTRAS[k]?`. <b>${TOOL_EXTRAS[k].name}:</b> ${lower(TOOL_EXTRAS[k].text[0])+TOOL_EXTRAS[k].text.slice(1)}`:''),ITEMS[k]?ITEMS[k].adventurerPrice+' gold':'']};
   });
   rows.push({id:'tool-glass',cells:[named(icon('glass'),SHOP.glass.name),`Shop, ${SHOP.glass.price} gold each`,SHOP.glass.text,'']});
-  return '<p>Tools never break and you need only one of each. The smith makes better ones, and you always use the best one you have. You can keep making them: you learn from it, they earn stars, and adventurers buy the spare ones.</p>'+table(['Tool','*Where','*What it does','A spare one sells for'],rows);
+  return '<p>Tools never break and you need only one of each. The smith makes better ones, and you always use the best one you have. You can keep making them: you learn from it, they earn stars, and adventurers buy the spare ones.</p><p>From steel on, an axe, pickaxe or fishing rod also does something extra. You keep that when you make a better one. It also works while you are away, but not when your store is full.</p>'+table(['Tool','*Where','*What it does','A spare one sells for'],rows);
 }
 function storesPage(){
   const rack = STORES.rack;

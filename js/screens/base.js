@@ -232,6 +232,10 @@ function handleEvents(ev){                 // tell what just happened
     else if(r!=='basic')toast(t);
   }
   for(const k of ev.tools){const t = `Your own ${GEAR[k].name.toLowerCase()}. ${GEAR[k].text}`; log(t+'.'); toast(t)}
+  for(const k in ev.tricks){                // only what is rare. A lot at once is for the report when you come back
+    const {tell} = TOOL_EXTRAS[k];
+    if(tell&&ev.tricks[k]<3){log(tell); toast(tell)}
+  }
   if(ev.rubbish)log(ev.rubbish.text);
   if(ev.better.length<4)for(const k of ev.better){
     const t = `You made ${aName(ITEMS[k].name.toLowerCase())}`;
@@ -249,8 +253,8 @@ function addAway(ev,sec){
   const t = away.ev;
   away.sec += sec;
   away.capped = away.capped||capped;
-  for(const part of ['made','arrived'])for(const k in ev[part])t[part][k] = (t[part][k]||0)+ev[part][k];
-  for(const k of ['fightGold','sold','gold','doubled','kept','treats','grown','pot','extra','extraGold','practised'])t[k] += ev[k];
+  for(const part of ['made','arrived','tricks'])for(const k in ev[part])t[part][k] = (t[part][k]||0)+ev[part][k];
+  for(const k of ['fightGold','toolGold','sold','gold','doubled','kept','treats','grown','pot','extra','extraGold','practised'])t[k] += ev[k];
   for(const k of ['perks','finds','orders','better','tools','gear'])t[k].push(...ev[k]);
   Object.assign(t.levels,ev.levels);
   Object.assign(t.stars,ev.stars);
@@ -262,6 +266,8 @@ function welcomeBack({ev,sec,capped}){
   for(const k of new Set(ev.better.filter(k=>ITEMS[k].quality==='Master')))r.push(`You made ${aName(ITEMS[k].name.toLowerCase())}!`);
   if(ev.sold)r.push(`${fmt(ev.sold)} guests served: ${fmt(ev.gold)} gold earned`);
   if(ev.fightGold)r.push(`You won ${fmt(ev.fightGold)} gold in fights`);
+  if(ev.toolGold)r.push(`Your tools turned up ${fmt(ev.toolGold)} gold`);
+  if(ev.tricks.moonstoneRod)r.push(`${fmt(ev.tricks.moonstoneRod)}× five fish at once`);
   for(const k in ev.arrived)r.push(`${ev.arrived[k]}× ${HEROES[k].name.toLowerCase()} came to the bar`);
   for(const id in ev.levels)r.push(`Level ${ev.levels[id]} in ${skillName(id)}`);
   for(const x of ev.perks)r.push(`New perk. ${perkText(x)}`);

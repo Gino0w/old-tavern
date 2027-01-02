@@ -661,6 +661,39 @@ test('An old save gets the tool for everything it could do, only once',()=>{
   for(const v in OLD_SAVES){S = restore(copy(OLD_SAVES[v])); for(const a of tooled)if(OLD_SAVES[v][a.requires]>0&&level(a.skill.id)>=a.lvl)check(!missingTool(a),`${a.name} in ${v}`)}
 });
 
+const many = (id,n,setup)=>{                // does something n times with plenty of room, and adds up what you got
+  const ev = newEvents();
+  for(let i=0;i<n;i++){for(const s of ['wood','forge','fish'])for(const k of STORES[s].items)S.items[k] = 0; setup?.(); makeOnce(ACT[id],ev)}
+  return ev;
+};
+test('Every good axe, pickaxe and rod has its own extra, and it does what it says',()=>{
+  for(const g of ['axe','pickaxe','rod'])for(const k of TOOL_GROUPS[g])same(!!TOOL_EXTRAS[k],GEAR[k].fast>=.5,`An extra for ${k}`);
+  const n = 8000, at = (k,l=99)=>{everythingOpen(l); S.claimed = {}; giveTool(k)};
+  at('silversteelAxe'); let ev = many('birch',n); near(ev.made.firewood,n/2,.1,'Kindling'); near(ev.made.coal,n/2,.1,'Charcoal'); same(ev.toolGold,0,'No gold yet');
+  at('moonstoneAxe'); const gold = S.gold; ev = many('birch',n); near(ev.toolGold,n*5,.2,'Hollow trees'); same(S.gold-gold,ev.toolGold,'It is in your purse');
+  at('silversteelPickaxe'); ev = many('coal',100); same([ev.toolGold,ev.made.moonstone],[300,undefined],'Gold dust, and no gems yet');
+  at('gildedPickaxe'); ev = many('coal',n); near(ev.made.moonstone,n/40,.2,'Hidden gems');
+  at('gildedRod'); ev = many('roach',n); near(ev.toolGold,n*.95*150/40,.25,'Purses');
+  at('gildedRod'); const before = many('roach',n).made.roach; giveTool('moonstoneRod'); near(many('roach',n).made.roach/before,1.1,.04,'Full nets');
+});
+test('A better tool keeps the extras of the ones before it, and the first ones have none',()=>{
+  everythingOpen(20); same([extrasOf('axe'),extrasOf('pickaxe'),extrasOf('rod')],[[],[],[]],'With old tools');
+  const chance = [doubleChance(ACT.firewood),doubleChance(ACT.roach),saveChance(ACT.ironBar),rubbishChance()];
+  giveTool('moonstoneAxe'); giveTool('moonstoneRod'); giveTool('steelPickaxe');
+  same(extrasOf('axe'),['steelAxe','silversteelAxe','gildedAxe','moonstoneAxe'],'With a moonstone axe');
+  same([doubleChance(ACT.firewood),doubleChance(ACT.roach)],[chance[0]+10,chance[1]+10],'Double'); near(saveChance(ACT.ironBar),chance[2]+.05,.001,'Keeping ingredients'); near(rubbishChance(),chance[3]/2,.001,'Rubbish');
+});
+test('Extras never go over your store, and stop when it is full',()=>{
+  everythingOpen(99); giveTool('moonstoneAxe'); doing('birch'); S.guest = S.adventurerIn = 1e9; const gold = S.gold; simulate(12*3600);
+  check(storeUsed('wood')<=storeMax('wood')&&storeUsed('forge')<=storeMax('forge'),'More than fits'); healthy('After 12 hours');
+  const now = S.gold; simulate(3600); same(S.gold,now,'Gold with a full store');
+  everythingOpen(99); giveTool('steelAxe'); S.items.ironBar = 50; const ev = many('firewood',500); same(ev.made.coal,undefined,'Firewood needs no axe, so no extras');
+});
+test('The first tool gives its extra right away, also in the middle of a long time away',()=>{
+  everythingOpen(60); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{steelBar:10,goldBar:10,chestnutLogs:10});
+  const was = doubleChance(ACT.firewood); beginAction('gildedAxe'); simulate(300); same(doubleChance(ACT.firewood),was+10,'The chance of double');
+});
+
 /* ---------- ONE LONG GAME ---------- */
 about('One long game');
 function robot(hours){                     // plays by itself and writes down where it is every hour. Uses the rules, not the buttons

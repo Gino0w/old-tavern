@@ -79,6 +79,7 @@ function actionText(a,locked){             // the most important things first. T
   if(missingTool(a))rows.push(`<b class="low">Needs ${aTool(toolFor(a))}</b>`);
   const extras = [keep&&`${pct(keep)} keep ingredients`,chance&&`${chance}% double`].filter(Boolean);
   if(extras.length)rows.push(`<span class="dbl">${extras.join(' · ')}</span>`);
+  if(TOOL_EXTRAS[out])rows.push(`<b>${TOOL_EXTRAS[out].name}:</b> ${lowerFirst(TOOL_EXTRAS[out].text)}`);
   if(needs)rows.push(`<span class="needs">${needs}</span>`);
   if(a.skill.trains)rows.push(`<span class="leaves">Leaves ${icon(out)} ${a.out[out]>1?a.out[out]+'× ':''}${ITEMS[out].name.toLowerCase()}</span>`);
   if(MONSTER_LOOT[a.id]&&!locked)rows.push(lootLine(a.id));
@@ -89,6 +90,7 @@ function moreText(a,locked){
   const out = outOf(a), extra = power('yield',a.skill.id), rows = [`Level ${a.lvl}${getsStars(a)&&!locked&&!STARS[stars(a)]?' · all stars earned':''}`];
   if(GEAR[out])rows.push(GEAR[out].text,forYourself(a)?'The first one is for you.':'You have this one or a better one, so the next one is for sale.');
   if(!locked){
+    if(a.requires)rows.push(...extrasOf(a.requires).map(k=>`${TOOL_EXTRAS[k].name}: ${lowerFirst(TOOL_EXTRAS[k].text)}`));
     if(a.skill.id==='fishing')rows.push(`${pct(rubbishChance())} chance of rubbish instead`);
     if(extra&&gathers(a)&&!a.out.water)rows.push(`${pct(extra)} more every time`);
     if(WEAR[out])rows.push(`${chanceText(qualityChance(a,'Fine'))} chance of a fine one, ${chanceText(qualityChance(a,'Master'))} of a masterwork`);
