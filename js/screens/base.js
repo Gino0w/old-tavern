@@ -84,10 +84,13 @@ function showMenu(){
   });
   all('#tabs section').forEach((x,i)=>x.hidden = !MENU[i][1].some(inMenu));
   $('burger').classList.toggle('ready',MENU.some(([,ids])=>ids.some(id=>inMenu(id)&&isReady(id))));
+  $('nowShop').hidden = !open('shop');
+  if(tab==='shop')$('nowShop').setAttribute('aria-current','page');else $('nowShop').removeAttribute('aria-current');
 }
 
 /* ---------- THINGS THAT ARE DRAWN ONCE ---------- */
 $('tabs').innerHTML = MENU.map(([title,ids])=>`<section>${title?`<h2>${title}</h2>`:''}${ids.map(menuButton).join('')}</section>`).join('');
+$('nowShop').innerHTML = MENU_ICON.shop();          // on a phone: the shop is always one tap away
 $('introP').innerHTML = icon('firewood')+icon('berries')+icon('kettle');
 
 /* ---------- NEXT GOAL, ABOVE THE SCREEN ---------- */

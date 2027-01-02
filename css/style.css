@@ -454,7 +454,7 @@ body{padding-bottom:calc(var(--nav) + 12px)}
 
 /* ---------- COMPUTER: the menu stands next to the screen, and you can close it ---------- */
 @media(min-width:1000px){
-.shade{display:none}
+.shade,#nowShop{display:none}
 .top h1{font-size:30px}
 .lvl{grid-template-columns:auto 160px}
 .app{display:grid;grid-template-columns:264px minmax(0,1fr);align-items:start}
@@ -484,7 +484,7 @@ body{padding-bottom:calc(var(--nav) + 12px)}
 #nowGo{background:none;border:0}
 #nowGo .ic{width:46px;height:46px}
 #gain{color:#a5e08f}
-/* On a phone the bar sits at the bottom: one thin strip, with the progress along its top edge. You can tap all of it, except Stop, to go to what you are doing */
+/* On a phone the bar sits at the bottom: one thin strip, with the progress along its top edge. You can tap all of it, except Stop and the shop, to go to what you are doing */
 @media(max-width:999px){
 .now{position:fixed;inset:auto 0 0;z-index:9;gap:8px;height:var(--nav);min-height:0;padding:3px 6px env(safe-area-inset-bottom,0px) 8px;border:0;border-top:1px solid #3f2d22;box-shadow:0 -4px 12px #0007}
 .now>div{min-width:0}
@@ -496,6 +496,9 @@ body{padding-bottom:calc(var(--nav) + 12px)}
 #nowGo{width:34px;height:34px;min-height:0}
 #nowGo .ic{width:32px;height:32px}
 #nowGo::after{content:"";position:absolute;inset:0;z-index:1}
+#nowShop{position:relative;z-index:2;flex:none;display:grid;place-items:center;width:44px;height:40px;min-height:0;padding:0;background:#3a2a20}
+#nowShop .ic{width:30px;height:30px}
+#nowShop[aria-current]{background:#4a3119;box-shadow:inset 0 0 0 1px #e0a04a}
 }
 #goldUp{color:#a5e08f;-webkit-text-stroke-color:#1b100a}
 .calm{--bg:#18110e;--line:#3a2a20;--soft:#c9b196;background:#18110e}

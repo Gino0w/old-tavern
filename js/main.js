@@ -212,6 +212,7 @@ $('skl').onclick = e=>{
 };
 $('goalGo').onclick = e=>{const id = e.target.closest('button')?.dataset.t; if(id==='shop')shopTab = /\bsell it\b|: sell\b/i.test(goalText())?'sell':'buy'; if(id)openTab(id)};
 $('nowGo').onclick = ()=>{if(S.active)openTab(ACT[S.active].skill.id)};
+$('nowShop').onclick = ()=>openTab('shop');
 $('list').onclick = e=>{                   // each button says what it does in a data- attribute
   const d = e.target.closest('button')?.dataset;
   if(!d)return;
