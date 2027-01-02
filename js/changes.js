@@ -1,6 +1,11 @@
 /* CHANGELOG: what players see under What's new. The text is an exact copy of CHANGELOG.md, because a page that you open from a folder cannot read that file. Change both. */
 const CHANGELOG = String.raw`# Changelog
 
+## 2.3.1 (2 January 2027)
+
+- **Floors:** every place in the cave now starts at floor 1, so the dragon's deep no longer begins at floor 31. Only the numbers changed, it is as hard as before.
+- **A full store:** you learn much less when there is no room, and now the game says so. The card shows the xp you really get.
+
 ## 2.3 (2 January 2027)
 
 - **A new skill, Crafting:** from combat level 10 you can turn hides and spider silk into something to wear. There are ten recipes, four robes and six cloaks, up to a cloak of dragon hide.
