@@ -1,6 +1,17 @@
 /* CHANGELOG: what players see under What's new. The text is an exact copy of CHANGELOG.md, because a page that you open from a folder cannot read that file. Change both. */
 const CHANGELOG = String.raw`# Changelog
 
+## 2.4 (2 January 2027)
+
+- **You sell your own drinks and dishes:** guests no longer buy by themselves. What you brew and cook waits in your stock until you sell it in the shop, under Sell, for the full price. It still counts for quests, and it still brings adventurers to the bar. While you are away nothing is sold, so a bigger cellar helps.
+- **No more glasses:** you do not need them any more, and nothing has to be rinsed. You get back the gold you paid for your glasses and the rack.
+- **A tool for every tree, fish and ore:** almost every step in chopping, fishing and mining now needs its own axe, rod or pickaxe. There are ten new ones, up to moonstone. You already have the tools for everything you could do before.
+- **Skill upgrades:** you buy tools in the shop instead of smithing them, each one only once, and you see how far you are. The best ones cost a lot, so they are something to save for.
+- **Tools with an extra:** from steel on, every axe, rod and pickaxe also does something special, like a purse on your hook or gold in a hollow tree. You keep it when you buy a better one.
+- **Helmets:** the smith makes them in four metals. They give you health, go with armour and with a robe, and you see them on your character.
+- **Smithing:** you now level it with weapons, helmets, armour and jewels, as many as you like. Swords, iron armour and steel gear come at a lower level.
+- **Other bonuses:** everything that made guests come faster now gives you a better price instead. With the private cellar your own drink and dish last twice as long. The button to keep a drink or dish is gone, because nobody buys it without you.
+
 ## 2.3.3 (2 January 2027)
 
 - **A new name:** The old tavern is now called Ember & Ale Idle. Your save and the address of the game stay the same.

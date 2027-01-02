@@ -1,5 +1,5 @@
 /* GAME DATA: the version, your character, what opens when, and the numbers for adventurers and time */
-const VERSION = '2.3.3';                  // the same number is in version.json, so an open game sees that there is a newer one
+const VERSION = '2.4';                  // the same number is in version.json, so an open game sees that there is a newer one
 const TEST = new URLSearchParams(location.search).has('test');   // index.html?test = separate save with everything open
 // YOUR CHARACTER: what you can choose. Each option is [name, colour]; without a colour it is a shape that art.js draws.
 const NAME_MAX = 16;
@@ -26,7 +26,7 @@ const UNLOCKS = {
   mining:{max:12,progress:()=>level('chopping'),title:'The cave is overgrown',text:'Reach level 12 in chopping to clear the entrance.',unit:'level',
     open:'The cave is open',story:'One last blow and the branches fall away. Cold air rushes out to meet you. Coal and iron ore glitter in the walls. The grocer should have an old pickaxe lying around.'},
   smithing:{max:60,progress:()=>totalServed(),title:'The smith doesn\'t know you yet',text:'Sell 60 drinks or dishes and the smith will come by.',unit:'sold',
-    open:'The smith pulls up a chair',story:'A broad man with soot on his arms empties his glass in one go. "Good beer," he grunts. "Bring me iron ore and coal, and I will teach you to smith. Start with a better pan for your kitchen."'},
+    open:'The smith pulls up a chair',story:'A broad man with soot on his arms empties his glass in one go. "Good beer," he grunts. "Bring me iron ore and coal, and I will teach you to smith. Start with an iron bar, and then a good sword."'},
   magic:{max:12,progress:()=>characterLevel(),title:'You cannot read the old signs yet',text:'Reach reputation 12.',unit:'reputation',
     open:'A book behind the barrels',story:'It fell behind the barrels a long time ago. The cover is cracked, but the pages are warm to the touch. You read the first line out loud, and a spark jumps from your fingers. You can now practise Magic. The smith can make you a staff, and the grocer knows somebody who sews robes.'},
   expedition:{max:12,progress:()=>level('smithing'),title:'Nobody dares to go deeper',text:'Reach level 12 in smithing, so nobody has to go unarmed.',unit:'level',

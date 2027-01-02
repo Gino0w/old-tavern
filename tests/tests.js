@@ -138,6 +138,7 @@ test('There are no glasses any more',()=>{
 test('You get back what you paid for glasses and their rack, once, and your tavern stays as nice as it was',()=>{
   S = restore({v:2,pace:PACE,ownTools:true,gold:100,glasses:5,glassesInUse:[3,9],dirty:1,guest:4,keep:{cider:true},items:{cider:7},store:{wood:1,rack:3}});
   same([S.gold,storeUpgrades(),S.items.cider,S.stats.earned],[100+50+40+150+600,4,7,S.stats.earned],'Gold, upgrades and cider'); healthy('After loading');
+  same([beforeSelling({unlocked:{brewing:true},glasses:0}),beforeSelling(copy(S)),beforeSelling(null)],[true,false,false],'Who hears about it');
   const again = restore(copy(S)); same([again.gold,again.stats.rack,'glasses' in again],[S.gold,3,false],'After loading again');
 });
 test('With a private cellar your own drink lasts twice as long',()=>{
@@ -1225,7 +1226,7 @@ test('Crafting opens at combat level 10, after everything else',()=>{
 });
 test('A save from 2.2 keeps everything, and can start with Crafting',()=>{
   const d = copy(OLD_SAVES['2.2']); S = restore(copy(d));
-  same([S.gold,S.items.thickHide,S.wear.weapon,S.wear.armour,S.wear.cloak,S.run.place,level('combat'),level('magic'),level('crafting')],[d.gold+d.glasses*GLASS_COST+RACK_COST.slice(0,d.store.rack).reduce((n,x)=>n+x,0),40,'yewStaff','warmRobe',null,'crypt',30,45,1],'After loading');
+  same([S.gold,S.items.thickHide,S.wear.weapon,S.wear.armour,S.wear.cloak,S.run.place,level('combat'),level('magic'),level('crafting')],[d.gold+790+80,40,'yewStaff','warmRobe',null,'crypt',30,45,1],'After loading');
   same(S.run,d.run,'The expedition after loading');
   same(openNextPlace(),'crafting','What opens'); healthy('After opening');
   S.active = null; S.adventurerIn = 1e9;

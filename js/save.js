@@ -75,8 +75,10 @@ const beforeTheWell = d=>d?.unlocked?.brewing===true&&d.items?.water===undefined
 const SPARE_TOOLS = {pan:40,ironAxe:50,ironPickaxe:65,ironBucket:60,ironRod:65,ironKettle:95,reinforcedAxe:165,reinforcedRod:170,
   steelPickaxe:425,steelAxe:380,steelRod:430,steelPan:450,steelKettle:580,
   silversteelAxe:770,silversteelRod:775,silversteelPickaxe:780,gildedAxe:1180,gildedRod:1185,gildedPickaxe:1190,moonstoneAxe:1300,moonstoneRod:1310};
-// Up to 2.3 guests needed glasses, and a rack to keep them in. You get back what you paid for them
+// Up to 2.3 guests bought by themselves, and needed glasses and a rack to keep them in. You get back what you paid for those
 const GLASS_COST = 10, RACK_COST = [40,150,600,3000];
+const beforeSelling = d=>d?.unlocked?.brewing===true&&d.glasses!==undefined;
+const glassRefund = d=>whole(d.glasses)*GLASS_COST+RACK_COST.slice(0,whole(d.store?.rack)).reduce((n,x)=>n+x,0);
 function restore(d){                       // turns any save into a valid one
   const s = newGame();
   if(!d||typeof d!=='object')return s;
@@ -113,7 +115,7 @@ function restore(d){                       // turns any save into a valid one
   }
   for(const k in SPARE_TOOLS)s.gold += whole(d.items?.[k])*SPARE_TOOLS[k];
   s.gold += STORE_SIZE.slice(1,1+whole(d.store?.tools)).reduce((n,x)=>n+x.cost,0);
-  s.gold += whole(d.glasses)*GLASS_COST+RACK_COST.slice(0,whole(d.store?.rack)).reduce((n,x)=>n+x,0);
+  s.gold += glassRefund(d);
   for(const k of WOOD_SKILLS){
     const w = d.wood?.[k];
     if(w==='any'||WOODS.includes(w))s.wood[k] = w;

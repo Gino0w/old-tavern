@@ -368,6 +368,10 @@ function start(d){
     news('A garden and orders','Behind the tavern you find an old garden, from foraging level '+GARDEN_LEVEL+'. It grows while you do other things. When you can brew and cook, villagers also place orders on the Quests screen. What you make goes to them first, and they pay double. And you never have to keep drinks for an expedition: just sell them, and every few drinks an adventurer stays at the bar.');
     if(gardenOpen())S.gardenFound = true;
   }
+  if(!TEST&&beforeSelling(saved)){
+    const back = glassRefund(saved);
+    news('You sell your own drinks now',`Guests no longer buy by themselves. Your drinks and dishes wait in your stock until you sell them in the shop, under Sell, for the full price. You do not need glasses any more${back?`, so you get back the ${fmt(back)} gold you paid for them`:''}. Trees, fish and ore now need their own tools, and you buy those in the shop. You already have the ones for everything you could do.`);
+  }
   if(brokenSave)news('Your game could not be read','The saved game in this browser is damaged, so you start with a new one. A copy of the damaged game stays in this browser. Do you have a save code? Then load it on the Tavern screen, under Save your progress.','','Close');
   showNews();
   save();
