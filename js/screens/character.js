@@ -16,6 +16,7 @@ const WEAR_HINT = {
   weapon:'Your weapon decides who you are: with a sword you fight, with a staff you cast spells.',
   armour:'Armour goes with a sword, and a robe goes with a staff.',
   cloak:'A cloak goes with everything. It helps you find rare things.',
+  helmet:'A helmet goes with armour and with a robe.',
   jewel:'A jewel goes with everything.'
 };
 function showWear(){

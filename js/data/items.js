@@ -46,6 +46,10 @@ const ITEMS = {
   trollCloak:     {name:'Troll cloak',icon:['cloak','#6f8a6a'],adventurerPrice:800},
   shadowCloak:    {name:'Shadow cloak',icon:['cloak','#6a5a8a'],adventurerPrice:1150},
   dragonCloak:    {name:'Dragon cloak',icon:['cloak','#c5485e'],adventurerPrice:1850},
+  ironHelmet:       {name:'Iron helmet',       icon:['helmet','#b9b3c4'],adventurerPrice:110},
+  steelHelmet:      {name:'Steel helmet',      icon:['helmet','#8fa3bd'],adventurerPrice:380},
+  silversteelHelmet:{name:'Silversteel helmet',icon:['helmet','#d5e6ef'],adventurerPrice:620},
+  moonstoneHelmet:  {name:'Moonstone helmet',  icon:['helmet','#8fcbe6'],adventurerPrice:950},
   ironArmour:      {name:'Iron armour',      icon:['armour','#b9b3c4'],adventurerPrice:160},
   steelArmour:     {name:'Steel armour',     icon:['armour','#8fa3bd'],adventurerPrice:880},
   silversteelSword:{name:'Silversteel sword',icon:['sword','#d5e6ef'],adventurerPrice:920},
@@ -94,8 +98,8 @@ const ITEMS = {
   sturgeonFeast:   {name:'Sturgeon feast',icon:['fishDish','#a9b8d4'],price:380}
 };
 // WEAR: what your character can wear, the weakest first. lvl = the level you need in that skill. gold:.05 = 5% more gold from an expedition
-// A sword and armour are for combat, a staff and a robe for magic. They do not go together. cost = what the grocer asks for it
-const SLOTS = {weapon:'Weapon',armour:'Armour or robe',cloak:'Cloak',jewel:'Jewel'};
+// A sword and armour are for combat, a staff and a robe for magic. They do not go together. A helmet goes with both. cost = what the grocer asks for it
+const SLOTS = {weapon:'Weapon',helmet:'Helmet',armour:'Armour or robe',cloak:'Cloak',jewel:'Jewel'};
 const PLAIN_WEAR = {
   sword:           {slot:'weapon',skill:'combat',lvl:1, power:2},
   steelSword:      {slot:'weapon',skill:'combat',lvl:20,power:5},
@@ -113,6 +117,10 @@ const PLAIN_WEAR = {
   silverRobe:       {slot:'armour',skill:'magic',lvl:20,health:12,cost:1500},
   warmRobe:         {slot:'armour',skill:'magic',lvl:40,health:17,cost:6000},
   moonstoneRobe:    {slot:'armour',skill:'magic',lvl:65,health:25,cost:20000},
+  ironHelmet:       {slot:'helmet',lvl:1,health:6},
+  steelHelmet:      {slot:'helmet',lvl:1,health:10},
+  silversteelHelmet:{slot:'helmet',lvl:1,health:14},
+  moonstoneHelmet:  {slot:'helmet',lvl:1,health:20},
   patchworkCloak:  {slot:'cloak',lvl:1,luck:.02},
   silkCloak:       {slot:'cloak',lvl:1,luck:.04},
   hideCloak:       {slot:'cloak',lvl:1,luck:.06},
@@ -143,6 +151,7 @@ const LEGENDS = {
   oakStaff:['Old Root',{speed:{magic:.05}}], silverStaff:['Whisperwood',{finds:.15}], yewStaff:['Stormcaller',{partyPower:.05}], moonstoneStaff:['Star of the Deep',{partyPower:.1}],
   ironArmour:['The Barrel Coat',{partyHealth:.05}], steelArmour:['Gatekeeper',{partyHealth:.05}], silversteelArmour:['Hide of the Pack',{partyHealth:.08}], moonstoneArmour:['Nightwall',{partyHealth:.12}],
   linenRobe:["The Brewer's Robe",{speed:{brewing:.1}}], silverRobe:['Mistweave',{xp:.03}], warmRobe:['Emberwrap',{partyHealth:.08}], moonstoneRobe:['Robe of a Thousand Nights',{xp:.06}],
+  ironHelmet:['The Soup Pot',{speed:{cooking:.05}}], steelHelmet:['The Lantern Helm',{speed:{mining:.05}}], silversteelHelmet:['Crown of the Pack',{partyHealth:.05}], moonstoneHelmet:['Crown of the Night',{partyHealth:.08}],
   silverRing:['Lucky Penny',{price:.05}], goldRing:['Ring of the Full House',{guests:.1}], amulet:['Heart of the Mountain',{xp:.05}]
 };
 const WEAR = {};                          // with the better ones in it: sword, swordFine, swordMaster, steelSword and so on. of = the plain one

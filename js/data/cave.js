@@ -26,7 +26,7 @@ const AMBUSH = .12, AMBUSH_HIT = 2;      // chance on every floor of an ambush: 
 const SCRATCH = .15;             // you never get away with less than this part of the damage, however strong you are
 const RETREAT = {0:'Never turn back',.25:'Home at 25% health',.5:'Home at 50% health'};       // what you tell the party before they go
 const WOUND_PART = .25, WOUND_MIN = 300;           // how long you recover: part of the whole trip, and at least so many seconds
-const GEAR_KINDS = [['sword','steelSword','silversteelSword','moonstoneBlade'],['oakStaff','silverStaff','yewStaff','moonstoneStaff'],['ironArmour','steelArmour','silversteelArmour','moonstoneArmour'],['linenRobe','silverRobe','warmRobe','moonstoneRobe'],['silverRing','goldRing','amulet']];
+const GEAR_KINDS = [['sword','steelSword','silversteelSword','moonstoneBlade'],['oakStaff','silverStaff','yewStaff','moonstoneStaff'],['ironArmour','steelArmour','silversteelArmour','moonstoneArmour'],['linenRobe','silverRobe','warmRobe','moonstoneRobe'],['ironHelmet','steelHelmet','silversteelHelmet','moonstoneHelmet'],['silverRing','goldRing','amulet']];
 // ADVENTURER LEVEL: you only earn it by going along. Every level gives a point for one of these
 const heroNeed = l=>Math.round(12*(l-1)**2.6);      // all the xp together for a level
 const TRAITS = {

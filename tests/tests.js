@@ -653,13 +653,14 @@ test('Nobody can get stuck: from the old tools you can reach everything',()=>{
   same([...left].filter(a=>!Object.keys(a.in).includes('scrapIron')).map(a=>a.name),[],'Out of reach');
 });
 test('You can smith weapons and armour as often as you like, and you keep learning',()=>{
-  for(const k of ['sword','ironArmour','steelSword','steelArmour']){
-    everythingOpen(60); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{ironBar:25,steelBar:25,firewood:20}); const xp = S.xp.smithing;
+  for(const k of ['sword','ironHelmet','ironArmour','steelHelmet','steelSword','steelArmour','silversteelHelmet','moonstoneHelmet']){
+    everythingOpen(70); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{ironBar:25,steelBar:25,silverBar:25,moonstone:25,firewood:20}); const xp = S.xp.smithing;
     check(beginAction(k),`You can not start with ${k}`); simulate(duration(ACT[k])*4+.1); check(S.done[k]>=4&&S.xp.smithing>=xp+4*xpOf(ACT[k]),`${k} stops too early`); healthy(k);
   }
 });
 test('The smith has something to make from the first levels on',()=>{
   const list = skillOf('smithing').actions.filter(a=>WEAR[outOf(a)]).map(a=>a.lvl).sort((a,b)=>a-b); check(list[0]<=5&&list[1]<=10,'The first weapon comes too late');
+  const all = skillOf('smithing').actions.map(a=>a.lvl).sort((a,b)=>a-b); all.forEach((l,i)=>i&&l<=55&&check(l-all[i-1]<=8,`Nothing new between level ${all[i-1]} and ${l}`));
 });
 test('An old save gets the tool for everything it could do, only once',()=>{
   const old = {v:2,pace:PACE,axe:1,rod:1,steelRod:1,xp:{chopping:xpFor(60),fishing:xpFor(20),mining:xpFor(50)},active:'yew'};
@@ -780,7 +781,7 @@ test('You only wear what you have and are good enough for',()=>{
   refused(()=>wearItem('steelSword'),'A steel sword at combat level 1'); refused(()=>wearItem('berries'),'Berries'); refused(()=>takeOff('weapon'),'Taking off nothing');
   same(wearItem('goldRing'),'goldRing','A ring');
   same(wearItem('sword'),'sword','A plain sword at combat level 1');
-  same([S.items.sword,S.items.goldRing,S.wear],[0,0,{weapon:'sword',armour:null,cloak:null,jewel:'goldRing'}],'What you wear is out of your stock');
+  same([S.items.sword,S.items.goldRing,S.wear],[0,0,{weapon:'sword',helmet:null,armour:null,cloak:null,jewel:'goldRing'}],'What you wear is out of your stock');
   S.unlocked.combat = false; S.items.silverRing = 1; refused(()=>wearItem('silverRing'),'Before you can fight');
 });
 test('Something new goes on, and the old one goes back to your stock',()=>{
@@ -829,11 +830,18 @@ test('With you the party comes as far as the design says',()=>{
   check(alone>=1&&alone<=3,`Alone at level 1: floor ${alone}`);
   check(later>=5&&later<=9,`Alone in the goblin halls at level 65: ${later} floors`);
 });
+test('A helmet goes with armour and with a robe, and an old save keeps what it wears',()=>{
+  everythingOpen(20); S.xp.magic = xpFor(21); for(const k of ['steelHelmet','sword','ironArmour','oakStaff','linenRobe'])S.items[k] = 1; const bare = wearStat('health');
+  wearItem('steelHelmet'); same(wearStat('health')-bare,10,'The health of a steel helmet'); wearItem('sword'); wearItem('ironArmour'); same(S.wear.helmet,'steelHelmet','With a sword and armour');
+  wearItem('oakStaff'); wearItem('linenRobe'); same([S.wear.helmet,S.wear.armour],['steelHelmet','linenRobe'],'With a staff and a robe'); same(restore(copy(S)).wear,copy(S.wear),'After loading');
+  same(takeOff('helmet'),'steelHelmet','Taken off'); same(S.items.steelHelmet,1,'Back in the rack');
+  const old = restore({v:2,pace:PACE,wear:{weapon:'sword',armour:'ironArmour',cloak:null,jewel:'goldRing'},xp:{combat:xpFor(20)}}); same(old.wear,{weapon:'sword',helmet:null,armour:'ironArmour',cloak:null,jewel:'goldRing'},'A save from before the helmets');
+});
 test('What you wear and going along are saved, and nonsense is not',()=>{
   everythingOpen(20); S.items.sword = S.items.amulet = 1; wearItem('sword'); wearItem('amulet'); joinParty(); startRun();
   const kept = d=>[d.wear,d.along,d.party,d.run,d.items.sword]; same(kept(fromCode(toCode(S))),copy(kept(S)),'After a save code');
   const s = restore({v:2,wear:{weapon:'ironArmour',armour:'__proto__',jewel:7},along:'yes',party:[ME,{kind:'me'},'knight']});
-  same([s.wear,s.along,s.party],[{weapon:null,armour:null,cloak:null,jewel:null},false,[ME,...team('knight')]],'After nonsense');
+  same([s.wear,s.along,s.party],[{weapon:null,helmet:null,armour:null,cloak:null,jewel:null},false,[ME,...team('knight')]],'After nonsense');
 });
 test('An old save can fight at the next moment, and loses nothing',()=>{
   S = restore(copy(OLD_SAVES['1.7'])); const before = [S.gold,characterLevel(),S.party.length];
@@ -871,7 +879,7 @@ test('Your weapon decides if you fight or cast, and armour and robes do not mix'
   everythingOpen(20); S.xp.magic = xpFor(21); S.items.sword = S.items.ironArmour = S.items.oakStaff = S.items.linenRobe = S.items.goldRing = 1;
   same(myStyle(),'magic','Without a weapon you are what you are best at');
   wearItem('sword'); wearItem('ironArmour'); wearItem('goldRing'); same(myStyle(),'combat','With a sword');
-  wearItem('oakStaff'); same([myStyle(),S.wear,S.items.sword,S.items.ironArmour],['magic',{weapon:'oakStaff',armour:null,cloak:null,jewel:'goldRing'},1,1],'With a staff');
+  wearItem('oakStaff'); same([myStyle(),S.wear,S.items.sword,S.items.ironArmour],['magic',{weapon:'oakStaff',helmet:null,armour:null,cloak:null,jewel:'goldRing'},1,1],'With a staff');
   wearItem('linenRobe'); wearItem('ironArmour'); same([myStyle(),S.wear.weapon,S.items.oakStaff,S.items.linenRobe],['combat',null,1,1],'With armour again');
   S.xp.magic = 0; S.items.silverStaff = 1; refused(()=>wearItem('silverStaff'),'A silver staff at magic level 1');
 });
@@ -902,7 +910,7 @@ test('A mage heals the party and earns magic xp',()=>{
 });
 test('What does not go together or make sense in a save is put right',()=>{
   const s = restore({v:2,wear:{weapon:'oakStaff',armour:'ironArmour'},heat:{cooking:1e9,brewing:'hot',fishing:2}});
-  same([s.wear,s.items.ironArmour,s.heat],[{weapon:'oakStaff',armour:null,cloak:null,jewel:null},1,{cooking:4}],'After loading');
+  same([s.wear,s.items.ironArmour,s.heat],[{weapon:'oakStaff',helmet:null,armour:null,cloak:null,jewel:null},1,{cooking:4}],'After loading');
 });
 
 /* ---------- LONGER EXPEDITIONS ---------- */
@@ -991,12 +999,12 @@ test('An expedition with nonsense in it is put right',()=>{
 about('Quality, selling and rare loot');
 test('The chance of something better is what the design says',()=>{
   const at = (id,l)=>{S.xp.smithing = xpFor(l)+1; return [qualityChance(ACT[id],'Fine'),1/qualityChance(ACT[id],'Master')].map(x=>+x.toFixed(x<1?3:0))};
-  fresh(); same([at('sword',5),at('sword',40),at('sword',99),at('steelSword',60)],[[.05,500],[.12,111],[.238,48],[.094,156]],'Fine, and one masterwork in so many');
+  fresh(); same([at('sword',5),at('sword',40),at('sword',99),at('steelSword',60)],[[.05,500],[.12,111],[.238,48],[.11,125]],'Fine, and one masterwork in so many');
   everythingOpen(40); let n = {sword:0,swordFine:0,swordMaster:0}; const got = rollQuality(ACT.sword,'sword',20000); n = {...n,...got};
   same(n.sword+n.swordFine+n.swordMaster,20000,'Swords'); near(n.swordFine,2400,.1,'Fine ones'); near(n.swordMaster,180,.3,'Masterworks');
 });
 test('A better one is stronger and worth more, but never beats the next metal',()=>{
-  for(const list of [['sword','steelSword','silversteelSword','moonstoneBlade'],['oakStaff','silverStaff','yewStaff','moonstoneStaff'],['ironArmour','steelArmour','silversteelArmour','moonstoneArmour'],['silverRing','goldRing','amulet'],['patchworkCloak','silkCloak','hideCloak','trollCloak','shadowCloak','dragonCloak']])list.forEach((k,i)=>{
+  for(const list of [['sword','steelSword','silversteelSword','moonstoneBlade'],['oakStaff','silverStaff','yewStaff','moonstoneStaff'],['ironArmour','steelArmour','silversteelArmour','moonstoneArmour'],['ironHelmet','steelHelmet','silversteelHelmet','moonstoneHelmet'],['silverRing','goldRing','amulet'],['patchworkCloak','silkCloak','hideCloak','trollCloak','shadowCloak','dragonCloak']])list.forEach((k,i)=>{
     const stat = ['power','health','gold','luck'].find(x=>WEAR[k][x]), v = x=>WEAR[x][stat], next = list[i+1];
     check(v(k)<v(k+'Fine')&&v(k+'Fine')<v(k+'Master')&&(!next||v(k+'Master')<=v(next)),`The ${stat} of ${k}`);
     check(!next||ITEMS[next].adventurerPrice>ITEMS[k].adventurerPrice,`${next} is worth less than ${k}`);

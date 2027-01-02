@@ -22,7 +22,7 @@ function newGame(){
     pot:{dish:null,rest:0}, potFound:false,                  // what simmers in the slow pot, and seconds left
     furniture:{}, room:{}, roomFound:false,                  // the pieces you own, and which one stands on each spot
     garden:[1,2,3].map(()=>({crop:null,left:0,n:0})), orders:Array.from({length:ORDERS},()=>({item:null,n:0,have:0,who:0,wait:0})),
-    wear:{weapon:null,armour:null,cloak:null,jewel:null}, along:false,   // what you wear, and if you go along on expeditions
+    wear:{weapon:null,helmet:null,armour:null,cloak:null,jewel:null}, along:false,   // what you wear, and if you go along on expeditions
     waiting:{}, met:{}, toward:{}, party:[], pack:{}, keep:{}, run:null, lastRun:null, bestFloor:0
   };
 }

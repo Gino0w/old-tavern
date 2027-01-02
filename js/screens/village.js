@@ -18,7 +18,7 @@ function shopList(){
       +'<p class="hint" id="allBought">You have every tool the grocer sells.</p>'
       +'<h2 data-robes>Robes for a mage</h2><div class="cards">'+WEAR_ORDER.filter(k=>WEAR[k].cost).map(robeRow).join('')+'</div></div>'
     +'<div data-part="sell">'+qtyRow('sell',SELL_AMOUNTS)+'<div class="cards">'
-      +`<div class="card act" id="spare">${picOf('sword')}<div><h3>Spare weapons, armour, robes, cloaks and jewels</h3><p></p></div><button class="go" data-spare>Sell all<small></small></button></div>`
+      +`<div class="card act" id="spare">${picOf('sword')}<div><h3>Spare weapons, helmets, armour, robes, cloaks and jewels</h3><p></p></div><button class="go" data-spare>Sell all<small></small></button></div>`
       +Object.keys(ITEMS).filter(k=>ITEMS[k].sellPrice).map(sellRow).join('')+'</div><p class="hint" id="noSell">You have nothing the grocer wants to buy.</p></div>';
 }
 
