@@ -1,6 +1,6 @@
 # The old tavern
 
-Open `index.html` in a browser to play. Keep the folder together: the page needs the files in `css`, `fonts` and `js`.
+Open `index.html` in a browser to play. Keep the folder together: the page needs the files in `css`, `fonts`, `img` and `js`.
 
 | File | What is in it |
 | --- | --- |
