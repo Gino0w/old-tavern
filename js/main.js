@@ -199,13 +199,6 @@ $('tabs').onclick = e=>{
   const b = e.target.closest('button');
   if(b)openTab(b.dataset.t);
 };
-$('nav').onclick = e=>{                    // Skills: the menu, to choose one. The picture at the top takes you to what you are doing
-  const id = e.target.closest('button')?.dataset.nav;
-  if(id==='skills'){
-    showMenuPanel(!menuIsOpen());
-    if(!isSkill(tab))$('tabs').scrollTop = 0;      // the skills are at the top of the list
-  }else if(id)openTab(id);
-};
 $('burger').onclick = ()=>showMenuPanel(!menuIsOpen());
 $('shade').onclick = closeDrawer;
 addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});

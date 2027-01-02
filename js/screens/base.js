@@ -32,7 +32,7 @@ function itemLabel(k,short){               // on screens with more than one skil
 }
 
 /* ---------- MENU ---------- */
-// Every screen is in the menu on the left. It slides in and out with the button at the top. On a phone there are also three quick buttons at the bottom
+// Every screen is in the menu on the left. It slides in and out with the button at the top
 let tab = 'home';                    // the screen you are looking at
 const TAB_NAMES = {home:'Tavern',quests:'Quests',garden:'Garden',table:'Your table',room:'Furniture',stock:'Stock',character:'Character',expedition:'Expedition',collection:'Collection',upgrades:'Upgrades',shop:'Shop'};     // screens that are not a skill
 const TAB_COLORS = {chopping:'#d2965f',foraging:'#93c265',fishing:'#5fb4dc',mining:'#93b4d0',brewing:'#f0aa3e',smithing:'#ee7a55',crafting:'#c98f5f',cooking:'#e08fa5',combat:'#e2737a',magic:'#a49cf5'};
@@ -43,7 +43,6 @@ const MENU = [
   ['Combat',['combat','magic','expedition']],
   ['Utility',['shop','upgrades','stock','quests','garden','table','room','collection']]
 ];
-const NAV = {home:'Tavern',skills:'Skills',shop:'Shop'};
 const TAB_NEEDS = {table:()=>open('brewing'),collection:()=>open('foraging'),garden:()=>gardenOpen(),room:()=>roomOpen(),upgrades:()=>open('shop')};     // these only show up in the menu when this is true
 const tabName = id=>TAB_NAMES[id]||skillOf(id).name;
 const skillName = id=>skillOf(id).name.toLowerCase();
@@ -85,20 +84,10 @@ function showMenu(){
   });
   all('#tabs section').forEach((x,i)=>x.hidden = !MENU[i][1].some(inMenu));
   $('burger').classList.toggle('ready',MENU.some(([,ids])=>ids.some(id=>inMenu(id)&&isReady(id))));
-  all('#nav button').forEach(b=>{
-    const id = b.dataset.nav;
-    b.hidden = id==='shop'&&!inMenu('shop');
-    b.classList.toggle('ready',id==='home'&&['quests','garden'].some(x=>inMenu(x)&&isReady(x)));          // the Tavern screen tells you what it is
-    if(id===tab||id==='skills'&&isSkill(tab))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
-  });
-  const now = MENU_ICON[S.active?ACT[S.active].skill.id:lastSkill]();
-  setHtml($('navSkill'),now);
 }
-let lastSkill = 'chopping';                // the skill you looked at last
 
 /* ---------- THINGS THAT ARE DRAWN ONCE ---------- */
 $('tabs').innerHTML = MENU.map(([title,ids])=>`<section>${title?`<h2>${title}</h2>`:''}${ids.map(menuButton).join('')}</section>`).join('');
-$('nav').innerHTML = Object.entries(NAV).map(([id,name])=>`<button data-nav="${id}"><span id="${id==='skills'?'navSkill':''}">${id==='skills'?'':MENU_ICON[id]()}</span>${name}</button>`).join('');
 $('introP').innerHTML = icon('firewood')+icon('berries')+icon('kettle');
 
 /* ---------- NEXT GOAL, ABOVE THE SCREEN ---------- */
@@ -312,7 +301,6 @@ function buildList(){                      // the rows of the screen you just op
 }
 function render(){
   const locked = !open(tab), skill = isSkill(tab);
-  if(skill)lastSkill = tab;
   document.body.dataset.tab = tab;
   document.body.dataset.part = skill?'skills':'';
   $('home').hidden = tab!=='home';

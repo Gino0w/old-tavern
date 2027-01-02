@@ -98,11 +98,6 @@ to{opacity:0}}
 .menu .busy{border-color:#7a5a34}
 .menu [aria-current],.menu [aria-current]:hover{background:#4a3119;border-color:#e0a04a;color:#fff}
 .menu [aria-current] small{color:#fff}
-.nav{position:fixed;inset:auto 0 0;z-index:9;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding-bottom:env(safe-area-inset-bottom,0px);background:linear-gradient(#0002,#0006),var(--wood);border-top:3px solid #1b0f09;box-shadow:0 1px #a87446 inset,0 -4px 12px #0009}
-.nav button{position:relative;border-radius:0;background:none;padding:7px 0 8px;font-size:15px;font-weight:700;line-height:1.1;color:#f0d6ad;text-align:center}
-.nav .ic{width:36px;height:36px;margin:0 auto 2px}
-.nav .ready::before{right:auto;left:calc(50% + 14px)}
-.nav [aria-current]{background:radial-gradient(#ffb84773,#ffb84714);color:#fff;box-shadow:inset 0 3px var(--gold)}
 /* a dot: something is waiting for you there */
 .ready::before{content:"";position:absolute;right:6px;top:5px;width:11px;height:11px;border-radius:50%;background:#7fd066;border:2px solid #1b0f09;z-index:1}
 .locked .ic{filter:grayscale(1);opacity:.6}
@@ -439,12 +434,12 @@ dialog ul{padding-left:20px;margin:12px 0 18px}
 #changesL li{margin-bottom:8px;color:var(--soft)}
 #changes .go{flex:none}
 
-/* ---------- PHONE AND TABLET: the menu slides over the screen, with three quick buttons at the bottom ---------- */
+/* ---------- PHONE AND TABLET: the menu slides over the screen, and a thin bar at the bottom shows what you are doing ---------- */
 body:not([data-tab=home],.early) .goal{display:none}
 .goal{margin:0}
 .panel{width:100%;max-width:1240px;margin-inline:auto}
 @media(max-width:999px){
-:root{--nav:calc(74px + env(safe-area-inset-bottom,0px))}
+:root{--nav:calc(46px + env(safe-area-inset-bottom,0px))}
 body{padding-bottom:calc(var(--nav) + 12px)}
 .menu{position:fixed;inset:0 auto 0 0;z-index:12;width:min(290px,82vw);padding-top:calc(10px + env(safe-area-inset-top,0px));padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));border-right:3px solid #8b6138;box-shadow:6px 0 24px #000c;transform:translateX(-105%);visibility:hidden;transition:transform .22s ease-out,visibility .22s}
 .menuOpen .menu{transform:none;visibility:visible}
@@ -459,7 +454,7 @@ body{padding-bottom:calc(var(--nav) + 12px)}
 
 /* ---------- COMPUTER: the menu stands next to the screen, and you can close it ---------- */
 @media(min-width:1000px){
-.nav,.shade{display:none}
+.shade{display:none}
 .top h1{font-size:30px}
 .lvl{grid-template-columns:auto 160px}
 .app{display:grid;grid-template-columns:264px minmax(0,1fr);align-items:start}
@@ -478,7 +473,7 @@ body{padding-bottom:calc(var(--nav) + 12px)}
 #toast{inset:auto 20px 20px auto;justify-items:end}
 }
 /* ---------- THE QUIET LOOK ---------- */
-/* Wood only in the bars at the top and the bottom. In between an even background, thin lines instead of frames, and one colour for what you can do. Every screen has it: the class calm is on the body */
+/* Wood only in the bar at the top. In between an even background, thin lines instead of frames, and one colour for what you can do. Every screen has it: the class calm is on the body */
 .now{background:#241a15;color:var(--ink);border-bottom:1px solid #3f2d22;padding-block:9px}
 .now p{color:#c9b196}
 .now .bar{background:#0f0a08;border:0;height:7px;margin-top:6px}
@@ -489,6 +484,19 @@ body{padding-bottom:calc(var(--nav) + 12px)}
 #nowGo{background:none;border:0}
 #nowGo .ic{width:46px;height:46px}
 #gain{color:#a5e08f}
+/* On a phone the bar sits at the bottom: one thin strip, with the progress along its top edge. You can tap all of it, except Stop, to go to what you are doing */
+@media(max-width:999px){
+.now{position:fixed;inset:auto 0 0;z-index:9;gap:8px;height:var(--nav);min-height:0;padding:3px 6px env(safe-area-inset-bottom,0px) 8px;border:0;border-top:1px solid #3f2d22;box-shadow:0 -4px 12px #0007}
+.now>div{min-width:0}
+.now b{font-size:16px;line-height:1.1}
+.now p{font-size:14px;line-height:1.15}
+.now .bar{position:absolute;inset:-1px 0 auto;height:4px;margin:0;border-radius:0}
+.now .bar i{border-radius:0}
+.now #stop{position:relative;z-index:2;min-height:36px;padding:2px 14px}
+#nowGo{width:34px;height:34px;min-height:0}
+#nowGo .ic{width:32px;height:32px}
+#nowGo::after{content:"";position:absolute;inset:0;z-index:1}
+}
 #goldUp{color:#a5e08f;-webkit-text-stroke-color:#1b100a}
 .calm{--bg:#18110e;--line:#3a2a20;--soft:#c9b196;background:#18110e}
 .calm .panel .bar{border:0;height:8px;background:#0f0a08}
