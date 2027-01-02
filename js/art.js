@@ -7,8 +7,19 @@ const SHEET = {wide:12,names:('firewood birchLogs pineLogs oakLogs walnutLogs ch
 SHEET.high = Math.ceil(SHEET.names.length/SHEET.wide);
 const SHEET_AT = Object.fromEntries(SHEET.names.map((n,i)=>[n,`${+(i%SHEET.wide/(SHEET.wide-1)*100).toFixed(3)}% ${+(Math.floor(i/SHEET.wide)/(SHEET.high-1)*100).toFixed(3)}%`]));
 const painted = (name,more='')=>`<i class="ic sp${more}" style="background-position:${SHEET_AT[name]}" aria-hidden="true"></i>`;
-const icon = k=>painted(plainOf(k),ITEMS[k]?.quality?' q-'+ITEMS[k].quality:'');        // an item or a tool. A star in the corner shows the quality
-const actionIcon = a=>painted(SHEET_AT[a.id]&&(ACT[a.id].skill.trains||a.later)?a.id:outOf(a));
+const icon = k=>{                          // an item or a tool. A star in the corner shows the quality
+  const more = ITEMS[k]?.quality?' q-'+ITEMS[k].quality:'', [shape,color] = ITEMS[plainOf(k)]?.icon||[];
+  return shape==='cloak'?`<i class="ic sp drawn${more}" aria-hidden="true">${svg(cloakArt(color))}</i>`:painted(plainOf(k),more);
+};
+const actionIcon = a=>SHEET_AT[a.id]&&(ACT[a.id].skill.trains||a.later)?painted(a.id):icon(outOf(a));
+
+/* ---------- CLOAKS ---------- */
+// Not painted yet, so drawn here: the cloth in the colour of the cloak, with folds, a hood and a gold clasp
+const cloakArt = color=>`<g stroke="#2a1810" stroke-width="2" stroke-linejoin="round"><path fill="${color}" d="M17 11C12 20 7 32 4 43q5 5 11 1q5 5 11 1q6 4 11-1q6 4 11-1C45 32 40 20 35 11Z"/>`
+  +`<path fill="${color}" d="M15 13C14 5 19 2 26 2s12 3 11 11q-4 6-11 5q-7 1-11-5Z"/></g>`
+  +'<path fill="#000" opacity=".5" d="M19 11q0-6 7-6t7 6q-3 4-7 4t-7-4Z"/><path fill="#000" opacity=".38" d="M26 20L19 43q3 2 7 1q4 2 7-1Z"/>'
+  +'<path fill="#000" opacity=".22" d="M34 17c5 9 9 18 11 25q-3 2-7 0c0-9-1-17-4-25Z"/><path fill="#fff3d6" opacity=".28" d="M18 17C14 25 10 34 7 42q3 2 6 0c0-9 2-17 5-25Z"/>'
+  +'<circle cx="26" cy="18" r="3.5" fill="#ffcf6b" stroke="#6b4210" stroke-width="1.500"/>';
 
 /* ---------- TREASURES ---------- */
 const findIcon = f=>{                      // rare loot of a monster is a medal: bronze, silver or gold
@@ -48,6 +59,7 @@ const slowPotArt = steam=>(steam?'<path fill="none" stroke="#f3e6d3" stroke-widt
   +'<path fill="none" stroke="#5b4257" stroke-width="4" d="M10 27q-8 0-6 8M42 27q8 0 6 8"/><path fill="#a14643" d="M8 22h36v14q0 11-12 11H20Q8 47 8 36z"/><path fill="#c5605a" d="M12 27h5v10q0 4 3 6-8-1-8-8z"/><path fill="#7a3034" d="M5 18h42v6H5z"/>';
 const MENU_ICON = {
   table:()=>painted('beefStew'),
+  crafting:()=>icon('hideCloak'),
   room:()=>pieceIcon('rockingChair')
 };
 for(const id of 'home character stock upgrades expedition shop quests garden collection chopping foraging fishing mining brewing cooking smithing combat magic'.split(' '))MENU_ICON[id] = ()=>painted('ui-'+id);

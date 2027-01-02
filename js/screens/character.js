@@ -5,11 +5,17 @@ let wearSlot = 'weapon';                   // the part you are choosing somethin
 let wearAll = false;                       // everything in the list, or only what matters now
 const WEAR_SHOWN = {ready:3,later:1,next:1};          // what you see at first: the best you can wear, what you have for later, and the next one to get
 const wearRow = k=>`<div class="card act" data-wear="${k}">${picOf(k)}<div><h3 style="color:${RARITY[rarityOf(k)].color}">${ITEMS[k].name}</h3><p>${rarityOf(k)==='basic'?'':gearTag(k)} <span class="lvBox"></span><span class="fx">${wearText(k)}</span><span class="st"></span></p></div><button class="go" data-puton="${k}"></button></div>`;
+function wearFrom(k){                      // where you get one you do not have yet
+  const a = makerOf(plainOf(k)), cost = WEAR[k].cost;
+  if(!a)return `In the shop for ${fmt(cost)} gold`;
+  return `Made at ${skillName(a.skill.id)} level ${a.lvl}${cost?`, or in the shop for ${fmt(cost)} gold`:''}`;
+}
 const characterList = ()=>'<div class="card me" id="meCard"></div><div class="card slot" id="heroCard"></div><div id="wearList"><h2>What you wear</h2>'
   +`<div class="worn" id="worn" role="group" aria-label="What you want to change"></div><p class="hint" id="wearHint"></p><div class="cards">${WEAR_ORDER.map(wearRow).join('')}</div><button class="plain" id="wearMore" data-wearall></button></div>`;
 const WEAR_HINT = {
   weapon:'Your weapon decides who you are: with a sword you fight, with a staff you cast spells.',
   armour:'Armour goes with a sword, and a robe goes with a staff.',
+  cloak:'A cloak goes with everything. It helps you find rare things.',
   jewel:'A jewel goes with everything.'
 };
 function showWear(){
@@ -20,13 +26,13 @@ function showWear(){
   setHtml($('worn'),Object.entries(SLOTS).map(([slot,name])=>{const k = S.wear[slot]; return `<button class="card ${k?'':'none'}" data-slot="${slot}" aria-pressed="${slot===wearSlot}"><span class="pic">${k?icon(k):''}</span>${k?ITEMS[k].name:'No '+name.toLowerCase()}</button>`}).join(''));
   const seen = {ready:[],later:[],next:[]}; let hidden = 0;
   all('[data-wear]').forEach((row,i)=>{
-    const k = row.dataset.wear, w = WEAR[k], on = S.wear[w.slot]===k, have = S.items[k]||0, ready = canWear(k), b = row.querySelector('button'), a = makerOf(plainOf(k));
+    const k = row.dataset.wear, w = WEAR[k], on = S.wear[w.slot]===k, have = S.items[k]||0, ready = canWear(k), b = row.querySelector('button');
     row.hidden = w.slot!==wearSlot||ITEMS[k].of&&!have&&!on||w.skill==='magic'&&!open('magic')&&!have&&!on;
     row.classList.toggle('on',on);
     row.classList.toggle('lock',!on&&(!have||!ready));
     row.style.order = on?0:have?ready?100-i:200+i:300+i;      // what you wear comes first, then what you can wear with the best on top
     setHtml(row.querySelector('.lvBox'),w.skill?levelLabel(w.skill,w.lvl,`${skillOf(w.skill).name} level ${w.lvl}`):'');
-    setText(row.querySelector('.st'),on?'':have?`${fmt(have)} in stock`:a?`Made at smithing level ${a.lvl}`:`In the shop for ${fmt(w.cost)} gold`);
+    setText(row.querySelector('.st'),on?'':have?`${fmt(have)} in stock`:wearFrom(k));
     setText(b,on?'Take off':!have?'None yet':ready?'Wear':'Locked');
     b.classList.toggle('on',on);
     b.disabled = !on&&(!ready||!have);

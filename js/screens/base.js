@@ -35,11 +35,11 @@ function itemLabel(k,short){               // on screens with more than one skil
 // Every screen is in the menu on the left. It slides in and out with the button at the top. On a phone there are also three quick buttons at the bottom
 let tab = 'home';                    // the screen you are looking at
 const TAB_NAMES = {home:'Tavern',quests:'Quests',garden:'Garden',table:'Your table',room:'Furniture',stock:'Stock',character:'Character',expedition:'Expedition',collection:'Collection',upgrades:'Upgrades',shop:'Shop'};     // screens that are not a skill
-const TAB_COLORS = {chopping:'#d2965f',foraging:'#93c265',fishing:'#5fb4dc',mining:'#93b4d0',brewing:'#f0aa3e',smithing:'#ee7a55',cooking:'#e08fa5',combat:'#e2737a',magic:'#a49cf5'};
-const SKILL_TABS = ['chopping','foraging','fishing','mining','brewing','cooking','smithing','combat','magic'];
+const TAB_COLORS = {chopping:'#d2965f',foraging:'#93c265',fishing:'#5fb4dc',mining:'#93b4d0',brewing:'#f0aa3e',smithing:'#ee7a55',crafting:'#c98f5f',cooking:'#e08fa5',combat:'#e2737a',magic:'#a49cf5'};
+const SKILL_TABS = ['chopping','foraging','fishing','mining','brewing','cooking','smithing','crafting','combat','magic'];
 const MENU = [
   ['',['home','character']],
-  ['Non-combat',['chopping','foraging','fishing','mining','brewing','cooking','smithing']],
+  ['Non-combat',['chopping','foraging','fishing','mining','brewing','cooking','smithing','crafting']],
   ['Combat',['combat','magic','expedition']],
   ['Utility',['shop','upgrades','stock','quests','garden','table','room','collection']]
 ];
@@ -293,6 +293,7 @@ function showIntro(){
 }
 
 /* ---------- EVERYTHING TOGETHER ---------- */
+const NO_PICTURE = ['crafting'];           // skills without img/skill-<id>.webp
 function buildList(){                      // the rows of the screen you just opened; render fills in the numbers
   $('stores').innerHTML = (TAB_STORES[tab]||[]).map(storeCard).join('')+(tab==='brewing'?hearthCard:'');
   openFold = '';
@@ -300,7 +301,9 @@ function buildList(){                      // the rows of the screen you just op
   $('list').className = special?'':'cards';
   $('list').innerHTML = special?special():inOrder(skillOf(tab).actions.map(a=>ACT[a.id])).map(actionRow).join('');
   $('pageI').innerHTML = MENU_ICON[tab]();
-  $('head').style.cssText = isSkill(tab)&&open(tab)?placePicture('skill-'+tab,'linear-gradient(90deg,#140b07 var(--dark-to,4%),#140b0700 var(--clear-from,60%))'):'';
+  const band = isSkill(tab)&&open(tab), painting = band&&!NO_PICTURE.includes(tab);
+  $('head').style.cssText = painting?placePicture('skill-'+tab,'linear-gradient(90deg,#140b07 var(--dark-to,4%),#140b0700 var(--clear-from,60%))'):'';
+  $('head').classList.toggle('bare',band&&!painting);       // no painting yet: a warm band with the drawing instead
   $('head').style.setProperty('--c',TAB_COLORS[tab]||'var(--gold)');
 }
 function render(){

@@ -123,7 +123,7 @@ function showTools(){                      // the best one you have of each kind
 }
 
 /* ---------- THE CURRENT ACTION ---------- */
-const PLACES = {forest:'In the forest',lake:'At the pond',kettle:'At the kettle',well:'At the well',kitchen:'In the kitchen',cave:'In the cave',forge:'At the forge',clearing:'Reading the old book'};
+const PLACES = {forest:'In the forest',lake:'At the pond',kettle:'At the kettle',well:'At the well',kitchen:'In the kitchen',cave:'In the cave',forge:'At the forge',tannery:'At the workbench',clearing:'Reading the old book'};
 let message = '';                          // why the last action stopped
 let lastActive;
 const aboutTime = sec=>sec<60?'under 1 min':timeText(Math.round(sec/60));

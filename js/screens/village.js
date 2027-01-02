@@ -18,7 +18,7 @@ function shopList(){
       +'<p class="hint" id="allBought">You have every tool the grocer sells. The smith makes better ones.</p>'
       +'<h2 data-robes>Robes for a mage</h2><div class="cards">'+WEAR_ORDER.filter(k=>WEAR[k].cost).map(robeRow).join('')+'</div></div>'
     +'<div data-part="sell">'+qtyRow('sell',SELL_AMOUNTS)+'<div class="cards">'
-      +`<div class="card act" id="spare">${picOf('sword')}<div><h3>Spare weapons, armour and jewels</h3><p></p></div><button class="go" data-spare>Sell all<small></small></button></div>`
+      +`<div class="card act" id="spare">${picOf('sword')}<div><h3>Spare weapons, armour, cloaks and jewels</h3><p></p></div><button class="go" data-spare>Sell all<small></small></button></div>`
       +Object.keys(ITEMS).filter(k=>ITEMS[k].sellPrice).map(sellRow).join('')+'</div><p class="hint" id="noSell">You have nothing the grocer wants to buy.</p></div>';
 }
 
@@ -44,7 +44,8 @@ function showShop(){
     const k = row.dataset.robes, b = row.querySelector('button');
     row.hidden = !open('magic')||(k?hasRobe(k):WEAR_ORDER.every(x=>!WEAR[x].cost||hasRobe(x)));
     if(!b)return;
-    setHtml(row.querySelector('.lvBox'),itemLabel(k));
+    const {skill,lvl} = WEAR[k];           // here you buy it to wear it, so the level you need for that
+    setHtml(row.querySelector('.lvBox'),levelLabel(skill,lvl,`${skillOf(skill).name} level ${lvl}`));
     setText(b.firstChild,hasRobe(k)?'Owned':'Buy');
     setText(b.lastChild,fmt(WEAR[k].cost)+' gold');
     b.disabled = hasRobe(k)||S.gold<WEAR[k].cost;
