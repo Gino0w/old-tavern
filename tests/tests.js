@@ -1039,6 +1039,10 @@ test('What you make is always worth more than what goes into it',()=>{
   for(const a of ACTIONS){const k = outOf(a), it = ITEMS[k]; if(a.later||!it?.price&&!it?.gearPrice)continue;
     const loose = Object.entries(a.in).reduce((n,[x,q])=>n+q*(ITEMS[x]?.sellPrice||1),0); check((it.price||it.gearPrice)*a.out[k]>=loose*1.3,`${a.name} is hardly worth more than its ingredients`)}
 });
+test('The shop sells everything that has a price, in the order of the stock',()=>{
+  const all = SELL_SHELVES.flatMap(([,list])=>list), want = Object.keys(ITEMS).filter(k=>sellsFor(k)&&rarityOf(k)!=='legendary');
+  same([...all].sort(),want.sort(),'Every item once'); same(SELL_SHELVES.map(([s])=>s),Object.keys(STORES).filter(s=>SELL_SHELVES.some(([x])=>x===s)),'The order');
+});
 test('The smith never makes a legend, and you never sell one',()=>{
   everythingOpen(99); check(!Object.keys(rollQuality(ACT.sword,'sword',50000)).some(k=>k.endsWith('Legend')),'The smith made one');
   S.items.swordLegend = 2; same(forSale('swordLegend'),0,'For sale'); refused(()=>sellItem('swordLegend',1),'Selling a legend'); same(S.items.swordLegend,2,'Left');

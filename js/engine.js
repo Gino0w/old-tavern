@@ -237,6 +237,8 @@ const priceOf = k=>{                     // what something you made sells for, w
   return cost?Math.min(p,Math.floor(cost*RESALE)):p;
 };
 const sellsFor = k=>ITEMS[k]?.price||ITEMS[k]?.gearPrice?priceOf(k):ITEMS[k]?.sellPrice||0;         // what you get when you sell it yourself in the shop
+// What you can sell, in the same order as on the Stock screen: [store, its items]
+const SELL_SHELVES = Object.keys(STORES).map(s=>[s,STORES[s].items.filter(k=>rarityOf(k)!=='legendary'&&(ITEMS[k].price||ITEMS[k].gearPrice||ITEMS[k].sellPrice))]).filter(([,list])=>list.length);
 const forSale = k=>sellsFor(k)?Math.max(0,(S.items[k]||0)-keptForYou(k)):0;            // how many of it you can sell
 
 /* ---------- ACTIONS ---------- */
