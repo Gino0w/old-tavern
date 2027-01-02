@@ -4,7 +4,7 @@ const CHANGELOG = String.raw`# Changelog
 ## 2.6 (2 January 2027)
 
 - **The whole game in balance:** the skills now pay much more alike for your time, whatever you like to do. Hides, essence and most fish sell for more. Many drinks, dishes, weapons, armour and cloaks from level 20 on sell for less, because they paid far more than everything else once you had good bonuses.
-- **A longer road after the start:** chopping, fishing, mining, brewing and cooking teach less from level 25 on, and Combat and Magic from level 30 on. Foraging teaches a little less from mushrooms on. The first levels are about as quick as before, and you keep every level you have.
+- **A longer road after the start:** chopping, fishing, mining and cooking teach less from level 25 on, and Combat and Magic from level 30 on. Foraging teaches a little less from mushrooms on. The first levels are about as quick as before, and you keep every level you have.
 - **Foraging tools:** everything but berries now needs its own tool from the shop, from an old basket to silver tweezers, and the best ones do something extra. Your garden needs none.
 - **Better kettles, pans and a barrel:** a silver and a golden kettle, a silver and a golden pan, and an oak barrel. Herbal beer, mead, golden ale, village port, herb soup, the truffle dish, honey salmon and the sturgeon feast now need the right one.
 - **You already have what you need:** with a save from before, you get the tools for everything you could make or find, for free.
