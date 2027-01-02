@@ -39,7 +39,7 @@ function firstGame(){                      // a new game, or a filled tavern in 
   for(const k of STORES.hides.items)s.items[k] = 30;         // to try Crafting at once
   s.items.silverBar = s.items.steelBar = 30;                 // to smith weapons and armour at once
   s.party = [{kind:'me'}]; s.along = true;
-  return {...s,intro:true,gold:20000,kettle:1,pan:1,steelAxe:1,steelRod:1,steelPickaxe:1,fruitPicker:1};
+  return {...s,intro:true,gold:20000,ironKettle:1,pan:1,steelAxe:1,steelRod:1,steelPickaxe:1,fruitPicker:1};
 }
 
 /* ---------- CHECKING ---------- */
@@ -108,7 +108,8 @@ function restore(d){                       // turns any save into a valid one
       s[k] = 1;
     }
   }
-  if(d.ownTools!==true)for(const g in TOOL_GROUPS){         // from before: you get the tool for the best thing you could already do, so nothing closes again
+  const noKitchenLocks = d.silverKettle===undefined;        // from before some drinks and dishes needed a better kettle, barrel or pan
+  for(const g in TOOL_GROUPS)if(d.ownTools!==true||noKitchenLocks&&['kettle','barrel','pan'].includes(g)){         // from before: you get the tool for the best thing you could already do, so nothing closes again
     if(!TOOL_GROUPS[g].some(k=>s[k]))continue;
     const best = ACTIONS.filter(a=>a.requires===g&&a.tool&&(levelFor(s.xp[a.skill.id],xpFor)>=a.lvl||d.done?.[a.id]>0)).map(a=>TOOL_GROUPS[g].indexOf(a.tool));
     if(best.length&&!TOOL_GROUPS[g].slice(0,Math.min(...best)+1).some(k=>s[k]))s[TOOL_GROUPS[g][Math.min(...best)]] = 1;

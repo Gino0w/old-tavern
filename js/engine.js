@@ -708,7 +708,7 @@ function chooseWood(skill,k){              // which wood you burn there
 }
 function putInPot(id){                     // the same dish again takes it out
   const a = ACT[id], on = S.pot.dish===id;
-  if(!a||!on&&(!potOpen()||a.later||a.skill.id!=='cooking'||level('cooking')<a.lvl))return null;
+  if(!a||!on&&(!potOpen()||a.later||a.skill.id!=='cooking'||level('cooking')<a.lvl||missingTool(a)))return null;
   S.pot = on?{dish:null,rest:0}:{dish:id,rest:potTime(a)};
   return S.pot;
 }

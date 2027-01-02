@@ -199,7 +199,8 @@ function showPot(){                        // the slow pot, on the cooking scree
     const x = ACT[b.dataset.pot];
     b.hidden = level('cooking')<x.lvl;
     b.setAttribute('aria-pressed',S.pot.dish===x.id);
-    setText(b.querySelector('small'),`Level ${x.lvl} · ${secondsText(potTime(x))}`);
+    b.disabled = missingTool(x)&&S.pot.dish!==x.id;           // you can always take out what is in it
+    setText(b.querySelector('small'),b.disabled?`Needs ${aTool(toolFor(x))}`:`Level ${x.lvl} · ${secondsText(potTime(x))}`);
   });
 }
 function showLocked(){                     // a place that is not open yet

@@ -610,10 +610,11 @@ test('A save with nonsense in it still gives a working game',()=>{
 about('A tool for every kind');
 const giveTool = k=>{const g = TOOL_GROUPS[Object.keys(TOOL_GROUPS).find(g=>TOOL_GROUPS[g].includes(k))]; for(const x of g)S[x] = 0; S[k] = 1};
 const tooled = ACTIONS.filter(a=>a.tool);
+const fillFor = a=>{for(const k in a.in)S.items[k==='wood'?'firewood':k] = a.in[k]*3};
 test('Every tree, ore and fish needs its own tool, and a better one is fine too',()=>{
   for(const a of tooled){
     const g = TOOL_GROUPS[a.requires], i = g.indexOf(a.tool);
-    everythingOpen(); giveTool(g[i+1]); check(!canMake(a),`${a.name} with ${GEAR[g[i+1]].name}`); refused(()=>beginAction(a.id),a.name);
+    everythingOpen(); fillFor(a); giveTool(g[i+1]); check(!canMake(a),`${a.name} with ${GEAR[g[i+1]].name}`); refused(()=>beginAction(a.id),a.name);
     same(stopReason(a),`you need ${aTool(a.tool)}`,'The reason');
     for(const k of g.slice(0,i+1)){giveTool(k); check(canMake(a),`${a.name} with ${GEAR[k].name}`)}
   }
@@ -680,6 +681,23 @@ test('A save from before foraging had tools keeps everything it could pick, for 
   const again = copy(S); again.xp.foraging = xpFor(80); S = restore(again); same(currentTool('basket'),'truffleHound','Not a second time');
   S = restore(copy({v:2,pace:PACE,ownTools:true,basket:0,xp:{foraging:xpFor(30)}})); same(currentTool('basket'),undefined,'A new save without a basket');
   for(const v in OLD_SAVES){S = restore(copy(OLD_SAVES[v])); for(const a of skillOf('foraging').actions)if(level('foraging')>=a.lvl)check(!missingTool(a),`${a.name} in ${v}`)}
+});
+test('A save from before the better kettles, pans and barrel keeps everything it could make, for free and only once',()=>{
+  const at = (l,more={},have={kettle:1,barrel:1,oldPan:1})=>{S = restore(copy({v:2,pace:PACE,ownTools:true,basket:0,gold:50,...have,xp:{brewing:xpFor(l),cooking:xpFor(l)},...more})); return ['kettle','barrel','pan'].map(currentTool)};
+  same([at(1),at(10),at(35),at(50),at(58),at(99)],[['kettle','barrel','oldPan'],['ironKettle','barrel','pan'],['ironKettle','oakBarrel','steelPan'],['silverKettle','oakBarrel','steelPan'],['silverKettle','oakBarrel','silverPan'],['goldenKettle','oakBarrel','goldenPan']],'By level'); same(S.gold,50,'It is free');
+  same(at(20,{},{kettle:1,steelKettle:1,pan:1,steelPan:1}),['steelKettle',undefined,'steelPan'],'You keep what is better, and get no barrel you never had');
+  at(60,{active:'mead',items:{water:10,honey:10,firewood:10},pot:{dish:'honeySalmon',rest:5}}); check(S.active==='mead'&&canMake(ACT.mead),'You can not go on'); same([S.pot.dish,missingTool(ACT.honeySalmon)],['honeySalmon',false],'The slow pot');
+  at(40); const again = copy(S); again.xp.brewing = again.xp.cooking = xpFor(90); S = restore(again); same(['kettle','barrel','pan'].map(currentTool),['ironKettle','oakBarrel','steelPan'],'Not a second time');
+  for(const v in OLD_SAVES){S = restore(copy(OLD_SAVES[v])); for(const a of ACTIONS)if(['kettle','barrel','pan'].includes(a.requires)&&currentTool(a.requires)&&level(a.skill.id)>=a.lvl)check(!missingTool(a),`${a.name} in ${v}`)}
+});
+test('The slow pot waits for a pan that is good enough',()=>{
+  everythingOpen(70); fillFor(ACT.honeySalmon); refused(()=>putInPot('honeySalmon'),'Honey salmon in an old pan'); S.pot.dish = 'honeySalmon'; check(!potCooks(),'It cooks in an old pan'); giveTool('silverPan'); check(potCooks(),'It does not cook in a silver pan'); S.pot = {dish:null,rest:0}; check(putInPot('honeySalmon'),'You can not put it in'); giveTool('oldPan'); check(putInPot('honeySalmon')&&!S.pot.dish,'You can not take it out');
+});
+test('The best kettles and pans save ingredients and sometimes make double',()=>{
+  const chances = ()=>['mead','wine','applePie'].map(k=>[Math.round(saveChance(ACT[k])*100),doubleChance(ACT[k])]);
+  everythingOpen(99); S.claimed = {}; const was = chances(), more = (save,twice)=>was.map(([a,b])=>[a+save,b+twice]);
+  giveTool('steelKettle'); giveTool('steelPan'); forget(); same(chances(),more(5,0),'Steel'); giveTool('silverKettle'); giveTool('silverPan'); forget(); same(chances(),more(5,0),'Silver'); giveTool('goldenKettle'); giveTool('goldenPan'); forget(); same(chances(),more(5,5),'Golden');
+  const sec = duration(ACT.wine); giveTool('oakBarrel'); near(sec/duration(ACT.wine),(1.25+power('speed','brewing'))/(1+power('speed','brewing')),.001,'The oak barrel');
 });
 test('Your garden needs no foraging tools',()=>{
   everythingOpen(70); S.basket = 0; S.gold = 1e5; S.garden[0].crop = null; check(plant(S.garden[0],'saffron'),'No saffron in the garden'); check(missingTool(ACT.saffron),'And you can pick it in the forest');
