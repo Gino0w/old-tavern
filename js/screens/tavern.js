@@ -142,6 +142,7 @@ function aboutItem(k){                     // where something comes from and wha
   if(TREATS[k])use.push('your own table');
   if(PACK[k]&&open('expedition'))use.push('the party on an expedition');
   if(WEAR[k])use.push('wearing it yourself');
+  if(ARROWS[k])use.push(`fights with a bow on, one for every fight, and each one goes ${pct(ARROWS[k])} faster`);
   r.push(use.length?`Good for: ${andList(use)}.${later?` And ${later} more at higher levels.`:''}`:later?`Good for ${later===1?'something':later+' things'} you learn at a higher level.`:'');
   if(WEAR[k])r.push(`Gives you ${wearText(k)}.`);
   const fan = fanOf(k);

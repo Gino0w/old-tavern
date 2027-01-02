@@ -2,7 +2,7 @@
 
 /* ---------- THINGS THAT ARE DRAWN ONCE ---------- */
 const WOOD_NAMES = {firewood:'Firewood',birchLogs:'Birch',pineLogs:'Pine',oakLogs:'Oak',walnutLogs:'Walnut',chestnutLogs:'Chestnut',yewLogs:'Yew',ancientLogs:'Ancient oak',any:'Any'};
-const TAB_STORES = {chopping:['wood'],foraging:['pantry'],fishing:['fish'],mining:['forge'],smithing:['forge','weapons'],crafting:['hides','weapons'],brewing:['basin','cellar'],cooking:['kitchen'],combat:['hides'],magic:['essence']};
+const TAB_STORES = {chopping:['wood'],foraging:['pantry'],fishing:['fish'],mining:['forge'],smithing:['forge','weapons'],crafting:['hides','weapons','quiver'],brewing:['basin','cellar'],cooking:['kitchen'],combat:['hides'],magic:['essence']};
 const storeCard = id=>`<div class="card store" data-store="${id}"><b>${STORES[id].name}</b><span></span><div class="bar"><i></i></div><p></p><button class="go" data-bigger="${id}"></button></div>`;
 const hearthCard = '<div class="card store" id="hearth"><b>Hearth</b><span id="hearthText"></span><p>A bigger hearth makes more drinks from every brew.</p><button class="go" id="hearthBtn" data-hearth></button></div>';
 // Small pictures to choose from, with the name of your choice above them
@@ -34,7 +34,7 @@ function showChips(locked){
 // A full store on the screen of a skill: say so, and take you to where you can do something about it
 const canSell = s=>STORES[s].items.some(k=>forSale(k));
 function showFull(shown){
-  const full = shown?(TAB_STORES[tab]||[]).filter(s=>s!=='basin'&&storeFull(s)):[], sell = full.some(canSell);
+  const full = shown?(TAB_STORES[tab]||[]).filter(s=>s!=='basin'&&s!=='quiver'&&storeFull(s)):[], sell = full.some(canSell);
   $('fullNote').hidden = !full.length||!open('shop');
   if(full.length)setHtml($('fullNote'),`<p><b>Your ${andList(full.map(s=>STORES[s].name.toLowerCase()))} ${full.length===1?'is':'are'} full.</b> ${sell?'Sell something to make room.':'Use something, or make it bigger.'}</p><button class="go" data-open="${sell?'shop':'upgrades'}"${sell?' data-sell':''}>${sell?'To the shop':'To upgrades'}</button>`);
 }
@@ -79,6 +79,9 @@ function actionText(a,locked){             // the most important things first. T
   if(missingTool(a))rows.push(`<b class="low">Needs ${aTool(toolFor(a))}</b>`);
   const extras = [keep&&`${pct(keep)} keep ingredients`,chance&&`${chance}% double`].filter(Boolean);
   if(extras.length)rows.push(`<span class="dbl">${extras.join(' · ')}</span>`);
+  const arrow = !locked&&arrowFor(a);
+  if(arrow)rows.push(`<span class="leaves">Uses ${icon(arrow)} 1 of ${fmt(S.items[arrow])} arrows</span>`);
+  if(ARROWS[out])rows.push(`${pct(ARROWS[out])} faster fights with a bow`);
   if(needs)rows.push(`<span class="needs">${needs}</span>`);
   if(a.skill.trains)rows.push(`<span class="leaves">Leaves ${icon(out)} ${a.out[out]>1?a.out[out]+'× ':''}${ITEMS[out].name.toLowerCase()}</span>`);
   if(MONSTER_LOOT[a.id]&&!locked)rows.push(lootLine(a.id));
@@ -147,6 +150,7 @@ function showPerks(){                      // what this skill gives to the other
 function storeNote(s,used){                // the small line in the card of a store
   if(s==='hides'&&tab==='crafting')return used<storeMax(s)?'':'Full. Make something, or sell hides in the shop.';
   if(s==='hides'||s==='essence')return used<storeMax(s)?'':`Full. You leave ${s} behind, but you still learn.`;
+  if(s==='quiver')return used<storeMax(s)?'':'Full. Use some arrows in a fight, or make it bigger.';
   if(s==='weapons')return used<storeMax(s)?'':'Full. Sell something in the shop, or make it bigger.';
   if(s==='cellar'||s==='kitchen')return used>=storeMax(s)?'Full. Sell something in the shop, or make it bigger.':'';
   if(s!=='basin')return used<storeMax(s)?'':planOf('extra')&&['wood','pantry','fish','forge'].includes(s)?`Full. The grocer's boy buys what you gather extra, but you only get ${pct(FULL_XP)} of the xp. Use or sell something, or make it bigger.`:`Full. You only get ${pct(PRACTICE_XP)} of the xp. Use or sell something, or make it bigger.`;

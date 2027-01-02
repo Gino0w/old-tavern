@@ -50,6 +50,10 @@ const ITEMS = {
   chestnutBow:    {name:'Chestnut bow',icon:['bow','#a5603f'],gearPrice:980},
   yewBow:         {name:'Yew bow',icon:['bow','#c5584a'],gearPrice:1840},
   ancientBow:     {name:'Ancient bow',icon:['bow','#6f7a5a'],gearPrice:3130},
+  ironArrow:       {name:'Iron arrows',icon:['arrow','#b9b3c4'],sellPrice:1},
+  steelArrow:      {name:'Steel arrows',icon:['arrow','#8fa3bd'],sellPrice:2},
+  silversteelArrow:{name:'Silversteel arrows',icon:['arrow','#d5e6ef'],sellPrice:3},
+  moonstoneArrow:  {name:'Moonstone arrows',icon:['arrow','#8fcbe6'],sellPrice:4},
   ironHelmet:       {name:'Iron helmet',       icon:['helmet','#b9b3c4'],gearPrice:110},
   steelHelmet:      {name:'Steel helmet',      icon:['helmet','#8fa3bd'],gearPrice:360},
   silversteelHelmet:{name:'Silversteel helmet',icon:['helmet','#d5e6ef'],gearPrice:900},
@@ -105,6 +109,8 @@ const ITEMS = {
 // A bow is for combat too: a bit weaker than a sword, but with more luck in the cave. kind:'bow' = counts apart from the swords, so you keep your best sword and your best bow
 // A sword and armour are for combat, a staff and a robe for magic. They do not go together. A helmet goes with both. cost = what the grocer asks for it
 const SLOTS = {weapon:'Weapon',helmet:'Helmet',armour:'Armour or robe',cloak:'Cloak',jewel:'Jewel'};
+// ARROWS: with a bow on, every fight of your own uses one, the best first, and is this much faster. Without them you just fight on. An expedition uses none
+const ARROWS = {moonstoneArrow:.25,silversteelArrow:.2,steelArrow:.15,ironArrow:.1};
 const PLAIN_WEAR = {
   sword:           {slot:'weapon',skill:'combat',lvl:1, power:2},
   steelSword:      {slot:'weapon',skill:'combat',lvl:20,power:5},
@@ -254,6 +260,7 @@ const STORES = {
   fish:   {name:'Fish crate', items:['roach','perch','trout','eel','pike','salmon','sturgeon','oldBoot']},
   forge:  {name:'Forge store',items:['coal','ironOre','scrapIron','silverOre','goldOre','moonstone','ironBar','steelBar','silverBar','goldBar']},
   weapons:{name:'Weapon rack',items:Object.keys(WEAR)},
+  quiver: {name:'Quiver',     items:['ironArrow','steelArrow','silversteelArrow','moonstoneArrow'],sizes:[{max:500},{max:1000,cost:250},{max:2500,cost:1000},{max:5000,cost:4000},{max:10000,cost:12000}]},
   hides:  {name:'Hide rack',  items:['smallHide','spiderSilk','thickHide','trollHide','shadowCloth','dragonHide']},
   essence:{name:'Essence jars',items:['faintEssence','brightEssence','deepEssence','starEssence']},
   basin:  {name:'Water basin',items:['water']},

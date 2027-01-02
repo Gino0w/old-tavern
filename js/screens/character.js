@@ -13,7 +13,7 @@ function wearFrom(k){                      // where you get one you do not have 
 const characterList = ()=>'<div class="card me" id="meCard"></div><div class="card slot" id="heroCard"></div><div id="wearList"><h2>What you wear</h2>'
   +`<div class="worn" id="worn" role="group" aria-label="What you want to change"></div><p class="hint" id="wearHint"></p><div class="cards">${WEAR_ORDER.map(wearRow).join('')}</div><button class="plain" id="wearMore" data-wearall></button></div>`;
 const WEAR_HINT = {
-  weapon:'Your weapon decides who you are: with a sword or a bow you fight, with a staff you cast spells. A sword is stronger, a bow helps you find rare things.',
+  weapon:'Your weapon decides who you are: with a sword or a bow you fight, with a staff you cast spells. A sword is stronger, a bow helps you find rare things. With arrows from Crafting you fight faster with a bow.',
   armour:'Armour goes with a sword or a bow, and a robe goes with a staff.',
   cloak:'A cloak goes with everything. It helps you find rare things.',
   helmet:'A helmet goes with armour and with a robe.',

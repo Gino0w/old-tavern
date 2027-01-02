@@ -44,9 +44,9 @@ const SKILL_TEXT = {
   brewing:()=>`You need a kettle for beer and cider, and a barrel for wine and port. Herbal beer, mead and golden ale need a better kettle, and port needs an oak barrel. A bigger hearth makes 1 more drink per brew. It costs ${HEARTH_COST.map(num).join(' gold, and then ')} gold. How much water you fetch depends on your bucket.`,
   smithing:()=>'Smelt iron bars first. With those you make swords, helmets and armour, as many as you like. Later you work with steel, silver and gold. Anything you can wear sometimes turns out better, see <a href="#character">Your character</a>. It goes to your weapon rack.',
   cooking:()=>'You need a pan. Herb soup, the truffle dish, honey salmon and the sturgeon feast need a better one. Every time you cook you get more than one dish.',
-  combat:()=>`You need nothing to start, and you always win. A monster has some gold on it and leaves something behind for your hide rack. When the rack is full you leave it there, but you still learn. A better weapon makes you fight faster, ${pct(WEAPON_SPEED)} for every point of power. You also earn combat xp when you go along on an <a href="#expeditions">expedition</a> with a sword or a bow.`,
+  combat:()=>`You need nothing to start, and you always win. A monster has some gold on it and leaves something behind for your hide rack. When the rack is full you leave it there, but you still learn. A better weapon makes you fight faster, ${pct(WEAPON_SPEED)} for every point of power. With a bow on, every fight also uses one arrow from your quiver, the best first, and goes ${andList(Object.entries(ARROWS).reverse().map(([k,x])=>`${pct(x)} faster with ${lower(ITEMS[k].name)}`))}. When they run out you just fight on. You need no arrows on an expedition. You also earn combat xp when you go along on an <a href="#expeditions">expedition</a> with a sword or a bow.`,
   magic:()=>`Magic opens at reputation ${UNLOCKS.magic.max}. You need nothing to practise. Every spell leaves essence, which goes into your essence jars. You can sell it. When the jars are full you leave it behind, but you still learn. A better staff makes you cast faster, ${pct(WEAPON_SPEED)} for every point of power. You also earn magic xp when you go along on an <a href="#expeditions">expedition</a> with a staff.`,
-  crafting:()=>`Crafting opens at combat level ${UNLOCKS.crafting.max}. You need no tools. At the workbench you make cloaks and robes from what monsters leave behind, see <a href="#combat">Combat</a>, and bows from logs and spider silk. Some robes and bows also need bars or moonstone. What you make sometimes turns out fine or masterwork, see <a href="#character">Your character</a>. It goes to your weapon rack, and what you can spare you sell in the shop. You can wear a cloak with a sword and with a staff. It gives you more chance of something rare on expeditions you join. A bow is a weapon for a fighter: a bit weaker than a sword of the same level, but it also gives you more chance of something rare. There are no legendary cloaks or bows.`
+  crafting:()=>`Crafting opens at combat level ${UNLOCKS.crafting.max}. You need no tools. At the workbench you make cloaks and robes from what monsters leave behind, see <a href="#combat">Combat</a>, and bows from logs and spider silk. Some robes and bows also need bars or moonstone. What you make sometimes turns out fine or masterwork, see <a href="#character">Your character</a>. It goes to your weapon rack, and what you can spare you sell in the shop. You can wear a cloak with a sword and with a staff. It gives you more chance of something rare on expeditions you join. A bow is a weapon for a fighter: a bit weaker than a sword of the same level, but it also gives you more chance of something rare. You make arrows for it 50 at a time. They go into your quiver, and you use them in your own fights. There are no legendary cloaks or bows.`
 };
 function skillPage(s){
   const acts = s.actions.filter(a=>!a.later), hasNeeds = acts.some(a=>Object.keys(a.in).length), hasTools = acts.some(a=>a.tool);
@@ -132,6 +132,7 @@ function itemsPage(){
     if(TREATS[k])use.push('your own table');
     if(PACK[k])use.push('taking along on an expedition');
     if(WEAR[k])use.push('wearing it yourself');
+    if(ARROWS[k])use.push(`fights with a bow (${pct(ARROWS[k])} faster)`);
     return {id:'item-'+k,cells:[named(icon(k),it.name),from.join(', '),STORES[storeOf(k)].name,price,andList([...use,...heroes])]};
   });
   return '<p>Everything you can have in stock.</p>'+table(['Item','*Comes from','Store','Sells for','*Used for'],rows);
@@ -145,8 +146,9 @@ function toolsPage(){
 function storesPage(){
   return `<p>Every kind of item has its own store. The size counts for all items in it together. When a store is full, you stop making things. Gathering goes on, but you keep nothing and only get ${pct(PRACTICE_XP)} of the xp, without stars or treasures. With the <a href="#plans">grocer's boy</a> that is ${pct(FULL_XP)}, and he buys what does not fit. Loot from an expedition always fits.</p>`
   +table(['Store','*Holds'],Object.keys(STORES).map(k=>({cells:[STORES[k].name,andList(STORES[k].items.filter(i=>!ITEMS[i].of).map(link))]})))
-  +'<h3>Making a store bigger</h3><p>The steps are the same for every store, and you upgrade each store on its own.</p>'
+  +'<h3>Making a store bigger</h3><p>The steps are the same for every store except the basin and the quiver, and you upgrade each store on its own.</p>'
   +table(['Room for','Costs'],STORE_SIZE.map(x=>({cells:[num(x.max)+' items',x.cost?num(x.cost)+' gold':'You start with this']})))
+  +`<p>The quiver holds ${andList(STORES.quiver.sizes.map(x=>num(x.max)+(x.cost?` (${num(x.cost)} gold)`:'')))} arrows.</p>`
   +'<h3>Your tavern grows along</h3><p>Your tavern gets something new when you have done a number of upgrades in total. You read about it on the Tavern screen.</p>'
   +table(['Upgrades in total','*What you get'],TAVERN_EXTRAS.map(x=>({cells:[x.from,x.text]})));
 }

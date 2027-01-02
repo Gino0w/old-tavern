@@ -769,7 +769,7 @@ function robot(hours){                     // plays by itself and writes down wh
       for(const t in SHOP)if((!SHOP[t].unlock||open(SHOP[t].unlock))&&!hasTool(t))buyItem(t);
       for(const t in ITEMS)if(ITEMS[t].sellPrice&&!t.endsWith('Bar')&&S.items[t]>=(S.gold<60?20:40)){const n = Math.floor(S.items[t]/2); S.items[t] -= n; earn(n*ITEMS[t].sellPrice)}
       for(const t in ITEMS)if(ITEMS[t].price||ITEMS[t].gearPrice)sellItem(t,forSale(t));
-      for(const s in STORES){if(!open({hides:'combat',essence:'magic',weapons:'smithing'}[s]))continue; const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
+      for(const s in STORES){if(!open({hides:'combat',essence:'magic',weapons:'smithing',quiver:'crafting'}[s]))continue; const next = sizesOf(s)[S.store[s]+1]; if(next&&S.gold>next.cost*1.5&&pay(next.cost))S.store[s]++}
       const plan = plansOnSale()[0];
       if(plan&&S.gold>plan.cost+500&&pay(plan.cost))S.plans[plan.id] = true;
     }
@@ -1225,11 +1225,11 @@ test('Six small hides make a cloak, and it goes to the weapon rack',()=>{
 test('Making something always pays more than selling the hides',()=>{
   for(const a of skillOf('crafting').actions){
     const loose = Object.entries(a.in).reduce((n,[k,x])=>n+x*ITEMS[k].sellPrice,0);
-    check(ITEMS[outOf(a)].gearPrice>loose,`${a.name} pays less than its hides`);
+    check((ITEMS[outOf(a)].gearPrice||ITEMS[outOf(a)].sellPrice*a.out[outOf(a)])>loose,`${a.name} pays less than its hides`);
   }
 });
 test('Better materials teach you more crafting, with the fights and the logs counted in, and 99 takes about 250 hours without any help from perks',()=>{
-  const list = skillOf('crafting').actions, chain = chainFor('crafting'), rate = a=>{const [sec,xp] = chain(outOf(a)); return xp/sec};
+  const list = skillOf('crafting').actions.filter(a=>!ARROWS[outOf(a)]), chain = chainFor('crafting'), rate = a=>{const [sec,xp] = chain(outOf(a)); return xp/sec};
   const at = l=>{everythingOpen(l); S.claimed = {}; for(const g of ['axe','pickaxe'])giveTool(TOOL_GROUPS[g].find(k=>(SHOP[k].lvl||0)<=l)); forget()};       // with the tools you have by then
   const own = list.map(a=>{at(a.lvl); return rate(a)});
   list.forEach((a,i)=>i&&check(a.lvl>list[i-1].lvl&&own[i]>own[i-1],`${a.name} is not better than ${list[i-1].name}`));
@@ -1243,6 +1243,34 @@ test('A bow is a weapon for a fighter: one power less than the sword, but more l
   wearItem('moonstoneArmour'); wearItem('ancientBow'); same([S.wear.weapon,S.wear.armour,myStyle()],['ancientBow','moonstoneArmour','combat'],'With armour');
   near(luckOf()-luck,.14,.001,'Luck'); check(duration(ACT.goblins)<fight,'You do not fight faster');
   wearItem('moonstoneRobe'); same([S.wear.weapon,S.items.ancientBow],[null,1],'A robe takes it off'); wearItem('ancientBow'); same(restore(copy(S)).wear,copy(S.wear),'After loading');
+});
+test('Arrows make your fights faster with a bow, one for every fight and the best first, and then you just fight on',()=>{
+  everythingOpen(65); S.claimed = {}; forget(); Object.assign(S.items,{yewBow:1,moonstoneBlade:1,ironArrow:3,steelArrow:2}); const a = ACT.goblins;
+  wearItem('moonstoneBlade'); const sword = duration(a); beginAction('goblins'); simulate(sword*3+.01); same([S.items.ironArrow,S.items.steelArrow],[3,2],'With a sword');
+  wearItem('yewBow'); const plain = duration(a,null), steel = duration(a), times = [a.sec/plain,a.sec/steel]; near(times[1]-times[0],.15,.001,'Steel arrows');
+  same([duration(ACT.spark),duration(ACT.oak)],[duration(ACT.spark,null),duration(ACT.oak,null)],'Spells and trees');
+  S.active = null; beginAction('goblins'); const had = S.done.goblins||0, iron = a.sec/(a.sec/plain+.1);
+  let ev = simulate(steel*2+.01); same([S.items.steelArrow,S.items.ironArrow,ev.arrows,ev.noArrows],[0,3,2,false],'Two fights');
+  near(duration(a),iron,.001,'Then the iron ones');
+  ev = simulate(iron*3); same([S.items.ironArrow,ev.arrows,ev.noArrows,S.active],[0,3,true,'goblins'],'The last one');
+  ev = simulate(plain*4); same([S.items.ironArrow,ev.arrows,ev.stopped,S.done.goblins-had],[0,0,null,9],'Without arrows you go on');
+});
+test('Arrows go into their own quiver, stop when it is full, and are saved',()=>{
+  everythingOpen(99); S.claimed = {}; forget(); Object.assign(S.items,{birchLogs:500,ironBar:500}); S.store.quiver = 0; S.store.weapons = 0; S.items.sword = 50;
+  check(beginAction('ironArrow'),'A full weapon rack stops arrows'); simulate(36000);
+  check(storeUsed('quiver')>=500&&storeUsed('quiver')<700&&S.active===null,`${storeUsed('quiver')} arrows`); same(storeUsed('weapons'),50,'The weapon rack');
+  const s = restore(copy(S)); same([s.items.ironArrow,s.store.quiver],[S.items.ironArrow,0],'After loading');
+  const old = restore(copy(OLD_SAVES['2.2'])); same([old.items.ironArrow,old.store.quiver],[0,0],'An old save');
+  for(let i=0;i<300;i++){const o = S.orders[0]; o.item = null; newOrder(o); check(!ARROWS[o.item],'An order for arrows')}
+});
+test('A bundle of arrows saves more time than it costs, but teaches less than what you wear',()=>{
+  const chain = chainFor('crafting');
+  for(const [arrow,bow,wear] of [['ironArrow','oakBow','linenRobe'],['steelArrow','chestnutBow','hideCloak'],['silversteelArrow','yewBow','warmRobe'],['moonstoneArrow','ancientBow','shadowCloak']]){
+    const l = makerOf(arrow).lvl; everythingOpen(Math.max(l,10)); S.claimed = {}; for(const g of ['axe','pickaxe'])giveTool(TOOL_GROUPS[g].find(k=>(SHOP[k].lvl||0)<=l)); forget();
+    const [sec,xp] = chain(arrow), best = ACTIONS.filter(a=>a.skill.id==='combat'&&a.lvl<=level('combat')).at(-1); S.wear.weapon = bow;
+    const saved = duration(best,null)-duration(best,arrow); check(saved>sec,`${arrow}: ${(saved*50).toFixed(0)} seconds saved, ${(sec*50).toFixed(0)} to make`);
+    const [s2,x2] = chain(wear); check(xp/sec<x2/s2,`${arrow} teaches more than ${wear}`);
+  }
 });
 test('You keep your best sword and your best bow, and never find a bow in the cave',()=>{
   everythingOpen(99); Object.assign(S.items,{sword:1,steelSword:2,oakBow:2,yewBow:2}); sellAll();

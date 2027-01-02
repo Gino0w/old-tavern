@@ -141,7 +141,7 @@ function goalText(){
   if(next&&level('combat')>=5)return place;        // somebody who never fights still sees the goals below
   const hero = nextHero();
   if(hero)return `Next goal: reputation ${hero.reputation}, so a ${hero.name.toLowerCase()} comes by. All your xp counts.`;
-  const store = Object.keys(STORES).filter(s=>!['hides','essence','weapons'].includes(s)&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];
+  const store = Object.keys(STORES).filter(s=>!['hides','essence','weapons','quiver'].includes(s)&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];
   if(plan)return `Next goal: save ${fmt(plan.cost)} gold for ${lowerFirst(plan.name)}, one of your big plans.`;
   return store?`Next goal: save ${fmt(nextSize(store).cost)} gold for a bigger ${STORES[store].name.toLowerCase()}.`:'';
 }
@@ -240,6 +240,7 @@ function handleEvents(ev){                 // tell what just happened
   }
   if(ev.run){log(`Your party ${runText(ev.run)}.`); if(ev.run.lost&&ev.run.place)news('Nobody is standing',`Your party ${runText(ev.run)}. You keep what you wear, what you learned and your legend trail.`,MENU_ICON.expedition(),'Back to the tavern')}
   if(ev.stopped)message = `Stopped: ${ev.stopped}.`;
+  if(ev.noArrows&&!arrowsLeft()){const t = 'You are out of arrows. You fight on, only not as fast'; log(t+'.'); toast(t)}
 }
 
 // A hidden browser tab only runs about once a minute: add those pieces up, so you get one report when you return
@@ -251,17 +252,18 @@ function addAway(ev,sec){
   away.sec += sec;
   away.capped = away.capped||capped;
   for(const part of ['made','arrived','tricks'])for(const k in ev[part])t[part][k] = (t[part][k]||0)+ev[part][k];
-  for(const k of ['fightGold','toolGold','doubled','kept','treats','grown','pot','extra','extraGold','practised'])t[k] += ev[k];
+  for(const k of ['fightGold','arrows','toolGold','doubled','kept','treats','grown','pot','extra','extraGold','practised'])t[k] += ev[k];
   for(const k of ['perks','finds','orders','better','gear'])t[k].push(...ev[k]);
   Object.assign(t.levels,ev.levels);
   Object.assign(t.stars,ev.stars);
-  for(const k of ['charLevel','heroLevel','run','stopped'])t[k] = ev[k]||t[k];
+  for(const k of ['charLevel','heroLevel','run','stopped','noArrows'])t[k] = ev[k]||t[k];
 }
 function welcomeBack({ev,sec,capped}){
   const r = [];
   for(const k in ev.made)if(ev.made[k])r.push(`${fmt(ev.made[k])}× ${(ITEMS[k]||GEAR[k]).name.toLowerCase()} gained`);
   for(const k of new Set(ev.better.filter(k=>ITEMS[k].quality==='Master')))r.push(`You made ${aName(ITEMS[k].name.toLowerCase())}!`);
   if(ev.fightGold)r.push(`You won ${fmt(ev.fightGold)} gold in fights`);
+  if(ev.arrows)r.push(`You used ${fmt(ev.arrows)} ${ev.arrows===1?'arrow':'arrows'}${ev.noArrows?'. They ran out, so you fought on without them':''}`);
   if(ev.toolGold)r.push(`Your tools turned up ${fmt(ev.toolGold)} gold`);
   if(ev.tricks.moonstoneRod)r.push(`${fmt(ev.tricks.moonstoneRod)}× five fish at once`);
   for(const k in ev.arrived)r.push(`${ev.arrived[k]}× ${HEROES[k].name.toLowerCase()} came to the bar`);

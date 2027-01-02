@@ -111,6 +111,7 @@ to{opacity:0}}
 .sp.foraging{background-image:url(../img/foraging.webp);background-size:400% 200%}
 .sp.kitchen{background-image:url(../img/kitchen.webp);background-size:300% 200%}
 .sp.bows{background-image:url(../img/bows.webp);background-size:200% 200%}
+.sp.arrows{background-image:url(../img/arrows.webp);background-size:200% 200%}
 .sp.helmets{background-image:url(../img/helmets.webp);background-size:200% 200%}
 
 .worn-look{display:block;aspect-ratio:170/370;background:url(../img/wear.webp) 0 0/400% 200% no-repeat}

@@ -243,7 +243,9 @@ const forSale = k=>sellsFor(k)?Math.max(0,(S.items[k]||0)-keptForYou(k)):0;     
 
 /* ---------- ACTIONS ---------- */
 const toolSpeed = a=>a.requires?GEAR[currentTool(a.requires)]?.fast||0:0;
-const duration = a=>a.sec/(1+toolSpeed(a)+stars(a)*STAR_SPEED+power('speed',a.skill.id)+(a.skill.trains?weaponFor(a.skill.id)*WEAPON_SPEED:0));       // all speed adds up
+const arrowFor = a=>a.skill.id==='combat'&&WEAR[S.wear.weapon]?.kind==='bow'?Object.keys(ARROWS).find(k=>S.items[k]>0):undefined;       // what you shoot with now: the best you have
+const arrowsLeft = ()=>STORES.quiver.items.reduce((n,k)=>n+(S.items[k]||0),0);
+const duration = (a,arrow=arrowFor(a))=>a.sec/(1+(ARROWS[arrow]||0)+toolSpeed(a)+stars(a)*STAR_SPEED+power('speed',a.skill.id)+(a.skill.trains?weaponFor(a.skill.id)*WEAPON_SPEED:0));       // all speed adds up
 const ingredients = a=>{                   // what it really costs you, with less wood when you have the perk
   const less = a.in.wood&&power('wood',a.skill.id);
   if(!less)return a.in;
@@ -353,6 +355,8 @@ function forecast(a){
   if(l<MAX_LEVEL){
     const need = Math.max(0,xpFor(l+1)-(S.xp[skill]||0)), rate = xpOf(a)/sec;
     next = need/rate;
+    const fast = arrowFor(a)?arrowsLeft():Infinity, fights = need/xpOf(a);        // when the arrows run out first, the rest goes slower
+    if(fights>fast)next = fast*sec+(fights-fast)*duration(a,null);
     if(goesOn&&full!==null&&next>full)next = full+(need-full*rate)/(rate*practice);
     if(next>stop)next = null;
   }
@@ -360,8 +364,13 @@ function forecast(a){
 }
 function finishAction(a,ev){               // what you are doing yourself
   if(!canMake(a)){stopAction(a,ev);return}
-  const full = noRoom(a);
+  const full = noRoom(a), arrow = arrowFor(a);
   if(makeOnce(a,ev)&&!full)ev.doubled++;
+  if(arrow){                               // the next fight takes as long as the arrows you have left allow
+    S.items[arrow]--;
+    ev.arrows++;
+    if(!arrowFor(a))ev.noArrows = true;
+  }
   if(!full)look(w=>w.action===a.id||w.skill===a.skill.id&&a.lvl>=w.lvl,a.sec,ev);
   S.rest = duration(a);
   if(!canMake(a))stopAction(a,ev);
@@ -874,7 +883,7 @@ function callBack(ev){                     // they come home now, with what they
 }
 
 /* ---------- TIME ---------- */
-const newEvents = ()=>({made:{},arrived:{},levels:{},stopped:null,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},better:[],tricks:{},toolGold:0,perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null,fightGold:0,practised:0,gear:[],heroLevel:0});
+const newEvents = ()=>({made:{},arrived:{},levels:{},stopped:null,doubled:0,kept:0,treats:0,grown:0,pot:0,orders:[],extra:0,extraGold:0,stars:{},better:[],tricks:{},toolGold:0,perks:[],finds:[],charLevel:0,floor:false,run:null,rubbish:null,fightGold:0,arrows:0,noArrows:false,practised:0,gear:[],heroLevel:0});
 // Jumps from one event to the next, so it works for 0.1 seconds and for 12 hours offline.
 // Returns everything that happened.
 function simulate(sec){

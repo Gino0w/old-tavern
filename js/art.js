@@ -12,8 +12,9 @@ const TOOLS = ['reinforcedAxe','silversteelAxe','gildedAxe','moonstoneAxe','silv
 const FORAGING = ['basket','sickle','grapeShears','fruitPicker','truffleHound','beeSmoker','silverTweezers'];
 const KITCHEN = ['silverKettle','goldenKettle','oakBarrel','silverPan','goldenPan'];
 const BOWS = ['oakBow','chestnutBow','yewBow','ancientBow'];
+const ARROW_ART = ['ironArrow','steelArrow','silversteelArrow','moonstoneArrow'];
 const HELMETS = ['ironHelmet','steelHelmet','silversteelHelmet','moonstoneHelmet'];
-const SMALL_SHEETS = [['crafted',4,CRAFTED],['tools',5,TOOLS],['helmets',2,HELMETS],['foraging',4,FORAGING],['kitchen',3,KITCHEN],['bows',2,BOWS]];            // css/style.css knows which picture belongs to it. All have 2 rows
+const SMALL_SHEETS = [['crafted',4,CRAFTED],['tools',5,TOOLS],['helmets',2,HELMETS],['foraging',4,FORAGING],['kitchen',3,KITCHEN],['bows',2,BOWS],['arrows',2,ARROW_ART]];            // css/style.css knows which picture belongs to it. All have 2 rows
 const painted = (name,more='')=>{
   const [file,wide,names] = SMALL_SHEETS.find(s=>s[2].includes(name))||[], i = names?.indexOf(name);
   return `<i class="ic sp${file?' '+file:''}${more}" style="background-position:${file?`${+(i%wide/(wide-1)*100).toFixed(3)}% ${i<wide?0:100}%`:SHEET_AT[name]}" aria-hidden="true"></i>`;
