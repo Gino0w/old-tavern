@@ -30,12 +30,6 @@ function itemLabel(k,short){               // on screens with more than one skil
   const from = sourceOf(k);
   return from?levelLabel(from.skill,from.lvl,`${skillOf(from.skill).name}${short?'':' level'} ${from.lvl}`):'';
 }
-function findLabel(w){                     // what you need for a treasure
-  if(w.guest)return '';
-  if(w.floor)return label('Cave floor '+w.floor,S.bestFloor>=w.floor);
-  const {skill,lvl} = w.action?{skill:ACT[w.action].skill.id,lvl:ACT[w.action].lvl}:w;
-  return levelLabel(skill,lvl,`${skillOf(skill).name} level ${lvl}`);
-}
 
 /* ---------- MENU ---------- */
 // Every screen is in the menu on the left. It slides in and out with the button at the top. On a phone there are also three quick buttons at the bottom

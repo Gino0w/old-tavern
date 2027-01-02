@@ -137,7 +137,6 @@ const roomOpen = ()=>open('smithing');         // by then you have enough guests
 const getsStars = a=>!a.later&&!Object.keys(a.out).some(k=>GEAR[k]);          // a tool you make only once
 const stars = a=>getsStars(a)?STARS.filter(n=>(S.done[a.id]||0)>=n).length:0;
 const totalStars = ()=>ACTIONS.reduce((n,a)=>n+stars(a),0);
-const maxStars = ()=>ACTIONS.filter(getsStars).length*STARS.length;
 const gathers = a=>!Object.keys(a.in).length;               // needs no ingredients
 
 /* ---------- TOOLS ---------- */
