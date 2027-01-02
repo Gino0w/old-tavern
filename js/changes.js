@@ -1,6 +1,11 @@
 /* CHANGELOG: what players see under What's new. The text is an exact copy of CHANGELOG.md, because a page that you open from a folder cannot read that file. Change both. */
 const CHANGELOG = String.raw`# Changelog
 
+## 2.6.1 (2 January 2027)
+
+- **A thin bar at the bottom of your phone:** it shows what you are doing, with your progress along the top. Tap it to go to that skill. It takes the place of the three buttons and of the bar at the top, so you see more of the game.
+- **The shop** is still one tap away, with the small button on the right of that bar. Everything else is in the menu at the top left.
+
 ## 2.6 (2 January 2027)
 
 - **The whole game in balance:** the skills now pay much more alike for your time, whatever you like to do. Hides, essence and most fish sell for more. Many drinks, dishes, weapons, armour and cloaks from level 20 on sell for less, because they paid far more than everything else once you had good bonuses.
