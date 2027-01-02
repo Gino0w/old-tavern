@@ -38,6 +38,8 @@ function firstGame(){                      // a new game, or a filled tavern in 
   for(const k in STORES)s.store[k] = 4;
   s.waiting = {drifter:2,miner:1,knight:1};
   for(const k in WEAR)s.items[k] = 1;                        // something to try on
+  for(const k of STORES.hides.items)s.items[k] = 30;         // to try Crafting at once
+  s.items.silverBar = 10;
   s.party = [{kind:'me'}]; s.along = true;
   return {...s,intro:true,gold:10000,kettle:1,glasses:3,pan:1};
 }

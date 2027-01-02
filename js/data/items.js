@@ -123,14 +123,14 @@ const PLAIN_WEAR = {
   goldRing:  {slot:'jewel',lvl:1,gold:.1},
   amulet:    {slot:'jewel',lvl:1,gold:.15}
 };
-// QUALITY: what the smith makes for you to wear sometimes turns out better. chance = at the level of the recipe, perLevel = more for every level above it
+// QUALITY: what you make to wear (at the smithy or with Crafting) sometimes turns out better. chance = at the level of the recipe, perLevel = more for every level above it
 // power, gold and luck come on top, health:.1 = 10% more, price = times the normal price. A masterwork is never better than the plain one of the next metal
 const QUALITY = {
   Fine:  {name:'Fine',      rarity:'rare', chance:.05, perLevel:.002, power:1,health:.1, gold:.02,luck:.01,price:1.5},
   Master:{name:'Masterwork',rarity:'super',chance:.002,perLevel:.0002,power:2,health:.25,gold:.05,luck:.02,price:3},
   Legend:{name:'Legendary', rarity:'legendary',cave:true,power:4,health:.6,gold:.1,price:10}
 };
-// RARITY: how special a piece is, from the first to the last. The smith makes the first three. A legendary only lies in the cave
+// RARITY: how special a piece is, from the first to the last. What you make yourself is one of the first three. A legendary only lies in the cave
 const RARITY = {
   basic:    {name:'Basic',     color:'#cdbba6'},
   rare:     {name:'Rare',      color:'#6fb6ef'},

@@ -135,7 +135,7 @@ function goalText(){
   if(!S.barrel&&level('brewing')>=12)return `Next goal: buy an old barrel in the shop for ${barrel.price} gold, so you can make wine.`;
   const plan = plansOpen()&&plansOnSale()[0];
   if(plan&&S.gold>=plan.cost)return `You have enough gold for a big plan: ${lowerFirst(plan.name)}. Look under Upgrades.`;
-  if(next)return place;
+  if(next&&level('combat')>=5)return place;        // somebody who never fights still sees the goals below
   const hero = nextHero();
   if(hero)return `Next goal: reputation ${hero.reputation}, so a ${hero.name.toLowerCase()} comes by. All your xp counts.`;
   const store = Object.keys(STORES).filter(s=>!['hides','essence','weapons'].includes(s)&&nextSize(s)).sort((a,b)=>S.store[a]-S.store[b])[0];

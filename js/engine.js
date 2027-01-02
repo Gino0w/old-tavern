@@ -406,7 +406,8 @@ const pick = a=>a[Math.floor(Math.random()*a.length)];
 function newOrder(o){                      // something you can make now, mostly your better recipes
   const can = ACTIONS.filter(a=>{
     const k = outOf(a), it = ITEMS[k];
-    return !a.later&&(it?.price||it?.adventurerPrice)&&open(a.skill.id)&&level(a.skill.id)>=a.lvl&&!missingTool(a)&&!S.orders.some(x=>x.item===k);
+    return !a.later&&(it?.price||it?.adventurerPrice)&&!(WEAR[k]?.cost<it.adventurerPrice*ORDER_PAYS)      // not what you could buy and deliver for profit
+      &&open(a.skill.id)&&level(a.skill.id)>=a.lvl&&!missingTool(a)&&!S.orders.some(x=>x.item===k);
   }).sort((a,b)=>a.lvl-b.lvl).slice(-6);
   if(!can.length)return;
   o.item = outOf(pick(can));
@@ -491,7 +492,7 @@ function adventurerStays(drink,ev){         // whoever bought this drink may be 
   ev.arrived[k] = (ev.arrived[k]||0)+1;
 }
 const WEAPONS = Object.keys(ITEMS).filter(k=>ITEMS[k].adventurerPrice).sort((a,b)=>ITEMS[b].adventurerPrice-ITEMS[a].adventurerPrice);
-function adventurer(ev){                   // buys the best thing the smith has made
+function adventurer(ev){                   // buys the best thing you have made to wear
   const k = WEAPONS.find(k=>S.items[k]>0&&S.items[k]>keptForYou(k));
   if(k)sellOne(k,ev);
 }

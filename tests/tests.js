@@ -1088,6 +1088,17 @@ test('A robe says which crafting level it needs, and you never earn gold by buyi
   same(['linenRobe','silverRobe','warmRobe','moonstoneRobe'].map(k=>ITEMS[k].adventurerPrice),[130,460,600,2000],'Adventurers pay for robes');
   for(const k in WEAR)if(WEAR[k].cost)check(WEAR[k].cost>ITEMS[k].adventurerPrice,`${k} sells for more than it costs`);
 });
+test('No order for a robe the grocer sells for less than the order pays, but a cloak you make goes to its order first',()=>{
+  everythingOpen(1); S.xp.crafting = xpFor(10); S.guest = S.adventurerIn = 1e9;
+  const o = S.orders[0], asked = new Set();
+  for(let i=0;i<500;i++){o.item = null; newOrder(o); asked.add(o.item)}
+  same([asked.has('linenRobe'),asked.has('patchworkCloak')],[false,true],'Linen robe and patchwork cloak');
+  for(let i=0;o.item!=='patchworkCloak'&&i<500;i++){o.item = null; newOrder(o)}
+  S.items.smallHide = 6; doing('patchworkCloak');
+  const real = Math.random; Math.random = ()=>.999;            // a plain one
+  try{simulate(ACT.patchworkCloak.sec+.01)}finally{Math.random = real}
+  same([o.item,o.have,S.items.patchworkCloak||0],['patchworkCloak',1,0],'For the order, not the rack');
+});
 test('A full rack stops you, just like the smith',()=>{
   const full = (id,stock,rack=50)=>{everythingOpen(20); S.guest = S.adventurerIn = 1e9; Object.assign(S.items,{swordFine:rack,...stock}); const a = beginAction(id); simulate(ACT[id].sec*3); return [!!a,S.active===id,storeUsed('weapons')]};
   same(full('patchworkCloak',{smallHide:30}),full('sword',{ironBar:30,firewood:30}),'The same as a sword');
