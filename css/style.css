@@ -235,6 +235,8 @@ h3+.lvBox .lvTag{margin-left:7px}
 .needs{display:flex!important;flex-wrap:wrap;gap:3px 12px;margin:3px 0}
 .need{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .need .ic{width:24px;height:24px}
+.leaves{display:inline-flex!important;align-items:center;gap:5px}
+.leaves .ic{width:24px;height:24px}
 .need b{color:var(--ink)}
 .need.missing,.need.missing b{color:var(--red);font-weight:700}
 .stars{display:inline!important;color:var(--gold);letter-spacing:1px;white-space:nowrap}

@@ -74,18 +74,18 @@ function actionText(a,locked){             // the most important things first. T
   const extras = [keep&&`${pct(keep)} keep ingredients`,chance&&`${chance}% double`].filter(Boolean);
   if(extras.length)rows.push(`<span class="dbl">${extras.join(' · ')}</span>`);
   if(needs)rows.push(`<span class="needs">${needs}</span>`);
+  if(a.skill.trains)rows.push(`<span class="leaves">Leaves ${icon(out)} ${a.out[out]>1?a.out[out]+'× ':''}${ITEMS[out].name.toLowerCase()}</span>`);
+  if(MONSTER_LOOT[a.id]&&!locked)rows.push(lootLine(a.id));
   if(openRows.has(a.id))rows.push(...moreText(a,locked));
   return rows.map(r=>`<span>${r}</span>`).join('');
 }
 function moreText(a,locked){
   const out = outOf(a), extra = power('yield',a.skill.id), rows = [`Level ${a.lvl}${getsStars(a)&&!locked&&!STARS[stars(a)]?' · all stars earned':''}`];
-  if(a.skill.trains)rows.push('Leaves behind: '+ITEMS[out].name.toLowerCase());
   if(GEAR[out])rows.push(GEAR[out].text);
   if(!locked){
     if(a.skill.id==='fishing')rows.push(`${pct(rubbishChance())} chance of rubbish instead`);
     if(extra&&gathers(a)&&!a.out.water)rows.push(`${pct(extra)} more every time`);
     if(WEAR[out])rows.push(`${chanceText(qualityChance(a,'Fine'))} chance of a fine one, ${chanceText(qualityChance(a,'Master'))} of a masterwork`);
-    if(MONSTER_LOOT[a.id])rows.push(lootLine(a.id));
   }
   if(ITEMS[out])rows.push(...aboutItem(out).split('\n').filter(t=>/^Good for/.test(t)));
   return rows;
